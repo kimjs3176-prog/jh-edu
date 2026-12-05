@@ -1,6 +1,6 @@
 // 학습 기록(별, 스티커, 본 공룡)을 기기에 저장합니다.
 const KEY = 'dino-words-v1';
-const initial = { stars: 0, sound: true, seen: [], stickers: [], traced: [], mastery: {} };
+const initial = { stars: 0, sound: true, seen: [], stickers: [], traced: [], fed: [], mastery: {} };
 
 let state;
 try { state = { ...initial, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }

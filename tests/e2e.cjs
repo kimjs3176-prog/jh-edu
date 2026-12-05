@@ -86,7 +86,7 @@ const top = '#app > .screen:last-child';
     check('첫 문제 기록됨', !!first, JSON.stringify(first));
   }
   // 나머지는 한 번에 맞히기: 각 보기를 눌러 맞을 때까지
-  for (let k = 1; k < 8; k++) {
+  for (let k = 1; k < 5; k++) {
     await p.waitForTimeout(3800);
     const o = p.locator(`${top} .opt`);
     for (let i = 0; i < await o.count(); i++) {
@@ -98,10 +98,10 @@ const top = '#app > .screen:last-child';
   }
   await p.waitForTimeout(3800);
   const m2 = await mastery();
-  check('한 판 8문제가 모두 기록됨', Object.keys(m2).length === 8, `${Object.keys(m2).length}개`);
+  check('한 판 5문제가 모두 기록됨', Object.keys(m2).length === 5, `${Object.keys(m2).length}개`);
   check('끝 화면에 진도 표시', await p.locator(`${top} .end-progress`).count() === 1);
   const stars = await p.evaluate(() => JSON.parse(localStorage.getItem('dino-words-v1')).stars);
-  check('별이 쌓임', stars >= 5, `별 ${stars}개`);
+  check('별이 쌓임', stars >= 4, `별 ${stars}개`);
   await p.waitForTimeout(2200);
   check('별 5개 이상이면 라운드 끝에 스티커 축하', await p.locator('.celebrate').count() === 1);
   await p.keyboard.press('Escape');
@@ -124,6 +124,33 @@ const top = '#app > .screen:last-child';
     return { zero: zero.length, back, ok: back === Math.min(zero.length, 6) };
   });
   check('틀렸던 낱말은 다음 판에 다시 나옴(최대 6개)', dueSoon.ok, `틀린 ${dueSoon.zero}개 중 ${dueSoon.back}개`);
+
+  // 짝 맞추기: 같은 뜻 카드 두 장을 뒤집으면 짝이 맞아요
+  await p.goto(U + '#/quiz'); await p.waitForTimeout(700);
+  await p.click(`${top} [data-tab=match]`); await p.waitForTimeout(500);
+  const pairs = await p.evaluate(() => {
+    return [...document.querySelectorAll('.mcard')].map((m) => m.querySelector('.mcard-face').innerText.trim());
+  });
+  check('짝 맞추기 카드 6장', pairs.length === 6, `${pairs.length}장`);
+  // 첫 카드와 짝인 카드 찾기: 한국어 카드의 영어 짝은 퀴즈 낱말 목록으로 확인
+  const pairIdx = await p.evaluate(async () => {
+    const { quizPool } = await import('./js/data.js');
+    const pool = quizPool();
+    const cards = [...document.querySelectorAll('.mcard')].map((m) => ({ ko: m.querySelector('.mcard-face [lang=ko]')?.textContent, en: m.querySelector('.mcard-face [lang=en]')?.textContent }));
+    const key = (c) => c.ko ? pool.find((w) => w.ko === c.ko).en : c.en;
+    const k0 = key(cards[0]);
+    return cards.findIndex((c, i) => i > 0 && key(c) === k0);
+  });
+  await p.click('.mcard[data-i="0"]'); await p.click(`.mcard[data-i="${pairIdx}"]`); await p.waitForTimeout(400);
+  check('짝을 찾으면 카드가 열린 채 남음', await p.locator('.mcard.is-found').count() === 2);
+
+  // 도감 먹이 주기
+  await p.goto(U + '#/book'); await p.waitForTimeout(700);
+  await p.click('.strip-item[data-i="0"]'); await p.waitForTimeout(300);
+  await p.click('.food[data-food=plant]'); await p.waitForTimeout(100);
+  check('맞지 않는 먹이는 고개를 저음', await p.locator('.card-art.is-nope').count() === 1);
+  await p.click('.food[data-food=meat]'); await p.waitForTimeout(100);
+  check('맞는 먹이를 주면 냠냠', await p.locator('.card-art.is-chomp').count() === 1);
 
   // 숫자 놀이: 10칸 상자
   await p.goto(U + '#/numbers'); await p.waitForTimeout(600);

@@ -42,20 +42,15 @@ function body(type, c, a, o) {
 
   switch (type) {
     case 'theropod': {
-      const raptor = o.variant === 'raptor';
       const sail = o.sail
         ? `<path d="M58 66 C60 34 78 12 100 14 C116 16 124 34 120 58 Z" fill="${a}"/>
            <g stroke="${shade(a, -45)}" stroke-width="2" stroke-linecap="round" opacity=".55" fill="none">
              <path d="M70 64 C70 46 74 32 80 24"/><path d="M86 60 C88 42 92 28 98 18"/><path d="M102 58 C106 44 110 32 112 24"/></g>`
         : '';
-      const crest = raptor
-        ? `<path d="M150 20 C146 10 138 6 130 8 C136 12 140 18 142 24 Z M160 18 C160 8 154 2 146 2 C150 8 152 14 152 20 Z" fill="${a}"/>`
-        : '';
       return `
         ${sail}
         <path d="M74 88 C60 92 56 110 62 118 L64 136 C64 140 76 140 78 138 L76 122 C84 114 88 98 82 88 Z" fill="${dark}"/>
         <path d="M66 136 h16 c4 0 4 5 0 5 h-16 z" fill="${dark}"/>
-        ${crest}
         <path d="M4 90 C28 80 58 62 88 58 C104 56 116 50 124 40 C130 26 142 17 160 17
           C178 17 193 24 193 36 C193 45 188 50 180 52 L150 54 C157 57 168 57 177 60
           C175 67 160 71 146 69 C140 77 136 88 128 96 C118 108 100 113 86 111
@@ -67,12 +62,46 @@ function body(type, c, a, o) {
         <path d="M92 82 C114 78 122 102 110 116 L112 134 C112 139 100 140 98 138 L96 120 C82 114 78 92 92 82 Z" fill="${c}"/>
         <path d="M98 135 h18 c4 0 4 5 0 5 h-18 z" fill="${c}"/>${toes(99, 139, 16)}
         <path d="M132 84 C140 84 146 90 146 96 C144 98 142 98 141 96 C140 92 136 90 131 90 Z" fill="${dark}"/>
-        ${raptor ? `<path d="M98 132 C94 128 92 124 94 120 C96 124 98 126 102 128 Z" fill="${CREAM}"/>` : ''}
         <path d="M152 54.5 L179 52.5" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
         <g fill="#fff" stroke="none"><path d="M156 54 l2.5 4.5 l2.5 -4.7 z"/><path d="M164 53.5 l2.5 4.5 l2.5 -4.7 z"/><path d="M172 53 l2.5 4.2 l2.3 -4.4 z"/></g>
         ${eye(164, 33)}
         <path d="M156 24 C160 21 166 21 170 23" fill="none" stroke="${dark}" stroke-width="2.4" stroke-linecap="round"/>
         ${nostril(186, 32)}${cheek(176, 45)}`;
+    }
+
+    case 'raptor': {
+      // 벨로키랍토르: 칠면조만 한 날렵한 몸, 수평으로 뻗은 단단한 꼬리, 길고 낮은 주둥이,
+      // 깃털 달린 짧은 팔, 두 번째 발가락의 낫 모양 발톱 (화석 골격 비례를 바탕으로 새로 그림)
+      const hind = (x, fill) => `
+        <path d="M${x - 6} 78 C${x - 16} 88 ${x - 12} 106 ${x + 2} 110 C${x + 12} 104 ${x + 12} 86 ${x + 4} 78 Z" fill="${fill}"/>
+        <path d="M${x - 2} 102 C${x + 8} 104 ${x + 8} 114 ${x - 2} 126 C${x - 5} 129 ${x - 10} 127 ${x - 9} 123 C${x - 6} 116 ${x - 6} 108 ${x - 2} 102 Z" fill="${fill}"/>
+        <path d="M${x - 10} 122 C${x - 8} 120 ${x - 3} 120 ${x - 2} 123 L${x} 136 C${x} 139 ${x - 5} 139 ${x - 6} 136 Z" fill="${fill}"/>
+        <path d="M${x - 6} 135 h16 c3.5 0 3.5 5 0 5 h-16 c-2 0 -2 -5 0 -5 z" fill="${fill}"/>
+        <path d="M${x - 2} 135 C${x - 8} 132 ${x - 7} 125 ${x - 2} 124 C${x - 4} 128 ${x - 3} 131 ${x + 1} 134 Z" fill="${CREAM}"/>`;
+      return `
+        ${hind(98, dark)}
+        <path d="M2 70 C8 62 16 60 24 63 L22 68 C16 66 10 68 6 72 Z" fill="${a}"/>
+        <path d="M4 73 C10 70 18 70 24 70 L24 74 C16 74 10 76 6 78 Z" fill="${a}"/>
+        <path d="M8 67 C34 62 62 61 82 63 C96 58 112 58 124 62 C134 58 140 46 146 38
+          C152 30 164 28 176 31 C184 33 192 37 195 42 C196 46 193 48 188 48 L162 50
+          C155 52 151 57 149 63 C145 73 137 80 127 86 C114 93 97 95 84 90
+          C66 82 36 76 8 72 Z" fill="${c}"/>
+        <path d="M127 84 C114 92 98 94 86 89 C100 88 114 84 124 78 Z" fill="${belly}"/>
+        <g fill="${spot}" stroke="none">
+          <path d="M60 64 l5 6 l4 -1 l-4 -6 z"/><path d="M76 63 l5 7 l4 -1 l-4 -7 z"/><path d="M92 60 l5 8 l4 -1 l-4 -8 z"/><path d="M108 60 l4 8 l4 -1 l-3 -8 z"/>
+        </g>
+        ${sheen('M30 65 C60 62 90 60 118 62 C92 64 60 66 30 65 Z')}
+        <path d="M146 37 C140 38 134 44 131 52 L135 51 C134 46 138 43 141 42 C138 47 138 52 139 55 C142 48 144 42 146 37 Z" fill="${a}"/>
+        <path d="M152 31 C148 26 142 24 136 26 C141 28 144 31 146 35 Z" fill="${a}"/>
+        <path d="M127 74 C135 78 141 84 145 91 C147 94 145 96 142 94 C138 89 133 85 125 81 Z" fill="${c}"/>
+        <path d="M126 80 C133 88 137 95 135 101 C130 97 126 91 122 84 Z" fill="${a}"/>
+        <path d="M143 93 l4 3 M141 95 l2 4" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>
+        ${hind(112, c)}
+        <path d="M163 49.5 L188 47.5" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
+        <g fill="#fff" stroke="none"><path d="M168 49.2 l1.6 3 l1.6 -3.2 z"/><path d="M175 48.6 l1.6 3 l1.6 -3.2 z"/><path d="M182 48 l1.5 2.8 l1.5 -3 z"/></g>
+        ${eye(168, 38, 6)}
+        <path d="M161 31 C165 29 170 29 174 31" fill="none" stroke="${dark}" stroke-width="2.2" stroke-linecap="round"/>
+        ${nostril(189, 40)}${cheek(176, 44)}`;
     }
 
     case 'sauropod': {
@@ -178,22 +207,25 @@ function body(type, c, a, o) {
 export function dinoSVG(type, opts = {}) {
   const color = opts.silhouette ? '#3C4A57' : opts.color || '#7BC67E';
   const accent = opts.silhouette ? '#4E5D6B' : opts.accent || '#FFD23F';
-  let inner = body(type, color, accent, opts);
+  let inner = body(type === 'theropod' && opts.variant === 'raptor' ? 'raptor' : type, color, accent, opts);
   if (opts.silhouette) {
     inner = inner.replace(/fill="#fff"/g, 'fill="#4E5D6B"').replaceAll(CREAM, '#4E5D6B')
       .replace(/#FF8FA3/g, '#3C4A57').replaceAll(INK, '#2E3A45');
   }
   const flip = opts.flip ? ' transform="translate(200 0) scale(-1 1)"' : '';
-  const outline = opts.silhouette ? '#2E3A45' : shade(color, -72);
+  const outline = opts.silhouette ? '#2E3A45' : shade(color, -58);
   const ground = type === 'ptero'
     ? '<ellipse cx="100" cy="144" rx="34" ry="4" fill="#1F2D3A" opacity=".1"/>'
     : '<ellipse cx="96" cy="141" rx="76" ry="6" fill="#1F2D3A" opacity=".14"/>';
   const label = opts.label ? ` aria-label="${opts.label}"` : ' aria-hidden="true"';
-  // 2단계 그리기: 전체를 두꺼운 선으로 한 번(외곽선) → 그 위에 색을 칠해 이음선 없는 윤곽
+  // 2단계 그리기: 전체를 두꺼운 선으로 한 번(외곽선) → 그 위에 색 조각을 얹어요.
+  // 색 조각마다 종이 그림자(#paper-cut, index.html)가 붙어 종이를 오려 붙인 느낌이 나요.
+  // 맨 아래 흰 테두리(dino-cutout)는 가위로 오려 낸 종이 인형의 여백이에요.
   return `<svg class="dino dino--${type}${opts.silhouette ? ' dino--locked' : ''}" viewBox="-4 0 206 150"${opts.par ? ` preserveAspectRatio="${opts.par}"` : ''} role="img"${label}>
     <g${flip}>${opts.noShadow ? '' : ground}
     <g class="dino-body">
-      <g stroke="${outline}" stroke-width="5" stroke-linejoin="round" aria-hidden="true">${inner}</g>
-      ${inner}
+      ${opts.silhouette ? '' : `<g class="dino-cutout" stroke="#fff" fill="#fff" stroke-width="13" stroke-linejoin="round" aria-hidden="true">${inner.replace(/fill="[^"]*"/g, 'fill="#fff"').replace(/stroke="(?!none)[^"]*"/g, 'stroke="#fff"')}</g>`}
+      <g stroke="${outline}" stroke-width="4" stroke-linejoin="round" aria-hidden="true">${inner}</g>
+      <g class="dino-paper">${inner}</g>
     </g></g></svg>`;
 }

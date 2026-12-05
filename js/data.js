@@ -75,6 +75,13 @@ export const DINOS = [
   },
 ];
 
+// 먹이 주기 놀이의 먹이
+export const FOOD = {
+  meat: { ko: '고기', en: 'meat', pic: '🍖' },
+  plant: { ko: '풀', en: 'plants', pic: '🌿' },
+  fish: { ko: '물고기', en: 'fish', pic: '🐟' },
+};
+
 export const DIET = {
   meat: { ko: '고기를 먹어요', en: 'Meat eater', pic: '🍖' },
   plant: { ko: '풀을 먹어요', en: 'Plant eater', pic: '🌿' },
@@ -167,11 +174,12 @@ export function quizPool() {
 }
 
 export const MENU = [
-  { id: 'book', ko: '공룡 도감', en: 'Dino Book', color: '#3BB3A7', dino: 'tri' },
-  { id: 'hangul', ko: '한글 놀이', en: 'Hangul', color: '#FF6B35', dino: 'stego' },
-  { id: 'abc', ko: 'ABC 놀이', en: 'ABC', color: '#7C5CFF', dino: 'ptera' },
-  { id: 'numbers', ko: '숫자 놀이', en: 'Numbers', color: '#2FA36B', dino: 'diplo' },
-  { id: 'quiz', ko: '퀴즈', en: 'Quiz', color: '#F2A516', dino: 'raptor' },
-  { id: 'trace', ko: '따라 쓰기', en: 'Writing', color: '#E8664A', dino: 'ankylo' },
-  { id: 'stickers', ko: '스티커', en: 'Stickers', color: '#4F7FAF', dino: 'brachio' },
+  { id: 'book', ko: '공룡 도감', en: 'Dino Book', color: '#5AAFA8', dino: 'tri' },
+  { id: 'hangul', ko: '한글 놀이', en: 'Hangul', color: '#EE8763', dino: 'stego' },
+  { id: 'abc', ko: 'ABC 놀이', en: 'ABC', color: '#9A85E2', dino: 'ptera' },
+  { id: 'numbers', ko: '숫자 놀이', en: 'Numbers', color: '#6BB38A', dino: 'diplo' },
+  { id: 'quiz', ko: '퀴즈', en: 'Quiz', color: '#EDB04E', dino: 'raptor' },
+  { id: 'trace', ko: '따라 쓰기', en: 'Writing', color: '#E48A86', dino: 'ankylo' },
+  { id: 'stickers', ko: '스티커', en: 'Stickers', color: '#7E9FCB', dino: 'brachio' },
+  { id: 'baby', ko: '아기 놀이', en: 'Baby play', color: '#E86FA0', dino: 'spino' },
 ];
