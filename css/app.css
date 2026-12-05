@@ -1482,3 +1482,36 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
 .color-row { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; }
 .color-dot { width: clamp(72px, 9vw, 104px); }
 .color-show { min-height: min(36vh, 300px); }
+
+/* ---------- 세로 태블릿: 화면을 꽉 채우고, 홈 타일이 잘리지 않게 ---------- */
+@media (orientation: portrait) and (min-width: 600px) {
+  .home-main { grid-template-rows: minmax(200px, 27vh) minmax(0, 1fr); }
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    grid-template-areas: "baby grow" "book hangul" "book abc" "numbers quiz" "trace stickers";
+  }
+  .tile-text { font-size: clamp(22px, 3.2vw, 30px); max-width: 52%; }
+  .tile-art { right: 2%; bottom: 4%; width: 56%; height: 88%; }
+  .tile--book .tile-text { max-width: none; }
+  .tile--book .tile-art { right: 2%; bottom: 3%; width: 94%; height: 68%; }
+
+  /* 카드 화면: 위에 몰리지 않고 세로 공간을 나눠 써요 */
+  .tab-body > .letter-grid, .tab-body > .number-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); align-content: stretch; }
+  .tab-body > .letter-grid .letter, .tab-body > .number-grid .number { aspect-ratio: auto; min-height: 0; }
+  .hangul .letter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hangul .letter-grid .letter-ch { font-size: clamp(64px, 10vw, 104px); }
+  .letter-grid--abc { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .letter-grid--abc .letter-ch { font-size: clamp(44px, 7vw, 72px); }
+  .number-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .letter-sub { font-size: clamp(16px, 2.2vw, 22px); }
+
+  /* 퀴즈: 그림 보기를 크게 */
+  .options--pic, .options--2 { width: 100%; }
+  .options--pic .opt, .options--2 .opt { aspect-ratio: auto; min-width: 0; height: auto; min-height: clamp(200px, 26vh, 340px); }
+  .options--pic .opt .pic--emoji { font-size: clamp(96px, 14vw, 140px); }
+  .options--pic .opt .pic--dino .dino { max-width: 300px; }
+
+  /* 키우기: 필요 칩 글자 크게 */
+  .need { font-size: clamp(17px, 2.3vw, 21px); }
+}

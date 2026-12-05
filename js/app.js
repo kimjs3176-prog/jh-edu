@@ -32,7 +32,7 @@ const saveIdx = (key, i) => saveResume({ idx: { ...(resume().idx || {}), [key]: 
 const BRAND = () => (isTruck() ? { ko: '중장비 말놀이', en: 'Truck Words' } : { ko: '공룡 말놀이', en: 'Dino Words' });
 // 공룡 자리에 들어갈 중장비: 공룡 순서대로 8종을 돌려 써요
 const vehicleFor = (dinoId) => VEHICLES[Math.max(0, DINOS.findIndex((x) => x.id === dinoId)) % VEHICLES.length];
-const TILE_VEHICLE = { hangul: 'dump', abc: 'crane', numbers: 'mixer', quiz: 'loader', trace: 'roller', stickers: 'forklift', baby: 'bulldozer', trucks: 'excavator', grow: 'crane' };
+const TILE_VEHICLE = { hangul: 'dump', abc: 'ladder', numbers: 'mixer', quiz: 'loader', trace: 'roller', stickers: 'forklift', baby: 'bulldozer', trucks: 'excavator', grow: 'crane' };
 const mascotSVG = (d, opts = {}) => {
   if (!isTruck()) return dinoSVG(d.type, { ...d, ...opts });
   const v = vehicleFor(d.id);
