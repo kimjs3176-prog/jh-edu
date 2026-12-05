@@ -1716,7 +1716,7 @@ screens.grow = () => {
   const needsHTML = () => NEED.map((n) => {
     const v = Math.round(g.needs[n.id]);
     const pips = Math.ceil(v / 25);
-    return `<div class="need${v < LOW ? ' is-low' : ''}" role="listitem" aria-label="${n.ko} ${pips}/4">
+    return `<div class="need${v < LOW ? ' is-low' : ''}" data-need="${n.id}" role="listitem" aria-label="${n.ko} ${pips}/4">
       <span class="need-ico" aria-hidden="true">${n.ico}</span>${bilingual(n.ko, n.en)}
       <span class="need-pips" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="${i < pips ? 'on' : ''}"></i>`).join('')}</span></div>`;
   }).join('');
@@ -1811,6 +1811,121 @@ screens.grow = () => {
     }, 1000);
   };
 
+  // 돌봐 주면 눈으로 보이는 반응: 먹이가 입으로 쏙, 연료가 콸콸, 렌치가 뚝딱, 타이어가 데굴데굴
+  const careFx = (a, btn) => {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const target = $('.grow-dino, .grow-truck', petEl);
+    if (!target) return;
+    stageEl.querySelectorAll('.care-fx').forEach((x) => x.remove());
+    const sr = stageEl.getBoundingClientRect(), tr = target.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    const layer = document.createElement('div');
+    layer.className = 'care-fx'; layer.setAttribute('aria-hidden', 'true');
+    stageEl.appendChild(layer);
+    setTimeout(() => layer.remove(), 2600);
+    const px = (fx, fy) => [tr.left - sr.left + tr.width * fx, tr.top - sr.top + tr.height * fy];
+    const bit = (x, y, txt, cls = '') => {
+      const e = document.createElement('span');
+      e.className = `fx-bit ${cls}`; e.textContent = txt; e.style.left = `${x}px`; e.style.top = `${y}px`;
+      layer.appendChild(e); return e;
+    };
+    const anim = (e, frames, ms, delay = 0, easing = 'cubic-bezier(0.23, 1, 0.32, 1)') => e.animate(frames, { duration: reduce ? Math.min(ms, 400) : ms, delay: reduce ? 0 : delay, easing, fill: 'both' });
+    const sparkle = (x, y, n, txt, delay) => {
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 + Math.random() * .6, d = 40 + Math.random() * 30;
+        anim(bit(x, y, txt, 'fx-bit--sm'), reduce
+          ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }]
+          : [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .3 },
+            { transform: `translate(calc(-50% + ${Math.cos(ang) * d}px), calc(-50% + ${Math.sin(ang) * d - 20}px)) scale(.8)`, opacity: 0 }], 900, delay + i * 40);
+      }
+    };
+    const hearts = (x, y, delay) => [0, 1, 2].forEach((i) => anim(bit(x + (i - 1) * 34, y, i === 1 ? '💖' : '💕', 'fx-bit--sm'),
+      [{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: `translate(-50%, calc(-50% - ${90 + i * 14}px)) scale(1.1)`, opacity: 0 }], 1300, delay + i * 120));
+    const squish = (delay, n = 2) => anim(target, [{ transform: 'none' }, ...Array.from({ length: n }, () => [{ transform: 'scale(1.06, .92)' }, { transform: 'scale(.97, 1.04)' }]).flat(), { transform: 'none' }], 300 * n, delay, 'ease-in-out');
+    const [bx, by] = [br.left - sr.left + br.width / 2, br.top - sr.top + br.height / 3];
+
+    if (a.id === 'feed') {
+      // 먹이가 버튼에서 입으로 날아가서 냠냠 세 입에 사라져요
+      const [mx, my] = px(.8, .3);
+      const food = bit(mx, my, a.ico, 'fx-bit--lg');
+      anim(food, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
+        { transform: `translate(calc(-50% + ${bx - mx}px), calc(-50% + ${by - my}px)) scale(.7)`, opacity: 0 },
+        { transform: `translate(calc(-50% + ${(bx - mx) / 2}px), calc(-50% + ${(by - my) / 2 - 90}px)) scale(1.1)`, opacity: 1, offset: .35 },
+        { transform: 'translate(-50%,-50%) scale(1)', offset: .6 },
+        { transform: 'translate(-50%,-50%) scale(.75)', offset: .72 },
+        { transform: 'translate(-50%,-50%) scale(.5)', offset: .84 },
+        { transform: 'translate(-50%,-50%) scale(.1)', opacity: 0 }], 1300);
+      squish(780, 3);
+      sparkle(mx, my, 5, '·', 800);
+      hearts(...px(.6, .1), 1400);
+    } else if (a.id === 'fuel') {
+      // 주유기에서 연료 방울이 똑똑, 위에 연료 게이지가 차올라요
+      const [nx, ny] = px(.08, .25);
+      const nozzle = bit(nx, ny, '⛽', 'fx-bit--lg');
+      anim(nozzle, [{ transform: 'translate(-50%,-50%) translateX(-40px)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .2 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .85 }, { transform: 'translate(-50%,-50%) translateX(-40px)', opacity: 0 }], 2000);
+      const [tx, ty] = px(.3, .45);
+      for (let i = 0; i < 5; i++) anim(bit(nx + 20, ny + 10, '💧', 'fx-bit--sm'), reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }]
+        : [{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(calc(-50% + ${tx - nx - 20}px), calc(-50% + ${ty - ny - 10}px)) scale(.9)`, opacity: 0 }], 650, 300 + i * 220, 'ease-in');
+      const [gx, gy] = px(.5, -.12);
+      const gauge = document.createElement('div');
+      gauge.className = 'fx-gauge'; gauge.style.left = `${gx}px`; gauge.style.top = `${gy}px`;
+      gauge.innerHTML = '<span class="fx-gauge-ico">⛽</span><span class="fx-gauge-bar"><i></i></span>';
+      layer.appendChild(gauge);
+      anim(gauge, [{ opacity: 0, transform: 'translate(-50%, -30%)' }, { opacity: 1, transform: 'translate(-50%, -50%)', offset: .15 }, { opacity: 1, transform: 'translate(-50%, -50%)', offset: .85 }, { opacity: 0, transform: 'translate(-50%, -70%)' }], 2300);
+      anim($('i', gauge), [{ transform: 'scaleX(.15)' }, { transform: 'scaleX(1)' }], 1300, 250, 'cubic-bezier(0.77, 0, 0.175, 1)');
+      sparkle(gx, gy, 6, '✨', 1550);
+      squish(1500, 1);
+    } else if (a.id === 'fix') {
+      // 렌치가 뚝딱뚝딱 돌고 불꽃이 튀어요
+      const [wx, wy] = px(.5, .4);
+      const wrench = bit(wx, wy, '🔧', 'fx-bit--lg');
+      anim(wrench, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
+        { transform: 'translate(-50%,-50%) rotate(-40deg) scale(.6)', opacity: 0 },
+        { transform: 'translate(-50%,-50%) rotate(30deg) scale(1)', opacity: 1, offset: .2 },
+        { transform: 'translate(-50%,-50%) rotate(-30deg)', offset: .4 },
+        { transform: 'translate(-50%,-50%) rotate(30deg)', offset: .6 },
+        { transform: 'translate(-50%,-50%) rotate(-30deg)', offset: .8, opacity: 1 },
+        { transform: 'translate(-50%,-50%) rotate(0deg) scale(.6)', opacity: 0 }], 1500, 0, 'ease-in-out');
+      [300, 650, 1000].forEach((d) => sparkle(wx + 20, wy + 10, 3, '✨', d));
+      squish(1400, 1);
+    } else if (a.id === 'parts') {
+      // 새 타이어가 데굴데굴 굴러와서 쏙
+      const [wx, wy] = px(.25, .82);
+      const tire = bit(wx, wy, a.ico, 'fx-bit--lg');
+      anim(tire, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
+        { transform: 'translate(-50%,-50%) translateX(-160px) rotate(-540deg)', opacity: 0 },
+        { opacity: 1, offset: .15 },
+        { transform: 'translate(-50%,-50%) rotate(0deg)', offset: .65, opacity: 1 },
+        { transform: 'translate(-50%,-50%) translateY(-14px) scale(1.1)', offset: .8, opacity: 1 },
+        { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }], 1500, 0, 'ease-out');
+      const [ox, oy] = px(.7, .2);
+      anim(bit(ox, oy, '🛢️', 'fx-bit--lg'), [{ transform: 'translate(-50%,-50%) translateY(-40px)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .3 }, { transform: 'translate(-50%,-50%) rotate(-30deg)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-50%) rotate(-30deg) scale(.6)', opacity: 0 }], 1400, 300);
+      sparkle(wx, wy, 6, '✨', 1150);
+      squish(1200, 1);
+    } else if (a.id === 'bath') {
+      for (let i = 0; i < 8; i++) {
+        const [x, y] = px(.15 + Math.random() * .7, .75 + Math.random() * .2);
+        anim(bit(x, y, '🫧', i % 2 ? 'fx-bit--sm' : ''), [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { opacity: 1, offset: .2 },
+          { transform: `translate(calc(-50% + ${(Math.random() - .5) * 50}px), calc(-50% - ${110 + Math.random() * 60}px)) scale(1.1)`, opacity: 0 }], 1500, i * 110);
+      }
+      squish(200, 2);
+      sparkle(...px(.5, .3), 5, '✨', 1100);
+    } else if (a.id === 'play') {
+      const [x0, y0] = px(.05, .6), [x1] = px(.95, .6);
+      const ball = bit(x0, y0, '⚽', 'fx-bit--lg');
+      anim(ball, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
+        { transform: 'translate(-50%,-50%) rotate(0deg)', opacity: 0 },
+        { transform: `translate(calc(-50% + ${(x1 - x0) * .25}px), calc(-50% - 110px)) rotate(180deg)`, opacity: 1, offset: .25 },
+        { transform: `translate(calc(-50% + ${(x1 - x0) * .5}px), -50%) rotate(360deg)`, offset: .5 },
+        { transform: `translate(calc(-50% + ${(x1 - x0) * .75}px), calc(-50% - 70px)) rotate(540deg)`, offset: .75 },
+        { transform: `translate(calc(-50% + ${x1 - x0}px), -50%) rotate(720deg)`, opacity: 0 }], 1500, 0, 'linear');
+      anim(target, [{ transform: 'none' }, { transform: 'translateY(-18px)' }, { transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], 900, 250, 'ease-in-out');
+      hearts(...px(.5, .05), 900);
+    }
+    // 채워진 게이지 칸이 반짝
+    const chip = a.fill && $(`.need[data-need="${a.fill}"]`, needList);
+    if (chip) { chip.classList.remove('is-up'); void chip.offsetWidth; chip.classList.add('is-up'); }
+  };
+
   actions.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
@@ -1860,6 +1975,7 @@ screens.grow = () => {
     save();
     if (!levelUp(before)) say([ko(a.say[0]), en(a.say[1])]);
     render(true);
+    careFx(a, b);
   });
   // 똥·흙 누르면 치워요 (깨끗함이 올라가요)
   messEl.addEventListener('click', (e) => {
