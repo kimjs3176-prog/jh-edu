@@ -167,23 +167,24 @@ screens.home = () => {
     <div class="home-main">
       <div class="hero">
         <svg class="hero-bg" viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <circle cx="326" cy="62" r="54" fill="#FFE98A" opacity=".55"/>
-          <circle cx="326" cy="62" r="34" fill="#FFD23F"/>
+          <circle cx="326" cy="62" r="54" fill="#FFF0C4" opacity=".55"/>
+          <circle cx="326" cy="62" r="34" fill="#FFE09C"/>
           <g fill="#fff"><path d="M40 70 a16 16 0 0 1 30 -6 a12 12 0 0 1 20 10 h-56 a10 10 0 0 1 6 -4z"/><path d="M250 120 a12 12 0 0 1 22 -4 a9 9 0 0 1 15 8 h-42 a8 8 0 0 1 5 -4z" opacity=".85"/></g>
-          <path d="M-10 236 L60 160 L110 210 L170 150 L240 226 Z" fill="#B9D9C8"/>
-          <path d="M150 232 L212 100 Q228 86 244 100 L312 232 Z" fill="#8C6A57"/>
-          <path d="M212 100 Q228 86 244 100 L262 140 Q246 128 238 142 Q228 126 216 140 Q206 128 196 136 Z" fill="#FF6B35"/>
-          <path d="M196 136 Q206 128 216 140 Q228 126 238 142 Q246 128 262 140 L270 156 Q250 150 240 160 Q228 148 214 158 Q200 150 190 152 Z" fill="#7A5A48"/>
-          <path d="M0 250 Q90 196 200 236 T400 220 V320 H0 Z" fill="#9ED3A4"/>
-          <g transform="translate(330 150)"><path d="M10 0 q-6 40 4 96" stroke="#8C6A57" stroke-width="8" fill="none" stroke-linecap="round"/>
-            <g fill="#3E8E4A"><path d="M10 0 q-30 -6 -44 18 q22 -14 44 -18z"/><path d="M10 0 q30 -10 46 12 q-24 -10 -46 -12z"/><path d="M10 0 q-14 -26 -40 -24 q24 6 40 24z"/><path d="M10 0 q18 -24 42 -18 q-24 2 -42 18z"/></g></g>
-          <path d="M0 280 Q110 246 230 274 T400 266 V320 H0 Z" fill="#6DBB72"/>
-          <g fill="#3E8E4A"><path d="M30 284 q-4 -34 -24 -46 q24 6 30 46z"/><path d="M40 284 q6 -36 28 -44 q-20 14 -22 44z"/><path d="M36 284 q0 -40 4 -56 q6 20 2 56z"/>
+          <g fill="#F4EDF2"><circle cx="232" cy="78" r="16"/><circle cx="248" cy="60" r="20"/><circle cx="270" cy="44" r="15"/></g>
+          <path d="M-10 236 L60 160 L110 210 L170 150 L240 226 Z" fill="#D6E6EF"/>
+          <path d="M150 232 L212 100 Q228 86 244 100 L312 232 Z" fill="#DCC3CA"/>
+          <path d="M212 100 Q228 86 244 100 L262 140 Q246 128 238 142 Q228 126 216 140 Q206 128 196 136 Z" fill="#F7B39C"/>
+          <path d="M196 136 Q206 128 216 140 Q228 126 238 142 Q246 128 262 140 L270 156 Q250 150 240 160 Q228 148 214 158 Q200 150 190 152 Z" fill="#CDAEB7"/>
+          <path d="M0 250 Q90 196 200 236 T400 220 V320 H0 Z" fill="#CBE7CE"/>
+          <g transform="translate(330 150)"><path d="M10 0 q-6 40 4 96" stroke="#CDB09C" stroke-width="8" fill="none" stroke-linecap="round"/>
+            <g fill="#9DCAA5"><path d="M10 0 q-30 -6 -44 18 q22 -14 44 -18z"/><path d="M10 0 q30 -10 46 12 q-24 -10 -46 -12z"/><path d="M10 0 q-14 -26 -40 -24 q24 6 40 24z"/><path d="M10 0 q18 -24 42 -18 q-24 2 -42 18z"/></g></g>
+          <path d="M0 280 Q110 246 230 274 T400 266 V320 H0 Z" fill="#B4DCBA"/>
+          <g fill="#9DCAA5"><path d="M30 284 q-4 -34 -24 -46 q24 6 30 46z"/><path d="M40 284 q6 -36 28 -44 q-20 14 -22 44z"/><path d="M36 284 q0 -40 4 -56 q6 20 2 56z"/>
             <path d="M372 290 q-6 -26 -22 -34 q20 4 26 34z"/><path d="M380 290 q6 -28 22 -34 q-16 12 -16 34z"/></g>
-          <g transform="translate(88 292)"><ellipse cx="0" cy="8" rx="26" ry="7" fill="#A3825F"/>
-            <ellipse cx="-10" cy="0" rx="8" ry="10" fill="#FFF6DC" stroke="#D9C7A0" stroke-width="1.5"/><ellipse cx="8" cy="-1" rx="8" ry="10" fill="#FFF6DC" stroke="#D9C7A0" stroke-width="1.5"/>
-            <circle cx="6" cy="-4" r="1.8" fill="#9ED3A4"/><circle cx="-12" cy="2" r="1.5" fill="#9ED3A4"/>
-            <path d="M-26 6 q8 -6 14 2 q6 -8 12 0 q6 -8 12 0 q6 -6 14 -2" fill="none" stroke="#7A5B3C" stroke-width="3" stroke-linecap="round"/></g>
+          <g transform="translate(88 292)"><ellipse cx="0" cy="8" rx="26" ry="7" fill="#DCC6A8"/>
+            <ellipse cx="-10" cy="0" rx="8" ry="10" fill="#FFF6DC" stroke="#E6D6B8" stroke-width="1.5"/><ellipse cx="8" cy="-1" rx="8" ry="10" fill="#FFF6DC" stroke="#E6D6B8" stroke-width="1.5"/>
+            <circle cx="6" cy="-4" r="1.8" fill="#CBE7CE"/><circle cx="-12" cy="2" r="1.5" fill="#CBE7CE"/>
+            <path d="M-26 6 q8 -6 14 2 q6 -8 12 0 q6 -8 12 0 q6 -6 14 -2" fill="none" stroke="#BEA07E" stroke-width="3" stroke-linecap="round"/></g>
         </svg>
         <button class="hero-dino" aria-label="공룡에게 인사하기 (Say hello)"></button>
         <div class="bubble" aria-live="polite"></div>

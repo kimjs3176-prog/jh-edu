@@ -711,7 +711,8 @@ body { background-image: var(--grain); }
 .slide-l .card-art .dino, .slide-r .card-art .dino { animation: paperFlip 420ms var(--ease-out); }
 @keyframes paperFlip { 0% { transform: perspective(600px) rotateY(90deg); } 100% { transform: perspective(600px) rotateY(0); } }
 /* 첫 화면 공룡은 종이 인형처럼 살랑살랑 */
-.hero-dino .dino { transform-origin: 50% 100%; animation: paperSway 3.2s var(--ease-in-out) infinite alternate; }
+/* (첫 화면 공룡의 통째 흔들기는 관절 애니메이션으로 바뀌었어요: 아래 '공룡 관절 애니메이션') */
+.hero-dino .dino { transform-origin: 50% 100%; }
 @keyframes paperSway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
 @media (prefers-reduced-motion: reduce) { .slide-l .card-art .dino, .slide-r .card-art .dino, .hero-dino .dino { animation: none; } }
 
@@ -883,3 +884,84 @@ body { background-image: var(--grain); }
 @media (min-width: 1000px) { .sticker-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 /* 세로 화면 도감: 8칸 × 3줄로 그림을 더 크게 */
 @media (orientation: portrait) { .book-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+
+/* ---------- 공룡 관절 애니메이션 ----------
+   팔·다리·머리·꼬리·날개·지느러미가 각자의 관절(js/dinos.js의 pt 축)을 중심으로 따로 움직여요.
+   큰 공룡 한 마리(첫 화면, 도감 카드, 아기 놀이, 끝 화면)에만 쓰고, 작은 그림은 가만히 둬요. */
+.pt { transform-box: view-box; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-rock { animation: ptRock 3.2s var(--ease-in-out) infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-arm { animation: ptArm 1.4s var(--ease-in-out) infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-head { animation: ptNod 2.6s var(--ease-in-out) infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-tail { animation: ptTail 1.8s var(--ease-in-out) infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-la { animation: ptStep 4.4s var(--ease-in-out) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-lb { animation: ptStep 4.4s var(--ease-in-out) -2.2s infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-fly { animation: ptFly 2.4s var(--ease-in-out) infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-wf { animation: ptWingF 1.2s var(--ease-in-out) infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-wb { animation: ptWingB 1.2s var(--ease-in-out) infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-fa { animation: ptPaddle 2s var(--ease-in-out) infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-fb { animation: ptPaddle 2s var(--ease-in-out) -1s infinite alternate; }
+@keyframes ptRock { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+@keyframes ptArm { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+@keyframes ptNod { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes ptTail { from { transform: rotate(-7deg); } to { transform: rotate(6deg); } }
+/* 제자리에서 한 발씩 콩: 발을 살짝 들었다 내려요 */
+@keyframes ptStep { 0%, 55%, 100% { transform: none; } 64% { transform: translateY(-3px) rotate(-10deg); } 74% { transform: none; } }
+@keyframes ptFly { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
+@keyframes ptWingF { from { transform: rotate(16deg); } to { transform: rotate(-10deg); } }
+@keyframes ptWingB { from { transform: rotate(-16deg); } to { transform: rotate(10deg); } }
+@keyframes ptPaddle { from { transform: rotate(-14deg); } to { transform: rotate(10deg); } }
+
+/* 새 공룡이 걸어 들어올 때: 다리가 앞뒤로 번갈아, 팔도 흔들흔들 (걸음 4번 × 275ms = walkIn과 같은 길이) */
+.hero-dino.is-walk .pt-la { animation: ptWalk 275ms var(--ease-in-out) 4 alternate; }
+.hero-dino.is-walk .pt-lb { animation: ptWalk 275ms var(--ease-in-out) 4 alternate-reverse; }
+.hero-dino.is-walk .pt-arm { animation: ptArm 275ms var(--ease-in-out) 4 alternate-reverse; }
+.hero-dino.is-walk .pt-wf { animation: ptWingF 275ms var(--ease-in-out) 4 alternate; }
+.hero-dino.is-walk .pt-wb { animation: ptWingB 275ms var(--ease-in-out) 4 alternate; }
+.hero-dino.is-walk .pt-fa { animation: ptPaddle 275ms var(--ease-in-out) 4 alternate; }
+.hero-dino.is-walk .pt-fb { animation: ptPaddle 275ms var(--ease-in-out) 4 alternate-reverse; }
+@keyframes ptWalk { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+
+/* 눌렀을 때(통통 뛰기): 팔을 번쩍, 다리는 접었다 펴요 */
+:is(.hero-dino, .card-art).is-hop .pt-arm { animation: ptCheer 520ms var(--ease-out); }
+:is(.hero-dino, .card-art).is-hop :is(.pt-la, .pt-lb) { animation: ptTuck 520ms var(--ease-out); }
+:is(.hero-dino, .card-art).is-hop .pt-head { animation: ptCheerHead 520ms var(--ease-out); }
+@keyframes ptCheer { 35% { transform: rotate(-38deg); } }
+@keyframes ptTuck { 35% { transform: translateY(-4px) rotate(-12deg); } }
+@keyframes ptCheerHead { 35% { transform: rotate(-8deg); } }
+/* 먹이를 먹을 때: 고개를 두 번 끄덕끄덕 냠냠 */
+.card-art.is-chomp :is(.pt-rock, .pt-head) { animation: ptChomp 600ms var(--ease-out); }
+@keyframes ptChomp { 20% { transform: rotate(4deg); } 40% { transform: rotate(-1deg); } 60% { transform: rotate(4deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pt { animation: none !important; }
+}
+
+/* ---------- 파스텔 동화책 + 공룡 시대 풍경 ----------
+   하늘은 복숭아빛에서 연보라로 번지는 수채화 느낌, 아래에는 화산·고사리 숲·바닷가 풍경을 화면마다 깔아요.
+   풍경은 아주 옅은 파스텔이라 위에 올린 카드와 글씨를 가리지 않아요. */
+:root {
+  --moss: #FBF1E4;                 /* 복숭아빛 크림 종이 */
+  --paper: #FFFCF7;
+  --sky: linear-gradient(180deg, #E9E6F7 0%, #F8E6E4 34%, #FBF1E4 62%);
+  --scene-h: clamp(180px, 40vh, 420px);
+}
+.screen {
+  background:
+    var(--scene) center bottom / max(100%, calc(var(--scene-h) * 8 / 3)) auto no-repeat,
+    var(--grain),
+    var(--sky);
+  --scene: url("scenes/volcano.svg");
+}
+.screen.home, .screen.book, .screen.numbers, .screen.stickers { --scene: url("scenes/forest.svg"); }
+.screen.abc, .screen.trace, .screen.baby { --scene: url("scenes/lagoon.svg"); }
+.screen.hangul, .screen.quiz { --scene: url("scenes/volcano.svg"); }
+
+/* 메뉴 타일: 수채 물감이 번진 듯한 파스텔 */
+.tile {
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tone) 22%, white) 0 40%, transparent 70%),
+    radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--tone) 10%, #FFF6EA) 0 50%, transparent 80%),
+    color-mix(in srgb, var(--tone) 17%, #FFFBF4);
+}
+/* 첫 화면 하늘: 노을빛 파스텔 */
+.hero { background: linear-gradient(#E4E4F7, #F9E3DF 48%, #FBF1E4 80%); }

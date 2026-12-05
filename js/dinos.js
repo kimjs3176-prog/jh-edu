@@ -34,6 +34,8 @@ const leg = (x, top, w, h, fill) => {
     C${x + w + 1} ${top + h * 0.5} ${x + w} ${b - 6} ${x + w} ${b - 3} C${x + w} ${b + 1} ${x} ${b + 1} ${x} ${b - 3}
     C${x} ${b - 10} ${x - 3} ${top + h * 0.4} ${x - 2} ${top} Z" fill="${fill}"/>${toes(x, b - 1.5, w)}`;
 };
+// 움직이는 부위: 축(x, y)을 기준으로 CSS가 돌려요 (pt-rock 몸 흔들기, pt-la/pt-lb 다리 앞뒤 박자, pt-arm 팔, pt-head 머리, pt-tail 꼬리, pt-wf/pt-wb 날개, pt-fa/pt-fb 지느러미)
+const pt = (cls, x, y, s) => `<g class="pt ${cls}" style="transform-origin:${x}px ${y}px">${s}</g>`;
 // 등의 하이라이트(입체감)
 const sheen = (d) => `<path d="${d}" fill="#fff" opacity=".22" stroke="none"/>`;
 
@@ -61,25 +63,25 @@ function body(type, c, a, o) {
         ? `<g fill="${a}" stroke="none">${[[40, 84], [60, 76], [80, 68], [100, 63], [118, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2"/>`).join('')}</g>`
         : '';
       return `
-        ${sail}${horns}
-        <path d="M74 88 C60 92 56 110 62 118 L64 136 C64 140 76 140 78 138 L76 122 C84 114 88 98 82 88 Z" fill="${dark}"/>
-        <path d="M66 136 h16 c4 0 4 5 0 5 h-16 z" fill="${dark}"/>
-        <path d="M4 90 C28 80 58 62 88 58 C104 56 116 50 124 40 C130 26 142 17 160 17
+        <g class="pt pt-rock" style="transform-origin:92px 86px">${sail}${horns}</g>
+        <g class="pt pt-la" style="transform-origin:76px 90px"><path d="M74 88 C60 92 56 110 62 118 L64 136 C64 140 76 140 78 138 L76 122 C84 114 88 98 82 88 Z" fill="${dark}"/>
+        <path d="M66 136 h16 c4 0 4 5 0 5 h-16 z" fill="${dark}"/></g>
+        <g class="pt pt-rock" style="transform-origin:92px 86px"><path d="M4 90 C28 80 58 62 88 58 C104 56 116 50 124 40 C130 26 142 17 160 17
           C178 17 193 24 193 36 C193 45 188 50 180 52 L150 54 C157 57 168 57 177 60
           C175 67 160 71 146 69 C140 77 136 88 128 96 C118 108 100 113 86 111
           C70 109 56 102 44 98 C30 96 16 96 4 90 Z" fill="${c}"/>
         <path d="M128 90 C120 104 102 110 86 108 C98 100 114 94 126 84 Z" fill="${belly}"/>
         <path d="M150 62 C158 64 168 64 174 62 C170 66 158 68 150 66 Z" fill="${belly}"/>
         ${sheen('M40 82 C60 70 86 64 108 60 C96 68 70 74 40 82 Z')}
-        ${bumps}<g fill="${spot}" stroke="none"><ellipse cx="76" cy="72" rx="6" ry="3.5" transform="rotate(-14 76 72)"/><ellipse cx="96" cy="66" rx="5" ry="3" transform="rotate(-14 96 66)"/><ellipse cx="58" cy="80" rx="4.5" ry="2.8" transform="rotate(-18 58 80)"/></g>
-        <path d="M92 82 C114 78 122 102 110 116 L112 134 C112 139 100 140 98 138 L96 120 C82 114 78 92 92 82 Z" fill="${c}"/>
-        <path d="M98 135 h18 c4 0 4 5 0 5 h-18 z" fill="${c}"/>${toes(99, 139, 16)}
-        <path d="M132 84 C140 84 146 90 146 96 C144 98 142 98 141 96 C140 92 136 90 131 90 Z" fill="${dark}"/>
+        ${bumps}<g fill="${spot}" stroke="none"><ellipse cx="76" cy="72" rx="6" ry="3.5" transform="rotate(-14 76 72)"/><ellipse cx="96" cy="66" rx="5" ry="3" transform="rotate(-14 96 66)"/><ellipse cx="58" cy="80" rx="4.5" ry="2.8" transform="rotate(-18 58 80)"/></g></g>
+        <g class="pt pt-lb" style="transform-origin:100px 86px"><path d="M92 82 C114 78 122 102 110 116 L112 134 C112 139 100 140 98 138 L96 120 C82 114 78 92 92 82 Z" fill="${c}"/>
+        <path d="M98 135 h18 c4 0 4 5 0 5 h-18 z" fill="${c}"/>${toes(99, 139, 16)}</g>
+        <g class="pt pt-rock" style="transform-origin:92px 86px"><g class="pt pt-arm" style="transform-origin:134px 87px"><path d="M132 84 C140 84 146 90 146 96 C144 98 142 98 141 96 C140 92 136 90 131 90 Z" fill="${dark}"/></g>
         <path d="M152 54.5 L179 52.5" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
         <g fill="#fff" stroke="none"><path d="M156 54 l2.5 4.5 l2.5 -4.7 z"/><path d="M164 53.5 l2.5 4.5 l2.5 -4.7 z"/><path d="M172 53 l2.5 4.2 l2.3 -4.4 z"/></g>
         ${eye(164, 33)}
         <path d="M156 24 C160 21 166 21 170 23" fill="none" stroke="${dark}" stroke-width="2.4" stroke-linecap="round"/>
-        ${nostril(186, 32)}${cheek(176, 45)}`;
+        ${nostril(186, 32)}${cheek(176, 45)}</g>`;
     }
 
     case 'raptor': {
@@ -110,8 +112,8 @@ function body(type, c, a, o) {
         : `<path d="M163 49.5 L188 47.5" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
         <g fill="#fff" stroke="none"><path d="M168 49.2 l1.6 3 l1.6 -3.2 z"/><path d="M175 48.6 l1.6 3 l1.6 -3.2 z"/><path d="M182 48 l1.5 2.8 l1.5 -3 z"/></g>`;
       return `
-        ${crest}${hind(98, dark)}${tailTuft}
-        <path d="M8 67 C34 62 62 61 82 63 C96 58 112 58 124 62 C134 58 140 46 146 38
+        ${pt('pt-rock', 104, 80, crest)}${pt('pt-la', 96, 80, hind(98, dark))}${pt('pt-rock', 104, 80, tailTuft)}
+        <g class="pt pt-rock" style="transform-origin:104px 80px"><path d="M8 67 C34 62 62 61 82 63 C96 58 112 58 124 62 C134 58 140 46 146 38
           C152 30 164 28 176 31 C184 33 192 37 195 42 C196 46 193 48 188 48 L162 50
           C155 52 151 57 149 63 C145 73 137 80 127 86 C114 93 97 95 84 90
           C66 82 36 76 8 72 Z" fill="${c}"/>
@@ -120,22 +122,22 @@ function body(type, c, a, o) {
           <path d="M60 64 l5 6 l4 -1 l-4 -6 z"/><path d="M76 63 l5 7 l4 -1 l-4 -7 z"/><path d="M92 60 l5 8 l4 -1 l-4 -8 z"/><path d="M108 60 l4 8 l4 -1 l-3 -8 z"/>
         </g>
         ${sheen('M30 65 C60 62 90 60 118 62 C92 64 60 66 30 65 Z')}${headTuft}
-        <path d="M127 74 C135 78 141 84 145 91 C147 94 145 96 142 94 C138 89 133 85 125 81 Z" fill="${c}"/>
+        <g class="pt pt-arm" style="transform-origin:127px 77px"><path d="M127 74 C135 78 141 84 145 91 C147 94 145 96 142 94 C138 89 133 85 125 81 Z" fill="${c}"/>
         <path d="M126 80 C133 88 137 95 135 101 C130 97 126 91 122 84 Z" fill="${a}"/>
-        <path d="M143 93 l4 3 M141 95 l2 4" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>
-        ${hind(112, c)}
-        ${mouth}
+        <path d="M143 93 l4 3 M141 95 l2 4" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/></g></g>
+        ${pt('pt-lb', 110, 80, hind(112, c))}
+        <g class="pt pt-rock" style="transform-origin:104px 80px">${mouth}
         ${eye(168, 38, 6)}
         <path d="M161 31 C165 29 170 29 174 31" fill="none" stroke="${dark}" stroke-width="2.2" stroke-linecap="round"/>
-        ${nostril(189, 40)}${beak ? cheek(165, 45) : cheek(176, 44)}`;
+        ${nostril(189, 40)}${beak ? cheek(165, 45) : cheek(176, 44)}</g>`;
     }
 
     case 'pachy': {
       // 파키케팔로사우루스: 두 발로 서고, 머리 위가 두껍고 둥근 돔
       return `
-        <path d="M74 92 C60 96 56 112 62 120 L64 136 C64 140 76 140 78 138 L76 124 C84 116 88 102 82 92 Z" fill="${dark}"/>
-        <path d="M66 136 h16 c4 0 4 5 0 5 h-16 z" fill="${dark}"/>
-        <path d="M6 86 C30 78 56 68 80 66 C96 60 112 60 124 66 C132 58 138 50 142 42
+        <g class="pt pt-la" style="transform-origin:76px 94px"><path d="M74 92 C60 96 56 112 62 120 L64 136 C64 140 76 140 78 138 L76 124 C84 116 88 102 82 92 Z" fill="${dark}"/>
+        <path d="M66 136 h16 c4 0 4 5 0 5 h-16 z" fill="${dark}"/></g>
+        <g class="pt pt-rock" style="transform-origin:92px 90px"><path d="M6 86 C30 78 56 68 80 66 C96 60 112 60 124 66 C132 58 138 50 142 42
           C146 30 160 20 174 21 C189 22 197 34 195 48 C194 56 190 62 184 64
           C178 67 168 66 161 64 C155 70 148 78 138 86 C126 96 104 102 86 98
           C66 92 36 90 6 90 Z" fill="${c}"/>
@@ -143,13 +145,13 @@ function body(type, c, a, o) {
         <g fill="${CREAM}"><circle cx="146" cy="40" r="3.4"/><circle cx="149" cy="31" r="3.4"/><circle cx="157" cy="24" r="3.4"/><circle cx="188" cy="30" r="3"/><circle cx="194" cy="40" r="2.8"/></g>
         <path d="M136 88 C124 98 104 100 88 96 C104 92 120 88 132 80 Z" fill="${belly}"/>
         ${sheen('M36 80 C60 72 88 66 112 64 C90 70 64 76 36 80 Z')}
-        <g fill="${spot}" stroke="none"><path d="M62 74 l4 7 l4 -1 l-3 -7 z"/><path d="M80 68 l4 8 l4 -1 l-3 -8 z"/><path d="M98 64 l4 8 l4 -1 l-3 -8 z"/></g>
-        <path d="M92 84 C114 80 122 104 110 118 L112 135 C112 139 100 140 98 138 L96 122 C82 116 78 94 92 84 Z" fill="${c}"/>
-        <path d="M98 135 h18 c4 0 4 5 0 5 h-18 z" fill="${c}"/>${toes(99, 139, 16)}
-        <path d="M134 86 C142 86 148 92 148 98 C146 100 144 100 143 98 C142 94 138 92 133 92 Z" fill="${dark}"/>
+        <g fill="${spot}" stroke="none"><path d="M62 74 l4 7 l4 -1 l-3 -7 z"/><path d="M80 68 l4 8 l4 -1 l-3 -8 z"/><path d="M98 64 l4 8 l4 -1 l-3 -8 z"/></g></g>
+        <g class="pt pt-lb" style="transform-origin:100px 88px"><path d="M92 84 C114 80 122 104 110 118 L112 135 C112 139 100 140 98 138 L96 122 C82 116 78 94 92 84 Z" fill="${c}"/>
+        <path d="M98 135 h18 c4 0 4 5 0 5 h-18 z" fill="${c}"/>${toes(99, 139, 16)}</g>
+        <g class="pt pt-rock" style="transform-origin:92px 90px"><g class="pt pt-arm" style="transform-origin:135px 89px"><path d="M134 86 C142 86 148 92 148 98 C146 100 144 100 143 98 C142 94 138 92 133 92 Z" fill="${dark}"/></g>
         ${eye(174, 44, 6.5)}
         ${line('M170 59 C175 62 181 61 185 58', 2.2)}
-        ${nostril(191, 52)}${cheek(166, 55)}`;
+        ${nostril(191, 52)}${cheek(166, 55)}</g>`;
     }
 
     case 'hadro': {
@@ -164,8 +166,8 @@ function body(type, c, a, o) {
         <path d="M${138 + dx} 133 h15 c3.5 0 3.5 5 0 5 h-15 z" fill="${fill}"/>${toes(139 + dx, 137, 13)}
         ${spikeOn ? `<path d="M${148 + dx} 124 C${155 + dx} 121 ${161 + dx} 114 ${164 + dx} 104 C${158 + dx} 110 ${153 + dx} 114 ${148 + dx} 115 Z" fill="${CREAM}"/>` : ''}`;
       return `
-        ${ig ? `${hind(-20, dark)}${arm(-10, dark, false)}` : `${leg(60, 98, 17, 40, dark)}${leg(132, 104, 10, 34, dark)}`}
-        ${o.variant === 'coryth'
+        ${ig ? `${pt('pt-la', 66, 84, hind(-20, dark))}${pt('pt-lb', 134, 102, arm(-10, dark, false))}` : `${pt('pt-la', 68, 100, leg(60, 98, 17, 40, dark))}${pt('pt-lb', 137, 106, leg(132, 104, 10, 34, dark))}`}
+        <g class="pt pt-rock" style="transform-origin:105px 100px">${o.variant === 'coryth'
           ? `<path d="M156 42 C150 26 160 14 174 16 C186 18 190 30 184 40 Z" fill="${a}"/><path d="M162 32 C164 24 172 20 180 24" fill="none" stroke="${shade(a, 40)}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`
           : o.variant === 'iguano' ? ''
           : `<path d="M163 42 C150 32 132 24 112 21 C106 20 104 26 109 28 C128 31 146 38 156 50 Z" fill="${a}"/>
@@ -176,11 +178,11 @@ function body(type, c, a, o) {
           C88 114 64 108 50 104 C34 104 18 104 4 100 Z" fill="${c}"/>
         <path d="M150 92 C140 104 124 110 104 110 C120 104 136 98 148 84 Z" fill="${belly}"/>
         ${sheen('M48 84 C70 72 100 68 124 72 C100 74 72 78 48 84 Z')}
-        <g fill="${spot}" stroke="none"><ellipse cx="76" cy="82" rx="6" ry="3.5"/><ellipse cx="98" cy="77" rx="5.5" ry="3.2"/><ellipse cx="118" cy="80" rx="4.5" ry="2.8"/><ellipse cx="62" cy="90" rx="4" ry="2.6"/></g>
-        ${ig ? `${hind(0, c)}${arm(0, c, true)}` : `${leg(76, 100, 19, 38, c)}${leg(144, 106, 11, 32, c)}`}
-        <path d="M180 50.5 C184 52 189 52 193 50" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
+        <g fill="${spot}" stroke="none"><ellipse cx="76" cy="82" rx="6" ry="3.5"/><ellipse cx="98" cy="77" rx="5.5" ry="3.2"/><ellipse cx="118" cy="80" rx="4.5" ry="2.8"/><ellipse cx="62" cy="90" rx="4" ry="2.6"/></g></g>
+        ${ig ? `${pt('pt-lb', 86, 84, hind(0, c))}${pt('pt-la', 144, 102, arm(0, c, true))}` : `${pt('pt-lb', 85, 102, leg(76, 100, 19, 38, c))}${pt('pt-la', 149, 108, leg(144, 106, 11, 32, c))}`}
+        <g class="pt pt-rock" style="transform-origin:105px 100px"><path d="M180 50.5 C184 52 189 52 193 50" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
         ${eye(172, 44, 5.8)}
-        ${nostril(188, 44)}${cheek(166, 51)}`;
+        ${nostril(188, 44)}${cheek(166, 51)}</g>`;
     }
 
     case 'sauropod': {
@@ -188,18 +190,18 @@ function body(type, c, a, o) {
         ? `<path d="M166 16 C166 6 176 2 182 8 C184 12 182 16 178 18 Z" fill="${c}"/>`
         : '';
       return `
-        ${leg(122, 96, 14, 42, dark)}${leg(58, 94, 15, 44, dark)}
-        ${crest}
+        ${pt('pt-lb', 129, 98, leg(122, 96, 14, 42, dark))}${pt('pt-la', 65, 96, leg(58, 94, 15, 44, dark))}
+        <g class="pt pt-rock" style="transform-origin:100px 96px">${crest}
         <path d="M2 116 C22 108 40 88 62 76 C80 64 106 62 124 70 C134 74 141 66 145 52
           C150 36 152 22 160 16 C168 10 186 11 189 20 C192 28 186 32 176 32 C169 32 165 36 165 44
           C165 60 160 80 150 94 C140 108 116 113 96 111 C76 109 60 103 50 98 C36 104 20 116 2 116 Z" fill="${c}"/>
         <path d="M150 90 C140 104 118 109 96 108 C112 100 132 96 146 84 Z" fill="${belly}"/>
         ${sheen('M64 78 C82 68 104 66 122 72 C104 72 84 74 64 78 Z')}
-        <g fill="${a}" opacity=".9" stroke="none"><ellipse cx="88" cy="74" rx="7" ry="4"/><ellipse cx="108" cy="72" rx="5.5" ry="3.4"/><ellipse cx="72" cy="82" rx="5" ry="3"/><ellipse cx="148" cy="58" rx="3.5" ry="2.4" transform="rotate(-60 148 58)"/></g>
-        ${leg(136, 98, 15, 40, c)}${leg(74, 96, 16, 42, c)}
-        ${eye(176, 21, 6.5)}
+        <g fill="${a}" opacity=".9" stroke="none"><ellipse cx="88" cy="74" rx="7" ry="4"/><ellipse cx="108" cy="72" rx="5.5" ry="3.4"/><ellipse cx="72" cy="82" rx="5" ry="3"/><ellipse cx="148" cy="58" rx="3.5" ry="2.4" transform="rotate(-60 148 58)"/></g></g>
+        ${pt('pt-la', 143, 100, leg(136, 98, 15, 40, c))}${pt('pt-lb', 82, 98, leg(74, 96, 16, 42, c))}
+        <g class="pt pt-rock" style="transform-origin:100px 96px">${eye(176, 21, 6.5)}
         ${line('M178 28 C181 30 184 30 186 28', 2)}
-        ${nostril(187, 20)}${cheek(172, 29)}`;
+        ${nostril(187, 20)}${cheek(172, 29)}</g>`;
     }
 
     case 'ceratops': {
@@ -218,54 +220,54 @@ function body(type, c, a, o) {
         : v === 'styraco' ? `<path d="M180 86 C182 70 188 60 198 52 C196 64 192 76 188 88 Z" fill="${CREAM}"/>`
         : `<path d="M181 84 C185 78 189 74 195 72 C193 78 191 84 187 88 Z" fill="${CREAM}"/>`;
       return `
-        ${leg(104, 104, 15, 34, dark)}${leg(44, 102, 16, 36, dark)}
-        ${frill}
-        <path d="M140 84 C142 70 150 64 156 62" fill="none" stroke="${shade(a, -30)}" stroke-width="2" opacity=".5"/>
-        <path d="M8 104 C22 96 40 82 60 74 C84 64 114 66 128 78 C136 86 138 96 134 104
+        ${pt('pt-lb', 111, 106, leg(104, 104, 15, 34, dark))}${pt('pt-la', 52, 104, leg(44, 102, 16, 36, dark))}
+        <g class="pt pt-rock" style="transform-origin:100px 100px"><g class="pt pt-head" style="transform-origin:140px 92px">${frill}
+        <path d="M140 84 C142 70 150 64 156 62" fill="none" stroke="${shade(a, -30)}" stroke-width="2" opacity=".5"/></g></g>
+        <g class="pt pt-rock" style="transform-origin:100px 100px"><path d="M8 104 C22 96 40 82 60 74 C84 64 114 66 128 78 C136 86 138 96 134 104
           C128 114 110 118 92 118 C72 118 52 112 40 108 C30 106 18 106 8 104 Z" fill="${c}"/>
         <path d="M128 102 C120 112 104 116 88 116 C102 108 116 104 126 96 Z" fill="${belly}"/>
         ${sheen('M44 86 C64 72 92 66 116 70 C94 72 68 78 44 86 Z')}
-        <g fill="${spot}" stroke="none"><ellipse cx="74" cy="80" rx="6" ry="3.6"/><ellipse cx="96" cy="76" rx="5" ry="3"/><ellipse cx="58" cy="90" rx="4" ry="2.6"/></g>
-        ${leg(118, 106, 16, 32, c)}${leg(58, 104, 17, 34, c)}${browHorns}
-        <path d="M140 82 C146 68 168 66 182 76 C192 84 194 96 186 102 C176 106 160 106 150 102 C142 98 138 90 140 82 Z" fill="${c}"/>
+        <g fill="${spot}" stroke="none"><ellipse cx="74" cy="80" rx="6" ry="3.6"/><ellipse cx="96" cy="76" rx="5" ry="3"/><ellipse cx="58" cy="90" rx="4" ry="2.6"/></g></g>
+        ${pt('pt-la', 126, 108, leg(118, 106, 16, 32, c))}${pt('pt-lb', 66, 106, leg(58, 104, 17, 34, c))}${pt('pt-rock', 100, 100, pt('pt-head', 140, 92, browHorns))}
+        <g class="pt pt-rock" style="transform-origin:100px 100px"><g class="pt pt-head" style="transform-origin:140px 92px"><path d="M140 82 C146 68 168 66 182 76 C192 84 194 96 186 102 C176 106 160 106 150 102 C142 98 138 90 140 82 Z" fill="${c}"/>
         <path d="M183 87 C191 88 196 96 190 103 C186 102 184 96 183 87 Z" fill="${dark}"/>
         ${noseHorn}
         ${eye(164, 84, 6.8)}
         ${line('M162 97 C166 100 171 100 175 97', 2.2)}
-        ${nostril(184, 86)}${cheek(156, 95)}`;
+        ${nostril(184, 86)}${cheek(156, 95)}</g></g>`;
     }
 
     case 'stego': {
       const spike = (x, y, h, tilt) => `<path transform="rotate(${tilt} ${x} ${y})" d="M${x - 5} ${y} C${x - 3} ${y - h * 0.5} ${x - 1} ${y - h} ${x} ${y - h} C${x + 1} ${y - h} ${x + 3} ${y - h * 0.5} ${x + 5} ${y} Z"/>`;
       const plate = (x, y, h, tilt) => `<path transform="rotate(${tilt} ${x} ${y})" d="M${x} ${y} C${x - 9} ${y - h * 0.45} ${x - 6} ${y - h} ${x} ${y - h} C${x + 6} ${y - h} ${x + 9} ${y - h * 0.45} ${x} ${y} Z"/>`;
       return `
-        ${o.variant === 'kentro'
+        <g class="pt pt-rock" style="transform-origin:105px 100px">${o.variant === 'kentro'
           // 켄트로사우루스: 앞쪽은 작은 판, 허리부터 꼬리까지 뾰족한 가시
           ? `<g fill="${a}">${plate(116, 68, 24, 10)}${plate(134, 78, 18, 22)}${spike(98, 66, 30, -4)}${spike(78, 72, 28, -14)}${spike(58, 82, 24, -26)}${spike(40, 94, 20, -40)}</g>
              <path d="M120 104 L116 122 L128 108 Z" fill="${CREAM}"/>`
           : `<g fill="${a}">${plate(58, 82, 22, -24)}${plate(76, 72, 30, -14)}${plate(96, 66, 36, -2)}${plate(116, 68, 30, 10)}${plate(134, 78, 22, 22)}</g>
-        <g fill="${shade(a, 30)}" stroke="none" opacity=".6"><path d="M96 62 C93 52 94 42 96 36 C98 42 99 52 96 62 Z"/><path d="M76 68 C73 60 74 52 76 48 C78 52 79 60 76 68 Z"/></g>`}
-        ${leg(124, 106, 13, 32, dark)}${leg(54, 100, 16, 38, dark)}
-        <path d="M14 102 L0 86 L22 98 Z M26 99 L18 82 L34 96 Z" fill="${CREAM}"/>
+        <g fill="${shade(a, 30)}" stroke="none" opacity=".6"><path d="M96 62 C93 52 94 42 96 36 C98 42 99 52 96 62 Z"/><path d="M76 68 C73 60 74 52 76 48 C78 52 79 60 76 68 Z"/></g>`}</g>
+        ${pt('pt-lb', 130, 108, leg(124, 106, 13, 32, dark))}${pt('pt-la', 62, 102, leg(54, 100, 16, 38, dark))}
+        <g class="pt pt-rock" style="transform-origin:105px 100px"><path d="M14 102 L0 86 L22 98 Z M26 99 L18 82 L34 96 Z" fill="${CREAM}"/>
         <path d="M4 104 C20 100 40 86 60 78 C84 64 116 62 136 76 C148 84 156 92 160 98
           C168 95 182 96 186 104 C190 112 180 117 170 115 C160 114 152 112 146 112
           C130 118 110 120 90 118 C70 116 54 110 44 106 C30 106 16 106 4 104 Z" fill="${c}"/>
         <path d="M142 110 C128 116 108 118 90 116 C106 110 124 106 138 102 Z" fill="${belly}"/>
         ${sheen('M48 88 C70 74 100 68 126 72 C102 74 74 80 48 88 Z')}
-        <g fill="${spot}" stroke="none"><ellipse cx="80" cy="86" rx="5" ry="3"/><ellipse cx="100" cy="82" rx="5.5" ry="3.2"/><ellipse cx="118" cy="86" rx="4.5" ry="2.8"/></g>
-        ${leg(136, 108, 14, 30, c)}${leg(68, 102, 17, 36, c)}
-        ${eye(176, 104, 5.8)}
+        <g fill="${spot}" stroke="none"><ellipse cx="80" cy="86" rx="5" ry="3"/><ellipse cx="100" cy="82" rx="5.5" ry="3.2"/><ellipse cx="118" cy="86" rx="4.5" ry="2.8"/></g></g>
+        ${pt('pt-la', 143, 110, leg(136, 108, 14, 30, c))}${pt('pt-lb', 76, 104, leg(68, 102, 17, 36, c))}
+        <g class="pt pt-rock" style="transform-origin:105px 100px">${eye(176, 104, 5.8)}
         ${line('M176 111 C179 113 182 113 184 111', 2)}
-        ${nostril(185, 103)}${cheek(170, 110)}`;
+        ${nostril(185, 103)}${cheek(170, 110)}</g>`;
     }
 
     case 'ankylo': {
       const nodo = o.variant === 'nodo'; // 노도사우루스: 꼬리 곤봉 없이 어깨에 큰 가시
       return `
-        ${leg(122, 112, 14, 26, dark)}${leg(50, 110, 15, 28, dark)}
-        <path d="M36 106 C24 106 14 108 8 108 L8 115 C16 117 26 117 38 116 Z" fill="${c}"/>
-        ${nodo ? '' : `<path d="M-2 111 C-2 102 8 98 14 102 C20 105 20 117 14 120 C8 124 -2 120 -2 111 Z" fill="${a}"/>`}
-        <path d="M30 108 C40 80 80 70 110 72 C140 74 156 86 160 100
+        ${pt('pt-lb', 129, 114, leg(122, 112, 14, 26, dark))}${pt('pt-la', 57, 112, leg(50, 110, 15, 28, dark))}
+        <g class="pt pt-tail" style="transform-origin:36px 111px"><path d="M36 106 C24 106 14 108 8 108 L8 115 C16 117 26 117 38 116 Z" fill="${c}"/>
+        ${nodo ? '' : `<path d="M-2 111 C-2 102 8 98 14 102 C20 105 20 117 14 120 C8 124 -2 120 -2 111 Z" fill="${a}"/>`}</g>
+        <g class="pt pt-rock" style="transform-origin:105px 105px"><path d="M30 108 C40 80 80 70 110 72 C140 74 156 86 160 100
           C166 98 180 98 186 106 C190 116 180 120 168 118 C150 120 130 122 100 122
           C70 122 46 118 30 114 Z" fill="${c}"/>
         <g fill="${CREAM}"><path d="M40 112 L32 120 L46 116 Z"/><path d="M64 118 L58 128 L72 120 Z"/><path d="M96 121 L92 131 L104 122 Z"/><path d="M128 120 L126 130 L136 120 Z"/></g>
@@ -275,21 +277,21 @@ function body(type, c, a, o) {
           <ellipse cx="118" cy="80" rx="8" ry="5.5"/><ellipse cx="138" cy="88" rx="7" ry="5"/>
           <ellipse cx="66" cy="104" rx="5.5" ry="4"/><ellipse cx="86" cy="97" rx="6" ry="4"/><ellipse cx="108" cy="95" rx="6" ry="4"/><ellipse cx="128" cy="100" rx="5.5" ry="4"/>
         </g>
-        ${sheen('M60 84 C80 74 110 72 136 80 C110 78 84 80 60 84 Z')}
-        ${leg(136, 114, 15, 24, c)}${leg(64, 112, 16, 26, c)}
-        ${nodo ? `<g fill="${CREAM}"><path d="M146 92 L156 70 L156 96 Z"/><path d="M134 86 L138 64 L146 88 Z"/><path d="M150 104 L166 92 L158 108 Z"/></g>` : ''}
+        ${sheen('M60 84 C80 74 110 72 136 80 C110 78 84 80 60 84 Z')}</g>
+        ${pt('pt-la', 143, 116, leg(136, 114, 15, 24, c))}${pt('pt-lb', 72, 114, leg(64, 112, 16, 26, c))}
+        <g class="pt pt-rock" style="transform-origin:105px 105px">${nodo ? `<g fill="${CREAM}"><path d="M146 92 L156 70 L156 96 Z"/><path d="M134 86 L138 64 L146 88 Z"/><path d="M150 104 L166 92 L158 108 Z"/></g>` : ''}
         <path d="M160 100 L156 90 L166 98 Z M172 99 L174 89 L178 100 Z" fill="${a}"/>
         ${eye(174, 107, 5.8)}
         ${line('M172 114 C175 116 179 116 182 114', 2)}
-        ${nostril(185, 107)}${cheek(168, 113)}`;
+        ${nostril(185, 107)}${cheek(168, 113)}</g>`;
     }
 
     case 'ptero':
       return `
-        <path d="M112 76 C138 58 168 44 197 40 C182 56 170 76 160 94 C144 86 126 84 112 88 Z" fill="${shade(a, -14)}"/>
-        <path d="M197 40 C180 52 168 66 160 80" fill="none" stroke="${shade(a, -50)}" stroke-width="1.6" opacity=".5"/>
-        <path d="M96 76 C70 58 40 44 3 40 C18 56 30 76 40 94 C56 86 76 84 96 88 Z" fill="${a}"/>
-        <path d="M3 40 C20 52 32 66 40 80" fill="none" stroke="${shade(a, -50)}" stroke-width="1.6" opacity=".5"/>
+        <g class="pt pt-fly" style="transform-origin:104px 90px"><g class="pt pt-wb" style="transform-origin:112px 80px"><path d="M112 76 C138 58 168 44 197 40 C182 56 170 76 160 94 C144 86 126 84 112 88 Z" fill="${shade(a, -14)}"/>
+        <path d="M197 40 C180 52 168 66 160 80" fill="none" stroke="${shade(a, -50)}" stroke-width="1.6" opacity=".5"/></g>
+        <g class="pt pt-wf" style="transform-origin:96px 80px"><path d="M96 76 C70 58 40 44 3 40 C18 56 30 76 40 94 C56 86 76 84 96 88 Z" fill="${a}"/>
+        <path d="M3 40 C20 52 32 66 40 80" fill="none" stroke="${shade(a, -50)}" stroke-width="1.6" opacity=".5"/></g>
         <path d="M90 82 C90 68 118 68 118 84 C118 98 110 108 104 110 C98 108 90 98 90 82 Z" fill="${c}"/>
         <path d="M96 88 C98 100 102 104 104 106 C108 102 112 96 112 88 C106 92 100 92 96 88 Z" fill="${belly}"/>
         <path d="M100 108 l-4 9 M108 108 l4 9" fill="none" stroke="${dark}" stroke-width="3.4" stroke-linecap="round"/>
@@ -301,40 +303,47 @@ function body(type, c, a, o) {
           : `<path d="M104 62 C96 50 84 42 70 40 C82 50 92 60 100 70 Z" fill="${shade(c, -26)}"/>
         <path d="M98 72 C98 58 118 55 123 66 L160 71 C152 76 134 78 121 79 C108 81 98 81 98 72 Z" fill="${c}"/>
         <path d="M123 72 L158 72" fill="none" stroke="${shade(c, -50)}" stroke-width="1.5" opacity=".6"/>`}
-        ${eye(112, 67, 6)}${cheek(106, 76)}`;
+        ${eye(112, 67, 6)}${cheek(106, 76)}</g>`;
 
     case 'plesio':
       // 플레시오사우루스: 바다에 사는 목이 긴 친구, 지느러미 네 개
       return `
-        <path d="M66 104 C54 118 40 126 24 128 C34 118 46 106 58 98 Z" fill="${dark}"/>
-        <path d="M122 104 C128 118 138 128 152 132 C146 120 136 108 128 100 Z" fill="${dark}"/>
-        <path d="M6 94 C28 90 50 80 76 76 C100 72 124 74 138 80 C146 70 150 56 154 44
+        <g class="pt pt-fa" style="transform-origin:62px 100px"><path d="M66 104 C54 118 40 126 24 128 C34 118 46 106 58 98 Z" fill="${dark}"/></g>
+        <g class="pt pt-fb" style="transform-origin:125px 102px"><path d="M122 104 C128 118 138 128 152 132 C146 120 136 108 128 100 Z" fill="${dark}"/></g>
+        <g class="pt pt-rock" style="transform-origin:100px 95px"><path d="M6 94 C28 90 50 80 76 76 C100 72 124 74 138 80 C146 70 150 56 154 44
           C158 30 166 22 178 22 C190 22 197 30 195 38 C193 44 186 46 178 45 C172 46 168 52 166 60
           C162 78 156 94 140 104 C120 116 88 118 66 112 C46 106 26 100 6 94 Z" fill="${c}"/>
         <path d="M140 100 C122 112 92 114 70 110 C94 106 120 100 138 90 Z" fill="${belly}"/>
         ${sheen('M52 84 C76 76 104 74 128 78 C104 78 78 80 52 84 Z')}
-        <g fill="${spot}" stroke="none"><ellipse cx="84" cy="84" rx="6" ry="3.5"/><ellipse cx="106" cy="82" rx="5.5" ry="3.2"/><ellipse cx="64" cy="90" rx="4.5" ry="2.8"/><ellipse cx="156" cy="58" rx="3" ry="2.2" transform="rotate(-70 156 58)"/></g>
-        <path d="M80 104 C70 120 56 130 38 134 C48 120 60 106 72 98 Z" fill="${c}"/>
-        <path d="M130 104 C138 118 150 128 166 132 C158 120 146 106 136 98 Z" fill="${c}"/>
-        ${line('M180 41 C185 43 190 42 194 39', 2)}
+        <g fill="${spot}" stroke="none"><ellipse cx="84" cy="84" rx="6" ry="3.5"/><ellipse cx="106" cy="82" rx="5.5" ry="3.2"/><ellipse cx="64" cy="90" rx="4.5" ry="2.8"/><ellipse cx="156" cy="58" rx="3" ry="2.2" transform="rotate(-70 156 58)"/></g></g>
+        <g class="pt pt-fb" style="transform-origin:76px 100px"><path d="M80 104 C70 120 56 130 38 134 C48 120 60 106 72 98 Z" fill="${c}"/></g>
+        <g class="pt pt-fa" style="transform-origin:133px 100px"><path d="M130 104 C138 118 150 128 166 132 C158 120 146 106 136 98 Z" fill="${c}"/></g>
+        <g class="pt pt-rock" style="transform-origin:100px 95px">${line('M180 41 C185 43 190 42 194 39', 2)}
         ${eye(179, 31, 6)}
-        ${nostril(192, 31)}${cheek(174, 40)}`;
+        ${nostril(192, 31)}${cheek(174, 40)}</g>`;
 
     default:
       return '';
   }
 }
 
+// 파스텔 동화책 색감: 원래 색에 따뜻한 흰색을 살짝 섞어요 (외곽선은 더 진하게 잡아 또렷함 유지)
+const pastel = (hex, t) => {
+  const n = parseInt(hex.slice(1), 16), w = [255, 250, 242];
+  const ch = [n >> 16, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v + (w[i] - v) * t));
+  return `#${((ch[0] << 16) | (ch[1] << 8) | ch[2]).toString(16).padStart(6, '0')}`;
+};
+
 export function dinoSVG(type, opts = {}) {
-  const color = opts.silhouette ? '#3C4A57' : opts.color || '#7BC67E';
-  const accent = opts.silhouette ? '#4E5D6B' : opts.accent || '#FFD23F';
+  const color = opts.silhouette ? '#3C4A57' : pastel(opts.color || '#7BC67E', 0.2);
+  const accent = opts.silhouette ? '#4E5D6B' : pastel(opts.accent || '#FFD23F', 0.14);
   let inner = body(type === 'theropod' && ['raptor', 'galli', 'ovi'].includes(opts.variant) ? 'raptor' : type, color, accent, opts);
   if (opts.silhouette) {
     inner = inner.replace(/fill="#fff"/g, 'fill="#4E5D6B"').replaceAll(CREAM, '#4E5D6B')
       .replace(/#FF8FA3/g, '#3C4A57').replaceAll(INK, '#2E3A45');
   }
   const flip = opts.flip ? ' transform="translate(200 0) scale(-1 1)"' : '';
-  const outline = opts.silhouette ? '#2E3A45' : shade(color, -58);
+  const outline = opts.silhouette ? '#2E3A45' : shade(color, -72);
   const ground = type === 'ptero'
     ? '<ellipse cx="100" cy="144" rx="34" ry="4" fill="#1F2D3A" opacity=".1"/>'
     : '<ellipse cx="96" cy="141" rx="76" ry="6" fill="#1F2D3A" opacity=".14"/>';
