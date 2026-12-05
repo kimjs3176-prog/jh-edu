@@ -1,6 +1,6 @@
 import { DINOS, DIET, FOOD, HANGUL, CHO, JUNG, compose, ABC, NUMBERS, quizPool, MENU } from './data.js';
 import { dinoSVG } from './dinos.js';
-import { say, ko, en, sfx } from './audio.js';
+import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
@@ -19,6 +19,10 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   speaker: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  music: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="3" fill="currentColor"/><circle cx="17.5" cy="15" r="3" fill="currentColor"/></svg>',
+  musicOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" opacity=".45"/><circle cx="6.5" cy="17.5" r="3" fill="currentColor" opacity=".45"/><circle cx="17.5" cy="15" r="3" fill="currentColor" opacity=".45"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
+  unlock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 017.6-1.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
   mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/></svg>',
   erase: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
@@ -43,6 +47,59 @@ function header(koTitle, enTitle, color) {
     <h1 class="bar-title" tabindex="-1">${bilingual(koTitle, enTitle)}</h1>
     <span class="star-count" aria-label="별 개수">${ICON.star}<b data-stars>${store.get().stars}</b></span>
   </header>`;
+}
+
+/* ---------- 짧은 알림 ---------- */
+function toast(html, ms = 2800) {
+  $$('.app-toast').forEach((t) => t.remove());
+  const t = h(`<div class="update-toast app-toast" role="status">${html}</div>`);
+  document.body.append(t);
+  setTimeout(() => t.classList.add('is-out'), ms - 400);
+  setTimeout(() => t.remove(), ms);
+}
+
+/* ---------- 아이 잠금 모드 ----------
+   켜면: 앱 밖으로 나가지 못하게 화면을 고정하고(안드로이드 앱: 화면 고정, 웹: 전체 화면),
+   소리·음악 끄기 버튼을 숨겨요. 풀 때는 자물쇠를 3초 동안 꾹 눌러야 해요(어른용). */
+const HOLD_MS = 3000;
+function applyLock(locked) {
+  document.body.classList.toggle('is-locked', locked);
+  try { window.AndroidApp?.setLocked(locked); } catch { /* 앱이 아닐 때 */ }
+  if (!window.AndroidApp) {
+    if (locked && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    if (!locked && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }
+}
+function lockButton(btn) {
+  const paint = () => {
+    const locked = !!store.get().locked;
+    btn.innerHTML = locked ? ICON.lock : ICON.unlock;
+    btn.classList.toggle('is-on', locked);
+    btn.setAttribute('aria-label', locked ? '잠금 풀기: 3초 동안 꾹 누르세요' : '아이 잠금 켜기');
+  };
+  paint();
+  let start = 0, raf = 0;
+  const reset = () => { cancelAnimationFrame(raf); start = 0; btn.style.setProperty('--p', 0); btn.classList.remove('is-holding'); };
+  btn.addEventListener('click', () => {
+    if (store.get().locked) { toast(bilingual('잠금을 풀려면 자물쇠를 3초 동안 꾹 눌러요', 'Hold the lock for 3 seconds to unlock')); return; }
+    store.set({ locked: true }); applyLock(true); paint(); sfx.pop();
+    toast(bilingual('아이 잠금이 켜졌어요', 'Kid lock is on'));
+  });
+  btn.addEventListener('pointerdown', () => {
+    if (!store.get().locked) return;
+    start = performance.now(); btn.classList.add('is-holding');
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / HOLD_MS);
+      btn.style.setProperty('--p', p);
+      if (p < 1) { raf = requestAnimationFrame(step); return; }
+      reset();
+      store.set({ locked: false }); applyLock(false); paint(); sfx.correct();
+      toast(bilingual('잠금을 풀었어요', 'Unlocked'));
+    };
+    raf = requestAnimationFrame(step);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, () => start && reset()));
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 /* ---------- 시트(아래에서 올라오는 상세 카드) ---------- */
@@ -102,7 +159,9 @@ screens.home = () => {
       </h1>
       <div class="home-status">
         <span class="star-count big" aria-label="모은 별">${ICON.star}<b data-stars>${s.stars}</b></span>
-        <button class="btn-round" data-sound aria-label="소리 켜기/끄기">${s.sound ? ICON.speaker : ICON.mute}</button>
+        <button class="btn-round parent-only" data-music aria-label="배경음악 켜기/끄기" aria-pressed="${s.music !== false}">${s.music !== false ? ICON.music : ICON.musicOff}</button>
+        <button class="btn-round parent-only" data-sound aria-label="소리 켜기/끄기">${s.sound ? ICON.speaker : ICON.mute}</button>
+        <button class="btn-round btn-lock" data-lock aria-label="${s.locked ? '잠금 풀기: 3초 동안 꾹 누르세요' : '아이 잠금 켜기'}">${s.locked ? ICON.lock : ICON.unlock}</button>
       </div>
     </header>
     <div class="home-main">
@@ -152,9 +211,10 @@ screens.home = () => {
     bubble.innerHTML = `<span lang="ko">${d.koSay}</span><span lang="en">${d.enSay}</span>`;
     bubble.style.setProperty('--tone', d.color);
     if (animate) {
-      heroBtn.classList.remove('is-hop'); bubble.classList.remove('is-pop');
+      // 새 공룡이 화면 왼쪽에서 걸어 들어와요
+      heroBtn.classList.remove('is-hop', 'is-walk'); bubble.classList.remove('is-pop');
       void heroBtn.offsetWidth;
-      heroBtn.classList.add('is-hop'); bubble.classList.add('is-pop');
+      heroBtn.classList.add('is-walk'); bubble.classList.add('is-pop');
     }
   };
   showHero(false);
@@ -167,9 +227,20 @@ screens.home = () => {
     heroBtn.classList.remove('is-hop'); void heroBtn.offsetWidth; heroBtn.classList.add('is-hop');
   });
 
+  $('[data-music]', el).addEventListener('click', (e) => {
+    const on = store.get().music === false;
+    store.set({ music: on });
+    e.currentTarget.innerHTML = on ? ICON.music : ICON.musicOff;
+    e.currentTarget.setAttribute('aria-pressed', on);
+    music.sync();
+    sfx.pop();
+  });
+  lockButton($('[data-lock]', el));
+
   $('[data-sound]', el).addEventListener('click', (e) => {
     store.set({ sound: !store.get().sound });
     e.currentTarget.innerHTML = store.get().sound ? ICON.speaker : ICON.mute;
+    music.sync();
     sfx.pop();
   });
   return el;
@@ -1098,6 +1169,7 @@ store.subscribe((s) => {
 
 window.addEventListener('hashchange', route);
 route();
+if (store.get().locked) applyLock(true);
 
 // 오프라인 사용 + 자동 업데이트
 initAutoUpdate();

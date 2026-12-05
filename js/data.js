@@ -73,6 +73,30 @@ export const DINOS = [
     koFact: '꼬리를 채찍처럼 휘둘렀어요.',
     enFact: 'It could swing its tail like a whip.',
   },
+  {
+    id: 'pachy', type: 'pachy', color: '#E39A6E', accent: '#FFF3D6',
+    ko: '파키케팔로사우루스', en: 'Pachycephalosaurus',
+    diet: 'plant', size: '4.5m',
+    koSay: '내 머리는 아주 단단해요!', enSay: 'My head is very hard!',
+    koFact: '머리 위가 둥글고 두꺼운 공룡이에요. 풀과 열매를 먹었어요.',
+    enFact: 'Its head was round and thick. It ate plants and fruit.',
+  },
+  {
+    id: 'para', type: 'hadro', color: '#7FB069', accent: '#E8664A',
+    ko: '파라사우롤로푸스', en: 'Parasaurolophus',
+    diet: 'plant', size: '9m',
+    koSay: '뿌우! 볏으로 소리를 내요!', enSay: 'Toot! I make sounds with my crest!',
+    koFact: '머리 뒤로 긴 볏이 있어요. 볏으로 큰 소리를 냈을지도 몰라요.',
+    enFact: 'It had a long crest. It may have made loud sounds with it.',
+  },
+  {
+    id: 'allo', type: 'theropod', variant: 'allo', color: '#6C8FB3', accent: '#F2B134',
+    ko: '알로사우루스', en: 'Allosaurus',
+    diet: 'meat', size: '9m',
+    koSay: '나는 빠른 사냥꾼이에요!', enSay: 'I am a fast hunter!',
+    koFact: '눈 위에 작은 뿔이 있는 육식 공룡이에요.',
+    enFact: 'It ate meat and had small horns above its eyes.',
+  },
 ];
 
 // 먹이 주기 놀이의 먹이

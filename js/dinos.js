@@ -1,6 +1,6 @@
 // 공룡 일러스트(SVG)를 코드로 직접 그립니다. 외부 이미지 없이 오프라인에서도 동작합니다.
 // 몸통·목·꼬리·머리를 하나의 곡선 윤곽으로 그리고, 다리·배·무늬·눈을 얹는 방식이에요.
-// type: sauropod | theropod | ceratops | stego | ankylo | ptero
+// type: sauropod | theropod | ceratops | stego | ankylo | ptero | pachy | hadro
 // opts: { color, accent, sail, variant, silhouette, flip, noShadow, label, par }
 
 const shade = (hex, amt) => {
@@ -47,8 +47,11 @@ function body(type, c, a, o) {
            <g stroke="${shade(a, -45)}" stroke-width="2" stroke-linecap="round" opacity=".55" fill="none">
              <path d="M70 64 C70 46 74 32 80 24"/><path d="M86 60 C88 42 92 28 98 18"/><path d="M102 58 C106 44 110 32 112 24"/></g>`
         : '';
+      const horns = o.variant === 'allo'
+        ? `<path d="M152 22 L156 10 L162 20 Z M164 19 L170 8 L174 19 Z" fill="${a}"/>`
+        : '';
       return `
-        ${sail}
+        ${sail}${horns}
         <path d="M74 88 C60 92 56 110 62 118 L64 136 C64 140 76 140 78 138 L76 122 C84 114 88 98 82 88 Z" fill="${dark}"/>
         <path d="M66 136 h16 c4 0 4 5 0 5 h-16 z" fill="${dark}"/>
         <path d="M4 90 C28 80 58 62 88 58 C104 56 116 50 124 40 C130 26 142 17 160 17
@@ -102,6 +105,47 @@ function body(type, c, a, o) {
         ${eye(168, 38, 6)}
         <path d="M161 31 C165 29 170 29 174 31" fill="none" stroke="${dark}" stroke-width="2.2" stroke-linecap="round"/>
         ${nostril(189, 40)}${cheek(176, 44)}`;
+    }
+
+    case 'pachy': {
+      // 파키케팔로사우루스: 두 발로 서고, 머리 위가 두껍고 둥근 돔
+      return `
+        <path d="M74 92 C60 96 56 112 62 120 L64 136 C64 140 76 140 78 138 L76 124 C84 116 88 102 82 92 Z" fill="${dark}"/>
+        <path d="M66 136 h16 c4 0 4 5 0 5 h-16 z" fill="${dark}"/>
+        <path d="M6 86 C30 78 56 68 80 66 C96 60 112 60 124 66 C132 58 138 50 142 42
+          C146 30 160 20 174 21 C189 22 197 34 195 48 C194 56 190 62 184 64
+          C178 67 168 66 161 64 C155 70 148 78 138 86 C126 96 104 102 86 98
+          C66 92 36 90 6 90 Z" fill="${c}"/>
+        <path d="M150 32 C156 23 172 19 184 26 C174 25 162 27 154 36 Z" fill="${belly}"/>
+        <g fill="${CREAM}"><circle cx="146" cy="40" r="3.4"/><circle cx="149" cy="31" r="3.4"/><circle cx="157" cy="24" r="3.4"/><circle cx="188" cy="30" r="3"/><circle cx="194" cy="40" r="2.8"/></g>
+        <path d="M136 88 C124 98 104 100 88 96 C104 92 120 88 132 80 Z" fill="${belly}"/>
+        ${sheen('M36 80 C60 72 88 66 112 64 C90 70 64 76 36 80 Z')}
+        <g fill="${spot}" stroke="none"><path d="M62 74 l4 7 l4 -1 l-3 -7 z"/><path d="M80 68 l4 8 l4 -1 l-3 -8 z"/><path d="M98 64 l4 8 l4 -1 l-3 -8 z"/></g>
+        <path d="M92 84 C114 80 122 104 110 118 L112 135 C112 139 100 140 98 138 L96 122 C82 116 78 94 92 84 Z" fill="${c}"/>
+        <path d="M98 135 h18 c4 0 4 5 0 5 h-18 z" fill="${c}"/>${toes(99, 139, 16)}
+        <path d="M134 86 C142 86 148 92 148 98 C146 100 144 100 143 98 C142 94 138 92 133 92 Z" fill="${dark}"/>
+        ${eye(174, 44, 6.5)}
+        ${line('M170 59 C175 62 181 61 185 58', 2.2)}
+        ${nostril(191, 52)}${cheek(166, 55)}`;
+    }
+
+    case 'hadro': {
+      // 파라사우롤로푸스: 머리 뒤로 길게 뻗은 관 모양 볏, 오리 같은 부리
+      return `
+        ${leg(60, 98, 17, 40, dark)}${leg(132, 104, 10, 34, dark)}
+        <path d="M163 42 C150 32 132 24 112 21 C106 20 104 26 109 28 C128 31 146 38 156 50 Z" fill="${a}"/>
+        <path d="M152 37 C140 30 126 26 114 24" fill="none" stroke="${shade(a, 40)}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+        <path d="M4 100 C20 94 40 82 62 76 C84 68 112 66 130 72 C140 75 146 66 150 56
+          C154 44 160 36 170 34 C180 33 190 38 194 46 C197 52 193 57 186 57
+          C180 59 172 59 166 57 C160 62 158 70 155 80 C150 96 136 108 112 112
+          C88 114 64 108 50 104 C34 104 18 104 4 100 Z" fill="${c}"/>
+        <path d="M150 92 C140 104 124 110 104 110 C120 104 136 98 148 84 Z" fill="${belly}"/>
+        ${sheen('M48 84 C70 72 100 68 124 72 C100 74 72 78 48 84 Z')}
+        <g fill="${spot}" stroke="none"><ellipse cx="76" cy="82" rx="6" ry="3.5"/><ellipse cx="98" cy="77" rx="5.5" ry="3.2"/><ellipse cx="118" cy="80" rx="4.5" ry="2.8"/><ellipse cx="62" cy="90" rx="4" ry="2.6"/></g>
+        ${leg(76, 100, 19, 38, c)}${leg(144, 106, 11, 32, c)}
+        <path d="M180 50.5 C184 52 189 52 193 50" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
+        ${eye(172, 44, 5.8)}
+        ${nostril(188, 44)}${cheek(166, 51)}`;
     }
 
     case 'sauropod': {

@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -28,12 +29,17 @@ public class MainActivity extends Activity {
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsReady = false;
+    private boolean locked = false;
+    private Voice koVoice, enVoice;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        tts = new TextToSpeech(this, status -> ttsReady = status == TextToSpeech.SUCCESS);
+        tts = new TextToSpeech(this, status -> {
+            ttsReady = status == TextToSpeech.SUCCESS;
+            if (ttsReady) { koVoice = bestVoice("ko"); enVoice = bestVoice("en"); }
+        });
 
         // https 주소로 앱 안의 파일을 보여 줘요(모듈 스크립트가 file:// 에서는 막히기 때문)
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
@@ -53,6 +59,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "AndroidTTS");
+        web.addJavascriptInterface(new AppBridge(), "AndroidApp");
         setContentView(web);
         hideBars();
         if (state != null) web.restoreState(state); else web.loadUrl(START);
@@ -68,9 +75,10 @@ public class MainActivity extends Activity {
                 for (int i = 0; i < list.length(); i++) {
                     JSONObject o = list.getJSONObject(i);
                     boolean en = "en".equals(o.optString("lang"));
-                    tts.setLanguage(en ? Locale.US : Locale.KOREAN);
-                    tts.setSpeechRate(en ? 0.82f : 0.9f);
-                    tts.setPitch(1.15f);
+                    Voice v = en ? enVoice : koVoice;
+                    if (v != null) tts.setVoice(v); else tts.setLanguage(en ? Locale.US : Locale.KOREAN);
+                    tts.setSpeechRate(en ? 0.8f : 0.88f);
+                    tts.setPitch(en ? 1.1f : 1.05f);
                     tts.speak(o.optString("text"), i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "u" + i);
                 }
             } catch (Exception ignored) { }
@@ -78,6 +86,34 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void stop() { if (ttsReady) tts.stop(); }
+    }
+
+    /** 기기에 깔린 목소리 중 가장 좋은 것: 인터넷 없이 되는 고품질 음성을 먼저 골라요. */
+    private Voice bestVoice(String lang) {
+        Voice best = null;
+        try {
+            for (Voice v : tts.getVoices()) {
+                if (v.getLocale() == null || !lang.equals(v.getLocale().getLanguage())) continue;
+                if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                if (lang.equals("en") && !"US".equals(v.getLocale().getCountry())) continue;
+                if (best == null) { best = v; continue; }
+                int score = v.getQuality() - (v.isNetworkConnectionRequired() ? 150 : 0);
+                int bestScore = best.getQuality() - (best.isNetworkConnectionRequired() ? 150 : 0);
+                if (score > bestScore) best = v;
+            }
+        } catch (Exception ignored) { }
+        return best;
+    }
+
+    /** 아이 잠금: 화면 고정(앱 밖으로 나가지 못하게) */
+    private class AppBridge {
+        @JavascriptInterface
+        public void setLocked(boolean on) {
+            runOnUiThread(() -> {
+                locked = on;
+                try { if (on) startLockTask(); else stopLockTask(); } catch (Exception ignored) { }
+            });
+        }
     }
 
     private void hideBars() {
@@ -103,7 +139,7 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+        if (web.canGoBack()) web.goBack(); else if (!locked) super.onBackPressed(); // 잠금 중엔 앱이 닫히지 않아요
     }
 
     @Override

@@ -767,3 +767,101 @@ body { background-image: var(--grain); }
 .mcard-face .pic--dino.mcard-pic .dino { width: clamp(110px, 15vw, 170px); }
 .mcard-face { gap: 6px; }
 .options--2 { width: min(720px, 100%); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ---------- 레이아웃 고침: 화면이 낮은 태블릿(1024×600 등)에서 도감 카드가 넘치던 문제 ---------- */
+.dino-card { overflow: hidden; grid-template-rows: minmax(0, 1fr); }
+.card-art { min-height: 0; overflow: hidden; }
+.card-art .dino { height: 100%; max-height: 100%; }
+.card-info { align-self: stretch; justify-content: center; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+@media (max-height: 760px) and (orientation: landscape) {
+  .card-info { gap: 10px; }
+  .say { min-height: 48px; }
+  .say--ko { font-size: clamp(22px, 2.6vw, 34px); }
+  .say--en { font-size: clamp(17px, 1.8vw, 22px); }
+  .fact-text { font-size: .95em; }
+  .feed { padding: 8px 10px; }
+  .food { min-height: 46px; }
+  .strip-item { height: 60px; width: 80px; }
+  .quiz-prompt { min-height: 0; }
+}
+/* 숫자 카드의 점: 개수에 맞춰 가운데로 */
+.number-dots { display: flex; flex-wrap: wrap; justify-content: center; max-width: 66px; gap: 4px; }
+@media (max-width: 600px) { .number-dots { max-width: 52px; gap: 3px; } }
+/* ABC 카드의 긴 낱말은 줄여서 두 줄까지 */
+.letter-grid--abc .letter-sub { white-space: normal; text-align: center; line-height: 1.1; overflow-wrap: anywhere; font-size: clamp(11px, 1.15vw, 14px); }
+
+/* ---------- 홈 상단 버튼: 배경음악·소리·아이 잠금 ---------- */
+.home-status { display: flex; align-items: center; gap: 10px; }
+.btn-lock { position: relative; touch-action: none; -webkit-user-select: none; user-select: none; }
+.btn-lock.is-on { background-color: #FFE7B8; color: #8A5A00; }
+.btn-lock::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(var(--ko) calc(var(--p, 0) * 1turn), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+}
+/* 잠금 중에는 소리·음악 끄기 버튼을 숨겨요 */
+.is-locked .parent-only { display: none; }
+@media (max-width: 600px) { .home-status { gap: 6px; } .home-status .btn-round { width: 52px; height: 52px; } }
+
+/* ---------- 공룡 애니메이션 ---------- */
+/* 숨쉬기: 큰 공룡은 가만히 있어도 살아 있는 것처럼 몸이 살짝 부풀었다 줄어요 */
+.card-art .dino-body, .hero-dino .dino-body, .egg-baby .dino-body, .color-dino .dino-body, .find-opt .dino-body, .end-art .dino-body {
+  transform-box: fill-box; transform-origin: 50% 100%;
+  animation: breathe 2.6s ease-in-out infinite;
+}
+@keyframes breathe { 50% { transform: scale(1.012, 1.03); } }
+/* 눈 깜빡임: 모든 큰 공룡과 첫 화면 타일 공룡 */
+.card-art .dino-eye, .egg-baby .dino-eye, .color-dino .dino-eye, .find-opt .dino-eye, .tile-art .dino-eye, .end-art .dino-eye {
+  transform-box: fill-box; transform-origin: center; animation: blink 4.8s linear infinite;
+}
+.tile:nth-child(2n) .dino-eye { animation-delay: -1.7s; }
+.tile:nth-child(3n) .dino-eye { animation-delay: -3.1s; }
+.find-opt:nth-child(2) .dino-eye { animation-delay: -2.2s; }
+/* 첫 화면 타일 공룡은 차례로 통통 */
+.tile-art .dino { animation: tileBob 3.6s var(--ease-in-out) infinite; transform-origin: 50% 100%; }
+.tile:nth-child(2) .tile-art .dino { animation-delay: -.6s; }
+.tile:nth-child(3) .tile-art .dino { animation-delay: -1.2s; }
+.tile:nth-child(4) .tile-art .dino { animation-delay: -1.8s; }
+.tile:nth-child(5) .tile-art .dino { animation-delay: -2.4s; }
+.tile:nth-child(6) .tile-art .dino { animation-delay: -3s; }
+@keyframes tileBob { 0%, 70%, 100% { transform: translateY(0); } 78% { transform: translateY(-6%) scale(1.02, .98); } 86% { transform: translateY(0) scale(1.03, .97); } }
+/* 첫 화면: 새 공룡이 걸어 들어오기(통통 걸음) */
+.hero-dino.is-walk { animation: walkIn 1100ms var(--ease-out); }
+.hero-dino.is-walk .dino { animation: walkStep 275ms ease-in-out 4; }
+@keyframes walkIn { from { transform: translateX(-70%); opacity: 0; } 25% { opacity: 1; } }
+@keyframes walkStep { 50% { transform: translateY(-4%) rotate(-2deg); } }
+/* 아기 놀이 '어디 있지?' 보기 공룡은 서로 다른 박자로 흔들흔들 */
+.find-opt .dino { animation: paperSway 2.8s var(--ease-in-out) infinite alternate; transform-origin: 50% 100%; }
+.find-opt:nth-child(2) .dino { animation-duration: 3.3s; }
+@media (prefers-reduced-motion: reduce) {
+  .card-art .dino-body, .hero-dino .dino-body, .egg-baby .dino-body, .color-dino .dino-body, .find-opt .dino-body, .end-art .dino-body,
+  .tile-art .dino, .hero-dino.is-walk, .hero-dino.is-walk .dino, .find-opt .dino { animation: none; }
+}
+/* 스티커가 12장이 되어 넓은 화면은 한 줄 6장 */
+@media (min-width: 1000px) { .sticker-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.tile-art .dino, .hero-dino .dino, .find-opt .dino { will-change: transform; }
+
+/* ---------- 낮은 화면 2차 고침 ---------- */
+/* 퀴즈: 요소가 눌려 겹치지 않게(줄어들지 않음) + 그림 보기 높이를 화면에 맞춤 */
+.quiz-body > * { flex-shrink: 0; }
+.card-info { justify-content: safe center; }
+@media (max-height: 760px) and (orientation: landscape) {
+  .listen { width: clamp(84px, 16vh, 120px); }
+  .options--pic .opt { aspect-ratio: auto; height: clamp(120px, 30vh, 220px); }
+  .quiz-q { font-size: clamp(18px, 2.2vw, 26px); }
+  .dots li { width: 14px; height: 14px; }
+  /* 도감: 이름 두 개를 한 줄에, 먹이 안내도 한 줄에 */
+  .name { flex-direction: row; flex-wrap: wrap; }
+  .feed-q .bi { flex-direction: row; gap: 8px; align-items: baseline; }
+  .card-info .facts li { padding: 6px 10px; }
+}
+@media (max-height: 760px) and (orientation: landscape) {
+  .options--pic .opt { height: clamp(110px, 26vh, 200px); }
+  .dino-card { grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr); }
+  .card-info .say--ko { font-size: clamp(20px, 2.3vw, 28px); }
+  .card-info .say--en { font-size: clamp(15px, 1.6vw, 19px); }
+  .card-info .say { min-height: 44px; padding: 4px 12px; }
+  .card-info .fact-text { font-size: .88em; }
+  .card-info .fact-text .bi { line-height: 1.35; }
+}
