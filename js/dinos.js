@@ -101,8 +101,12 @@ function body(type, c, a, o) {
       const headTuft = beak ? '' : `
         <path d="M146 37 C140 38 134 44 131 52 L135 51 C134 46 138 43 141 42 C138 47 138 52 139 55 C142 48 144 42 146 37 Z" fill="${a}"/>
         <path d="M152 31 C148 26 142 24 136 26 C141 28 144 31 146 35 Z" fill="${a}"/>`;
+      // 이빨 없는 부리: 위·아래 부리를 주둥이 끝에 씌우고, 입선은 부리 안에서만 살짝 웃게
+      const beakCol = o.variant === 'galli' ? '#EBCB8B' : shade(a, 10);
       const mouth = beak
-        ? `<path d="M176 40 C184 40 192 41 195 44 C192 47 184 48 176 47 Z" fill="${shade(a, 10)}"/><path d="M165 49 L192 46.5" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`
+        ? `<path d="M171 37.5 C180 34.5 189 36.5 194 41 C196.5 43.5 195.5 46.5 192.5 46.8 C187 47.4 179 47.8 171 48.2 C169 45 169 40.5 171 37.5 Z" fill="${beakCol}"/>
+        <path d="M173 48.6 C181 48.4 187 48 191.5 47.4 C189 50.6 184 52.2 176 52 C172.5 51.6 171.5 49.6 173 48.6 Z" fill="${shade(beakCol, -18)}"/>
+        <path d="M175 48.4 C182 48.6 187 48.2 191 47.2" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`
         : `<path d="M163 49.5 L188 47.5" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
         <g fill="#fff" stroke="none"><path d="M168 49.2 l1.6 3 l1.6 -3.2 z"/><path d="M175 48.6 l1.6 3 l1.6 -3.2 z"/><path d="M182 48 l1.5 2.8 l1.5 -3 z"/></g>`;
       return `
@@ -123,7 +127,7 @@ function body(type, c, a, o) {
         ${mouth}
         ${eye(168, 38, 6)}
         <path d="M161 31 C165 29 170 29 174 31" fill="none" stroke="${dark}" stroke-width="2.2" stroke-linecap="round"/>
-        ${nostril(189, 40)}${cheek(176, 44)}`;
+        ${nostril(189, 40)}${beak ? cheek(165, 45) : cheek(176, 44)}`;
     }
 
     case 'pachy': {
