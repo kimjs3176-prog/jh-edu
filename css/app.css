@@ -1417,3 +1417,47 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
 .grow--truck .need-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grow--truck .need { padding: 8px 10px; gap: 6px; }
 .grow--truck .need-pips i { width: 10px; height: 10px; }
+
+/* ---------- 스티커 붙이기 놀이 ---------- */
+.stickers .tab-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 14px); }
+.sb { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: clamp(8px, 1.4vh, 14px); }
+.sb-scenes { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+.sb-scene {
+  flex: none; min-width: 108px; min-height: 56px; padding: 6px 14px; border: 0; border-radius: 16px; cursor: pointer;
+  background: var(--bg) center bottom / cover no-repeat, linear-gradient(#E9E6F7, #FBF1E4); box-shadow: var(--shadow);
+  font-weight: 800; display: grid; place-items: center; text-shadow: 0 1px 0 #fff, 0 0 6px #fff;
+}
+.sb-scene .bi-en { font-size: .75em; }
+.sb-scene[aria-checked="true"] { box-shadow: inset 0 0 0 4px var(--ink), var(--shadow); }
+.sb-board {
+  position: relative; overflow: hidden; border-radius: var(--r-md, 22px); touch-action: none;
+  background: var(--board) center bottom / cover no-repeat, linear-gradient(180deg, #E9E6F7 0%, #F8E6E4 45%, #FBF1E4 70%);
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / .8), var(--shadow);
+}
+.sb-board.is-over { box-shadow: inset 0 0 0 5px #F2B84B, var(--shadow); }
+.sb-empty { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; text-align: center; font-family: var(--font-display); font-size: clamp(20px, 2.6vw, 32px); color: var(--ink); opacity: .7; pointer-events: none; }
+.sb-empty .bi-en { display: block; font-family: var(--font-body); font-size: .55em; }
+.sb-stuck {
+  position: absolute; width: clamp(90px, 13vw, 170px); padding: 0; border: 0; background: none; cursor: grab; touch-action: none;
+  transform: translate(-50%, -60%) scale(var(--s, 1)) scaleX(var(--f, 1)); filter: drop-shadow(0 4px 2px rgb(0 0 0 / .14));
+}
+.sb-stuck .dino, .sb-stuck .truck, .sb-ghost .dino, .sb-ghost .truck { width: 100%; height: auto; display: block; }
+.sb-stuck .pt, .sb-stuck .dino-body, .sb-ghost .pt { animation: none !important; }
+.sb-stuck.is-selected { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 4px #F2B84B) drop-shadow(0 4px 2px rgb(0 0 0 / .14)); }
+.sb-stuck.is-dragging { opacity: .25; }
+.sb-stuck.is-new, .sb-stuck.is-hop { animation: stickPop 420ms var(--ease-out); }
+@keyframes stickPop { 0% { transform: translate(-50%, -60%) scale(calc(var(--s, 1) * .7)) scaleX(var(--f, 1)); } 60% { transform: translate(-50%, -60%) scale(calc(var(--s, 1) * 1.12)) scaleX(var(--f, 1)); } }
+.sb-ghost { position: fixed; left: 0; top: 0; z-index: 50; width: clamp(90px, 13vw, 170px); pointer-events: none; filter: drop-shadow(0 10px 8px rgb(0 0 0 / .2)); }
+.sb-tools { position: absolute; z-index: 5; display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: rgb(255 255 255 / .95); box-shadow: var(--shadow); }
+.sb-tools .btn-round { width: 52px; height: 52px; font-size: 26px; font-weight: 800; }
+.sb-tray { display: flex; gap: 10px; overflow-x: auto; padding: 8px; border-radius: 20px; background: rgb(255 255 255 / .85); box-shadow: var(--shadow); scrollbar-width: thin; touch-action: pan-x; }
+.sb-item { flex: none; width: clamp(84px, 9vw, 112px); aspect-ratio: 4 / 3; padding: 4px; border: 0; border-radius: 14px; background: #FFF8EE; cursor: grab; touch-action: none; }
+.sb-item .dino, .sb-item .truck { width: 100%; height: 100%; }
+.sb-item .pt { animation: none !important; }
+.sb-item.is-locked { background: #E9E5EE; opacity: .55; cursor: default; }
+.sb-item.is-hop { animation: hop 520ms var(--ease-out); }
+.sb-more { margin: 0; text-align: center; font-weight: 800; color: var(--ink-soft, #6B5F7A); }
+.sb-more .bi-en { margin-left: 8px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .sb-stuck.is-new, .sb-stuck.is-hop, .sb-item.is-hop { animation: none; } }
+.sb-empty[hidden] { display: none; }
+@media (orientation: portrait) { .sb-board { background-size: auto 62%, auto; background-position: center bottom, 0 0; } }

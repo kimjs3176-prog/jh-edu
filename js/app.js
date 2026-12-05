@@ -1855,30 +1855,167 @@ screens.grow = () => {
   return el;
 };
 
+// 10) 스티커: 모은 스티커를 풍경 판에 붙이며 노는 스티커북
+// - 붙이기: 아래 서랍에서 스티커를 끌어 판에 붙여요. 붙인 스티커는 다시 끌어 옮기고, 누르면 이름을 말해요.
+//   고른 스티커 옆 버튼으로 크게·작게·뒤집기·떼기(서랍으로 끌어도 떼져요). 판은 테마마다 기기에 저장돼요.
+// - 모으기: 별 5개마다 새 스티커. 처음엔 3장을 선물로 줘요(아직 별이 없는 아이도 바로 놀 수 있게).
+const BOARD_SCENES = {
+  dino: [['jungle', '정글', 'Jungle'], ['lagoon', '바닷가', 'Beach'], ['volcano', '화산', 'Volcano'], ['nest', '둥지', 'Nest'], ['dusk', '밤', 'Night']],
+  truck: [['construction', '공사장', 'Site'], ['city', '도시', 'City'], ['harbor', '항구', 'Harbor'], ['quarry', '채석장', 'Quarry'], ['tower', '빌딩', 'Towers']],
+};
+const FREE_STICKERS = 3, BOARD_MAX = 40;
 screens.stickers = () => {
   const s = store.get();
-  const unlocked = stickerCount();
+  const theme = isTruck() ? 'truck' : 'dino';
+  const owned = Math.max(FREE_STICKERS, stickerCount());
   const into = s.stars % STARS_PER_STICKER;
+  const boardKey = `board_${theme}`;
+  let board = { scene: BOARD_SCENES[theme][0][0], items: [], ...(store.get()[boardKey] || {}) };
+  const saveBoard = () => store.set({ [boardKey]: board });
   const el = h(`<section class="screen stickers">
-    ${header('스티커 모으기', 'Stickers', '#4F7FAF')}
-    <div class="sticker-progress">
-      <p>${unlocked >= CAST().length ? bilingual(`모든 ${THEME_WORD().obj} 모았어요!`, `You collected every one!`) : bilingual(`별 5개를 모으면 새 ${THEME_WORD().ko} 스티커가 나와요`, `Collect 5 stars for a new sticker`)}</p>
-      <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="${STARS_PER_STICKER}" aria-valuenow="${into}">
-        ${Array.from({ length: STARS_PER_STICKER }, (_, i) => `<span class="${i < into || unlocked >= CAST().length ? 'on' : ''}">${ICON.star}</span>`).join('')}
-      </div>
+    ${header('스티커 놀이', 'Stickers', '#4F7FAF')}
+    <div class="seg" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="play">${bilingual('붙이기', 'Stick')}</button>
+      <button role="tab" aria-selected="false" data-tab="book">${bilingual('모으기', 'Collect')}</button>
     </div>
-    <div class="sticker-grid">
-      ${CAST().map((d, i) => i < unlocked
-        ? `<button class="sticker" data-i="${i}" style="--tone:${d.color}">${art(d, { label: d.ko })}${bilingual(d.ko, d.en)}</button>`
-        : `<div class="sticker is-locked" aria-label="아직 잠겨 있어요">${art(d, { silhouette: true })}<span class="lock-q" aria-hidden="true">?</span></div>`).join('')}
-    </div>
+    <div class="tab-body"></div>
   </section>`);
-  $$('.sticker[data-i]', el).forEach((b) => (b.onclick = () => {
-    const d = CAST()[+b.dataset.i];
-    if (isTruck()) sfx.engine(); else sfx.stomp();
-    b.classList.remove('is-hop'); void b.offsetWidth; b.classList.add('is-hop');
-    say([ko(d.ko), en(d.en)]);
+  const body = $('.tab-body', el);
+  const name = (d) => { if (isTruck()) sfx.engine(); else sfx.stomp(); say([ko(d.ko), en(d.en)]); };
+  const hop = (b) => { b.classList.remove('is-hop'); void b.offsetWidth; b.classList.add('is-hop'); };
+
+  const book = () => {
+    body.innerHTML = `
+      <div class="sticker-progress">
+        <p>${stickerCount() >= CAST().length ? bilingual(`모든 ${THEME_WORD().obj} 모았어요!`, 'You collected every one!') : bilingual(`별 5개를 모으면 새 ${THEME_WORD().ko} 스티커가 나와요`, 'Collect 5 stars for a new sticker')}</p>
+        <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="${STARS_PER_STICKER}" aria-valuenow="${into}">
+          ${Array.from({ length: STARS_PER_STICKER }, (_, i) => `<span class="${i < into || stickerCount() >= CAST().length ? 'on' : ''}">${ICON.star}</span>`).join('')}
+        </div>
+      </div>
+      <div class="sticker-grid">
+        ${CAST().map((d, i) => i < owned
+          ? `<button class="sticker" data-i="${i}" style="--tone:${d.color}">${art(d, { label: d.ko })}${bilingual(d.ko, d.en)}</button>`
+          : `<div class="sticker is-locked" aria-label="아직 못 모은 스티커">${art(d, { silhouette: true })}<span class="lock-q" aria-hidden="true">?</span></div>`).join('')}
+      </div>`;
+    $$('.sticker[data-i]', body).forEach((b) => (b.onclick = () => { hop(b); name(CAST()[+b.dataset.i]); }));
+  };
+
+  const play = () => {
+    body.innerHTML = `
+      <div class="sb">
+        <div class="sb-scenes" role="radiogroup" aria-label="배경 고르기">
+          ${BOARD_SCENES[theme].map(([id, k, e]) => `<button role="radio" class="sb-scene" data-scene="${id}" aria-checked="${board.scene === id}" style="--bg:url('${new URL(`css/scenes/${id}.svg`, location.href).href}')">${bilingual(k, e)}</button>`).join('')}
+        </div>
+        <div class="sb-board" aria-label="스티커 판"><p class="sb-empty">${bilingual('아래 스티커를 끌어서 붙여 봐요!', 'Drag a sticker onto the picture!')}</p></div>
+        <div class="sb-tools" hidden>
+          <button class="btn-round" data-tool="smaller" aria-label="작게">−</button>
+          <button class="btn-round" data-tool="bigger" aria-label="크게">+</button>
+          <button class="btn-round" data-tool="flip" aria-label="뒤집기">⇋</button>
+          <button class="btn-round" data-tool="remove" aria-label="떼기">✕</button>
+        </div>
+        <div class="sb-tray" aria-label="내 스티커">
+          ${CAST().map((d, i) => i < owned
+            ? `<button class="sb-item" data-i="${i}" aria-label="${d.ko} 스티커">${art(d, { noShadow: true })}</button>`
+            : `<div class="sb-item is-locked" aria-hidden="true">${art(d, { noShadow: true, silhouette: true })}</div>`).join('')}
+        </div>
+        ${stickerCount() < CAST().length ? `<p class="sb-more">${bilingual(`별 ${STARS_PER_STICKER - into}개를 더 모으면 새 스티커!`, `${STARS_PER_STICKER - into} more stars for a new sticker`)}</p>` : ''}
+      </div>`;
+    const boardEl = $('.sb-board', body), tray = $('.sb-tray', body), tools = $('.sb-tools', body);
+    let selected = null;
+    const setScene = () => { boardEl.style.setProperty('--board', `url('${new URL(`css/scenes/${board.scene}.svg`, location.href).href}')`); };
+    const draw = () => {
+      $$('.sb-stuck', boardEl).forEach((x) => x.remove());
+      board.items.forEach((it, k) => {
+        const d = CAST().find((x) => x.id === it.id);
+        if (!d) return;
+        const b = h(`<button class="sb-stuck" data-k="${k}" aria-label="${d.ko}" style="left:${it.x}%;top:${it.y}%;--s:${it.s};--f:${it.f ? -1 : 1}">${art(d, { noShadow: true })}</button>`);
+        boardEl.appendChild(b);
+      });
+      $('.sb-empty', boardEl).hidden = board.items.length > 0;
+      select(selected);
+    };
+    const select = (k) => {
+      selected = k != null && board.items[k] ? k : null;
+      $$('.sb-stuck', boardEl).forEach((b) => b.classList.toggle('is-selected', +b.dataset.k === selected));
+      tools.hidden = selected == null;
+      if (selected != null) {
+        const b = $(`.sb-stuck[data-k="${selected}"]`, boardEl);
+        const r = b.getBoundingClientRect(), pr = body.getBoundingClientRect();
+        tools.style.left = `${Math.min(pr.width - 260, Math.max(0, r.left - pr.left + r.width / 2 - 130))}px`;
+        tools.style.top = `${Math.max(0, r.top - pr.top - 64)}px`;
+      }
+    };
+    // 끌기: 서랍의 스티커(새로 붙이기)와 판 위 스티커(옮기기·떼기)를 함께 처리해요
+    let drag = null;
+    const pos = (e) => { const r = boardEl.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100, inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom }; };
+    const start = (e, src) => {
+      e.preventDefault();
+      const ghost = h(`<div class="sb-ghost">${src.innerHTML}</div>`);
+      document.body.appendChild(ghost);
+      drag = { ...src.dataset, ghost, sx: e.clientX, sy: e.clientY, moved: false, from: src };
+      move(e);
+      src.setPointerCapture?.(e.pointerId);
+    };
+    const move = (e) => {
+      if (!drag) return;
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true;
+      drag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -60%)${drag.k != null ? ` scale(${board.items[+drag.k]?.s || 1})` : ''}`;
+      if (drag.k != null && drag.moved) drag.from.classList.add('is-dragging');
+      boardEl.classList.toggle('is-over', pos(e).inside);
+    };
+    const end = (e) => {
+      if (!drag) return;
+      const p = pos(e), dd = drag;
+      drag = null; dd.ghost.remove(); boardEl.classList.remove('is-over');
+      if (dd.i != null) {
+        const d = CAST()[+dd.i];
+        if (!dd.moved) { hop(dd.from); name(d); return; }
+        if (!p.inside) return;
+        if (board.items.length >= BOARD_MAX) { sfx.wrong(); say([ko('판이 꽉 찼어요! 하나를 떼어 볼까요?'), en('The page is full!')]); return; }
+        board.items.push({ id: d.id, x: +p.x.toFixed(1), y: +p.y.toFixed(1), s: 1, f: false });
+        saveBoard(); sfx.pop(); say([ko(d.ko), en(d.en)]); draw(); select(board.items.length - 1);
+        $(`.sb-stuck[data-k="${board.items.length - 1}"]`, boardEl)?.classList.add('is-new');
+        return;
+      }
+      const k = +dd.k, it = board.items[k];
+      dd.from.classList.remove('is-dragging');
+      if (!dd.moved) { hop(dd.from); select(k); name(CAST().find((x) => x.id === it.id)); return; }
+      if (!p.inside) { board.items.splice(k, 1); saveBoard(); sfx.pop(); select(null); draw(); return; }
+      it.x = +Math.min(100, Math.max(0, p.x)).toFixed(1); it.y = +Math.min(100, Math.max(0, p.y)).toFixed(1);
+      // 옮긴 스티커는 맨 앞으로
+      board.items.splice(k, 1); board.items.push(it);
+      saveBoard(); sfx.pop(); draw(); select(board.items.length - 1);
+    };
+    tray.addEventListener('pointerdown', (e) => { const b = e.target.closest('.sb-item[data-i]'); if (b) start(e, b); });
+    boardEl.addEventListener('pointerdown', (e) => { const b = e.target.closest('.sb-stuck'); if (b) start(e, b); else select(null); });
+    body.addEventListener('pointermove', move);
+    body.addEventListener('pointerup', end);
+    body.addEventListener('pointercancel', (e) => { if (drag) { drag.ghost.remove(); drag.from.classList.remove('is-dragging'); drag = null; } });
+    tools.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-tool]');
+      if (!t || selected == null) return;
+      const it = board.items[selected];
+      sfx.pop();
+      if (t.dataset.tool === 'bigger') it.s = Math.min(2, +(it.s + 0.25).toFixed(2));
+      if (t.dataset.tool === 'smaller') it.s = Math.max(0.5, +(it.s - 0.25).toFixed(2));
+      if (t.dataset.tool === 'flip') it.f = !it.f;
+      if (t.dataset.tool === 'remove') { board.items.splice(selected, 1); selected = null; }
+      saveBoard(); draw();
+    });
+    $$('.sb-scene', body).forEach((b) => (b.onclick = () => {
+      board.scene = b.dataset.scene; saveBoard(); sfx.pop();
+      $$('.sb-scene', body).forEach((x) => x.setAttribute('aria-checked', x === b));
+      setScene();
+    }));
+    setScene(); draw();
+  };
+
+  $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
+    $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
+    sfx.pop();
+    t.dataset.tab === 'play' ? play() : book();
   }));
+  play();
   return el;
 };
 
