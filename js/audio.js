@@ -83,39 +83,79 @@ export const sfx = {
   fanfare() { if (store.get().sound) [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.35, 'triangle', 0.14)); },
 };
 
-// 배경음악: 직접 지은 짧은 오르골 자장가를 그때그때 합성해요(음원 파일 없음, 저작권 걱정 없음).
-// 말소리가 나올 때는 저절로 작아지고(덕킹), 앱을 내려 두면 멈춰요.
-const BPM = 84, BEAT = 60 / BPM;
-// 5음 음계(도레미솔라)로 만든 8마디 선율: [음 높이(반음, 도=0), 박자]
-const MELODY = [[7,1],[9,1],[7,1],[4,1], [2,1],[4,1],[0,2], [4,1],[7,1],[9,1],[12,1], [9,1],[7,1],[4,2],
-  [7,1],[9,1],[7,1],[4,1], [2,1],[0,1],[2,2], [4,1],[2,1],[0,1],[2,1], [0,4]];
-const CHORDS = [0, 0, 5, 0, 0, 7, 5, 0]; // 마디마다 바탕 화음(도, 파, 솔)
-const C5 = 523.25;
+// 배경음악: 직접 지은 신나는 동요풍 노래를 그때그때 합성해요(음원 파일 없음, 저작권 걱정 없음).
+// 통통 튀는 실로폰 선율 + "쿵-짝" 베이스와 화음 + 살랑이는 셰이커. 말소리가 나오면 작아지고(덕킹), 앱을 내려 두면 멈춰요.
+const BPM = 116, BEAT = 60 / BPM;
+// 다장조 8마디 선율: [음 높이(반음, 도=0), 박자] — 깡충깡충 8분음표 리듬
+const MELODY = [
+  [0,.5],[0,.5],[4,.5],[4,.5],[7,1],[4,1],      [5,.5],[5,.5],[4,.5],[4,.5],[2,2],
+  [2,.5],[2,.5],[5,.5],[5,.5],[9,1],[7,1],      [5,.5],[4,.5],[2,.5],[4,.5],[0,2],
+  [7,.5],[7,.5],[9,.5],[7,.5],[12,1],[9,1],     [7,.5],[9,.5],[7,.5],[4,.5],[2,2],
+  [4,.5],[5,.5],[7,.5],[9,.5],[7,1],[4,1],      [2,.5],[4,.5],[2,.5],[-1,.5],[0,2],
+];
+// 마디마다 화음(C3 기준 반음): 도 · 솔 · 레미 · 솔 · 도 · 솔 · 파 · 솔
+const CHORD = { C: [0, 4, 7], G: [-5, -1, 2], Dm: [2, 5, 9], F: [5, 9, 12] };
+const BARS = ['C', 'G', 'Dm', 'G', 'C', 'G', 'F', 'G'];
+const C5 = 523.25, C3 = C5 / 4;
 const hz = (semi, base = C5) => base * 2 ** (semi / 12);
 
+// 한 바퀴(32박)의 소리 목록을 미리 만들어 둬요
+const EVENTS = (() => {
+  const ev = [];
+  let t = 0;
+  MELODY.forEach(([semi, beats]) => { ev.push({ t, kind: 'mel', semi, beats }); t += beats; });
+  BARS.forEach((name, b) => {
+    const ch = CHORD[name], t0 = b * 4;
+    ev.push({ t: t0, kind: 'bass', semi: ch[0] - 12 }, { t: t0 + 2, kind: 'bass', semi: ch[2] - 12 });
+    ev.push({ t: t0 + 1, kind: 'pah', ch }, { t: t0 + 3, kind: 'pah', ch });
+    for (let k = 0; k < 4; k++) ev.push({ t: t0 + k + 0.5, kind: 'shake' });
+  });
+  return ev.sort((a, b) => a.t - b.t);
+})();
+const LOOP_BEATS = BARS.length * 4;
+
 export const music = (() => {
-  let master, timer, nextT = 0, step = 0, bar = 0, playing = false, duckUntil = 0;
-  const VOL = 0.05;
+  let master, noise, timer, loopStart = 0, idx = 0, playing = false, duckUntil = 0;
+  const VOL = 0.06;
   const note = (f, t, dur, type, g) => {
     const o = ctx.createOscillator(), e = ctx.createGain();
     o.type = type; o.frequency.value = f;
     e.gain.setValueAtTime(0.0001, t);
-    e.gain.exponentialRampToValueAtTime(g, t + 0.02);
+    e.gain.exponentialRampToValueAtTime(g, t + 0.008);
     e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(e).connect(master); o.start(t); o.stop(t + dur + 0.05);
   };
+  const shake = (t) => {
+    if (!noise) {
+      noise = ctx.createBuffer(1, ctx.sampleRate * 0.08, ctx.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    }
+    const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), e = ctx.createGain();
+    src.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 6000; e.gain.value = 0.18;
+    src.connect(hp).connect(e).connect(master); src.start(t);
+  };
+  const play = (ev, t) => {
+    if (ev.kind === 'mel') {
+      const len = Math.min(ev.beats, 1) * BEAT;
+      note(hz(ev.semi), t, len * 0.95, 'triangle', 0.55);        // 실로폰처럼 똑똑
+      note(hz(ev.semi + 12), t, len * 0.35, 'sine', 0.12);       // 맑은 배음
+    } else if (ev.kind === 'bass') {
+      note(hz(ev.semi, C3), t, BEAT * 0.55, 'sine', 0.42);       // 쿵
+    } else if (ev.kind === 'pah') {
+      ev.ch.forEach((s) => note(hz(s, C3 * 2), t, BEAT * 0.3, 'triangle', 0.07)); // 짝
+    } else {
+      shake(t);
+    }
+  };
   const tick = () => {
-    while (nextT < ctx.currentTime + 0.4) {
-      const [semi, beats] = MELODY[step];
-      note(hz(semi), nextT, beats * BEAT * 1.6, 'sine', 0.5);           // 오르골 소리
-      note(hz(semi + 12), nextT, beats * BEAT * 0.6, 'triangle', 0.06); // 반짝이는 배음
-      const beatInLoop = MELODY.slice(0, step).reduce((n, m) => n + m[1], 0);
-      if (beatInLoop % 4 === 0) {
-        const root = CHORDS[Math.floor(beatInLoop / 4) % CHORDS.length];
-        [0, 4, 7].forEach((iv) => note(hz(root + iv, C5 / 4), nextT, BEAT * 4, 'sine', 0.12)); // 부드러운 바탕
-      }
-      nextT += beats * BEAT;
-      step = (step + 1) % MELODY.length;
+    const ahead = ctx.currentTime + 0.4;
+    for (;;) {
+      if (idx >= EVENTS.length) { idx = 0; loopStart += LOOP_BEATS * BEAT; }
+      const at = loopStart + EVENTS[idx].t * BEAT;
+      if (at >= ahead) break;
+      if (at >= ctx.currentTime - 0.05) play(EVENTS[idx], Math.max(at, ctx.currentTime));
+      idx++;
     }
     const now = ctx.currentTime;
     const target = now < duckUntil ? VOL * 0.25 : VOL;
@@ -128,8 +168,8 @@ export const music = (() => {
       audioCtx();
       if (ctx.state === 'suspended') ctx.resume();
       if (!master) { master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); }
-      playing = true; nextT = ctx.currentTime + 0.1;
-      timer = setInterval(tick, 120);
+      playing = true; loopStart = ctx.currentTime + 0.1; idx = 0;
+      timer = setInterval(tick, 100);
     },
     stop() {
       if (!playing) return;

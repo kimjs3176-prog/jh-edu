@@ -866,15 +866,20 @@ body { background-image: var(--grain); }
   .card-info .fact-text .bi { line-height: 1.35; }
 }
 
-/* ---------- 도감: 공룡 카드 12장이 스크롤 없이 한 줄(좁으면 두 줄)에 모두 ---------- */
+/* ---------- 도감: 공룡 카드 24장이 스크롤 없이 두 줄(좁으면 세 줄)에 모두 ---------- */
 .book-strip {
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(4px, .8vw, 10px);
   overflow: visible; padding: 4px 0 6px;
 }
-.book-strip .strip-item { width: auto; height: auto; aspect-ratio: 5 / 4; padding: 3px; min-width: 0; border-radius: 12px; }
-@media (max-width: 700px) { .book-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.book-strip .strip-item { width: auto; height: auto; aspect-ratio: 3 / 2; padding: 2px; min-width: 0; border-radius: 12px; }
+@media (max-width: 700px) { .book-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 /* 세로 화면: 공룡 그림과 설명이 화면 안에 함께 들어오게 */
 @media (orientation: portrait) {
   .book .dino-card { grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
   .book .card-art { min-height: 0; }
 }
+
+/* 스티커 24장: 넓은 화면에서는 8칸 */
+@media (min-width: 1000px) { .sticker-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+/* 세로 화면 도감: 8칸 × 3줄로 그림을 더 크게 */
+@media (orientation: portrait) { .book-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
