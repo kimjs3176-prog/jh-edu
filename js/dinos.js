@@ -150,8 +150,17 @@ function body(type, c, a, o) {
 
     case 'hadro': {
       // 파라사우롤로푸스: 머리 뒤로 길게 뻗은 관 모양 볏, 오리 같은 부리
+      const ig = o.variant === 'iguano';
+      // 이구아노돈: 굵은 허벅지의 튼튼한 뒷다리 + 가는 앞다리, 앞발 엄지에 위로 솟은 가시
+      const hind = (dx, fill) => `
+        <path d="M${78 + dx} 80 C${102 + dx} 76 ${110 + dx} 100 ${98 + dx} 114 L${100 + dx} 134 C${100 + dx} 139 ${88 + dx} 140 ${86 + dx} 138 L${84 + dx} 118 C${70 + dx} 112 ${64 + dx} 90 ${78 + dx} 80 Z" fill="${fill}"/>
+        <path d="M${86 + dx} 135 h18 c4 0 4 5 0 5 h-18 z" fill="${fill}"/>${toes(87 + dx, 139, 16)}`;
+      const arm = (dx, fill, spikeOn) => `
+        <path d="M${137 + dx} 100 C${144 + dx} 97 ${151 + dx} 101 ${150 + dx} 108 L${150 + dx} 132 C${150 + dx} 137 ${140 + dx} 137 ${140 + dx} 133 L${139 + dx} 114 C${134 + dx} 110 ${132 + dx} 103 ${137 + dx} 100 Z" fill="${fill}"/>
+        <path d="M${138 + dx} 133 h15 c3.5 0 3.5 5 0 5 h-15 z" fill="${fill}"/>${toes(139 + dx, 137, 13)}
+        ${spikeOn ? `<path d="M${148 + dx} 124 C${155 + dx} 121 ${161 + dx} 114 ${164 + dx} 104 C${158 + dx} 110 ${153 + dx} 114 ${148 + dx} 115 Z" fill="${CREAM}"/>` : ''}`;
       return `
-        ${leg(60, 98, 17, 40, dark)}${leg(132, 104, 10, 34, dark)}
+        ${ig ? `${hind(-20, dark)}${arm(-10, dark, false)}` : `${leg(60, 98, 17, 40, dark)}${leg(132, 104, 10, 34, dark)}`}
         ${o.variant === 'coryth'
           ? `<path d="M156 42 C150 26 160 14 174 16 C186 18 190 30 184 40 Z" fill="${a}"/><path d="M162 32 C164 24 172 20 180 24" fill="none" stroke="${shade(a, 40)}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`
           : o.variant === 'iguano' ? ''
@@ -164,8 +173,7 @@ function body(type, c, a, o) {
         <path d="M150 92 C140 104 124 110 104 110 C120 104 136 98 148 84 Z" fill="${belly}"/>
         ${sheen('M48 84 C70 72 100 68 124 72 C100 74 72 78 48 84 Z')}
         <g fill="${spot}" stroke="none"><ellipse cx="76" cy="82" rx="6" ry="3.5"/><ellipse cx="98" cy="77" rx="5.5" ry="3.2"/><ellipse cx="118" cy="80" rx="4.5" ry="2.8"/><ellipse cx="62" cy="90" rx="4" ry="2.6"/></g>
-        ${leg(76, 100, 19, 38, c)}${leg(144, 106, 11, 32, c)}
-        ${o.variant === 'iguano' ? `<path d="M152 112 L162 102 L157 116 Z" fill="${CREAM}"/><g fill="${a}" stroke="none"><circle cx="82" cy="72" r="3"/><circle cx="102" cy="68" r="3"/><circle cx="122" cy="70" r="3"/></g>` : ''}
+        ${ig ? `${hind(0, c)}${arm(0, c, true)}` : `${leg(76, 100, 19, 38, c)}${leg(144, 106, 11, 32, c)}`}
         <path d="M180 50.5 C184 52 189 52 193 50" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
         ${eye(172, 44, 5.8)}
         ${nostril(188, 44)}${cheek(166, 51)}`;
