@@ -887,82 +887,90 @@ body { background-image: var(--grain); }
 
 /* ---------- 공룡 관절 애니메이션 ----------
    팔·다리·머리·꼬리·날개·지느러미·눈동자가 각자의 관절(js/dinos.js의 pt 축)을 중심으로 따로 움직여요.
-   6초 한 주기: 앞 절반은 몸을 크게 흔들며 숨 고르기 → 뒤 절반은 제자리에서 네 걸음 콩콩(몸이 들썩, 팔은 다리와 반대로).
-   큰 공룡 한 마리(첫 화면, 도감 카드, 아기 놀이, 끝 화면)에만 쓰고, 작은 그림은 가만히 둬요. */
+   자연스럽게 보이도록:
+   · 반복 동작은 숨쉬듯 부드러운 사인 곡선(--ease-sine)으로, 끝에서 멈칫하지 않게
+   · 팔·머리·꼬리는 몸보다 조금 늦게 따라와요(겹침 동작)
+   · 걸음은 '들기 → 앞으로 → 딛기' 세 단계, 딛을 때 몸이 살짝 내려앉아요
+   · 날개는 빠르게 내려치고 천천히 올려요
+   8초 한 주기: 몸을 흔들며 숨 고르기 → 제자리 네 걸음. 큰 공룡 한 마리에만 쓰고 작은 그림은 가만히 둬요. */
+:root { --ease-sine: cubic-bezier(.37, 0, .63, 1); }
 .pt, .dino-pupil { transform-box: view-box; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-rock { animation: ptRock 6s var(--ease-in-out) infinite; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-la { animation: ptMarchA 6s var(--ease-in-out) infinite; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-lb { animation: ptMarchB 6s var(--ease-in-out) infinite; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-arm { animation: ptArm 6s var(--ease-in-out) infinite; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-head { animation: ptNod 1.5s var(--ease-in-out) infinite alternate; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-tail { animation: ptTail 1.2s var(--ease-in-out) infinite alternate; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-fly { animation: ptFly 2s var(--ease-in-out) infinite alternate; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-wf { animation: ptWingF .9s var(--ease-in-out) infinite alternate; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-wb { animation: ptWingB .9s var(--ease-in-out) infinite alternate; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-fa { animation: ptPaddle 1.5s var(--ease-in-out) infinite alternate; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-fb { animation: ptPaddle 1.5s var(--ease-in-out) -.75s infinite alternate; }
-:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .dino-pupil { animation: ptLook 7s var(--ease-in-out) infinite; }
-/* 몸: 크게 흔들흔들 → 걸음마다 들썩 */
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-rock { animation: ptRock 8s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-la { animation: ptStepA 8s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-lb { animation: ptStepB 8s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-arm { animation: ptArm 8s var(--ease-sine) -7.8s infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-head { animation: ptNod 2.8s var(--ease-sine) -.3s infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-tail { animation: ptTail 2.2s var(--ease-sine) -.4s infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-fly { animation: ptFly 1.2s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-wf { animation: ptWingF 1.2s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-wb { animation: ptWingB 1.2s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-fa { animation: ptPaddle 2.4s var(--ease-sine) infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .pt-fb { animation: ptPaddle 2.4s var(--ease-sine) -1.2s infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .color-dino, .end-art, .celebrate-art) .dino-pupil { animation: ptLook 9s var(--ease-sine) infinite; }
+/* 몸: 천천히 흔들흔들 → 걸음마다 딛는 쪽으로 살짝 기울고 내려앉아요 */
 @keyframes ptRock {
-  0%, 100% { transform: rotate(-3deg); }
-  22% { transform: rotate(3.2deg); }
-  44% { transform: rotate(-1deg); }
-  50%, 68% { transform: translateY(-4px) rotate(2deg); }
-  59%, 77% { transform: translateY(-4px) rotate(-2deg); }
-  55%, 64%, 73% { transform: translateY(0) rotate(0); }
-  84% { transform: rotate(-.5deg); }
+  0%, 100% { transform: rotate(-1.6deg); }
+  25% { transform: rotate(1.8deg); }
+  50% { transform: rotate(-.6deg); }
+  57%, 75% { transform: translateY(-2px) rotate(1deg); }
+  61%, 79% { transform: translateY(1px) rotate(.4deg); }
+  66%, 84% { transform: translateY(-2px) rotate(-1deg); }
+  70%, 88% { transform: translateY(1px) rotate(-.4deg); }
 }
-/* 다리: 뒷다리(A)와 앞다리(B)가 번갈아 높이 들었다 내려요 */
-@keyframes ptMarchA {
-  0%, 44%, 56%, 62%, 74%, 100% { transform: none; }
-  50%, 68% { transform: translateY(-7px) rotate(-24deg); }
+/* 다리: 들기 → 앞으로 → 딛기 */
+@keyframes ptStepA {
+  0%, 53%, 61%, 71%, 79%, 100% { transform: none; }
+  56%, 74% { transform: translateY(-4px) rotate(4deg); }
+  58.5%, 76.5% { transform: translateY(-3px) rotate(-12deg); }
 }
-@keyframes ptMarchB {
-  0%, 53%, 65%, 71%, 83%, 100% { transform: none; }
-  59%, 77% { transform: translateY(-7px) rotate(-24deg); }
+@keyframes ptStepB {
+  0%, 62%, 70%, 80%, 88%, 100% { transform: none; }
+  65%, 83% { transform: translateY(-4px) rotate(4deg); }
+  67.5%, 85.5% { transform: translateY(-3px) rotate(-12deg); }
 }
-/* 팔: 숨 고를 때는 살랑, 걸을 때는 다리와 반대로 크게 */
+/* 팔: 몸보다 한 박자 늦게 살랑, 걸을 때는 다리와 반대로 */
 @keyframes ptArm {
-  0%, 100% { transform: rotate(-16deg); }
-  22% { transform: rotate(22deg); }
-  44% { transform: rotate(-6deg); }
-  50%, 68% { transform: rotate(28deg); }
-  59%, 77% { transform: rotate(-24deg); }
-  86% { transform: rotate(4deg); }
+  0%, 100% { transform: rotate(-8deg); }
+  25% { transform: rotate(10deg); }
+  50% { transform: rotate(-2deg); }
+  58%, 76% { transform: rotate(12deg); }
+  67%, 85% { transform: rotate(-10deg); }
+  93% { transform: rotate(-4deg); }
 }
-@keyframes ptNod { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
-@keyframes ptTail { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
-@keyframes ptFly { from { transform: translateY(4px); } to { transform: translateY(-9px); } }
-@keyframes ptWingF { from { transform: rotate(26deg); } to { transform: rotate(-16deg); } }
-@keyframes ptWingB { from { transform: rotate(-26deg); } to { transform: rotate(16deg); } }
-@keyframes ptPaddle { from { transform: rotate(-22deg); } to { transform: rotate(16deg); } }
+@keyframes ptNod { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+@keyframes ptTail { from { transform: rotate(-9deg); } to { transform: rotate(8deg); } }
+/* 날개: 빠르게 내려치고(35%) 천천히 올려요. 내려칠 때 몸이 떠올라요 */
+@keyframes ptWingF { 0%, 100% { transform: rotate(20deg); } 35% { transform: rotate(-12deg); } }
+@keyframes ptWingB { 0%, 100% { transform: rotate(-20deg); } 35% { transform: rotate(12deg); } }
+@keyframes ptFly { 0%, 100% { transform: translateY(3px); } 40% { transform: translateY(-5px); } }
+@keyframes ptPaddle { from { transform: rotate(-16deg); } to { transform: rotate(12deg); } }
 /* 눈동자: 가끔 앞을 봤다가 뒤를 힐끗 */
 @keyframes ptLook {
-  0%, 28%, 88%, 100% { transform: none; }
-  34%, 52% { transform: translate(1.8px, -.4px); }
-  60%, 78% { transform: translate(-1.6px, .6px); }
+  0%, 30%, 86%, 100% { transform: none; }
+  36%, 52% { transform: translate(1.5px, -.3px); }
+  60%, 78% { transform: translate(-1.3px, .5px); }
 }
 
 /* 새 공룡이 걸어 들어올 때: 큰 보폭으로 번갈아 걷고 팔도 크게 (걸음 4번 × 275ms = walkIn과 같은 길이) */
-.hero-dino.is-walk .pt-la { animation: ptWalk 275ms var(--ease-in-out) 4 alternate; }
-.hero-dino.is-walk .pt-lb { animation: ptWalk 275ms var(--ease-in-out) 4 alternate-reverse; }
-.hero-dino.is-walk .pt-arm { animation: ptWalkArm 275ms var(--ease-in-out) 4 alternate-reverse; }
-.hero-dino.is-walk .pt-rock { animation: ptWalkBody 275ms var(--ease-in-out) 4 alternate; }
-.hero-dino.is-walk .pt-wf { animation: ptWingF 275ms var(--ease-in-out) 4 alternate; }
-.hero-dino.is-walk .pt-wb { animation: ptWingB 275ms var(--ease-in-out) 4 alternate; }
-.hero-dino.is-walk .pt-fa { animation: ptPaddle 275ms var(--ease-in-out) 4 alternate; }
-.hero-dino.is-walk .pt-fb { animation: ptPaddle 275ms var(--ease-in-out) 4 alternate-reverse; }
-@keyframes ptWalk { from { transform: rotate(-26deg); } to { transform: translateY(-3px) rotate(24deg); } }
-@keyframes ptWalkArm { from { transform: rotate(-28deg); } to { transform: rotate(30deg); } }
-@keyframes ptWalkBody { from { transform: rotate(-2.5deg); } to { transform: translateY(-4px) rotate(2.5deg); } }
+.hero-dino.is-walk .pt-la { animation: ptWalk 275ms var(--ease-sine) 4 alternate; }
+.hero-dino.is-walk .pt-lb { animation: ptWalk 275ms var(--ease-sine) 4 alternate-reverse; }
+.hero-dino.is-walk .pt-arm { animation: ptWalkArm 275ms var(--ease-sine) 4 alternate-reverse; }
+.hero-dino.is-walk .pt-rock { animation: ptWalkBody 275ms var(--ease-sine) 4 alternate; }
+.hero-dino.is-walk .pt-wf { animation: ptWingF 275ms var(--ease-sine) 4 alternate; }
+.hero-dino.is-walk .pt-wb { animation: ptWingB 275ms var(--ease-sine) 4 alternate; }
+.hero-dino.is-walk .pt-fa { animation: ptPaddle 275ms var(--ease-sine) 4 alternate; }
+.hero-dino.is-walk .pt-fb { animation: ptPaddle 275ms var(--ease-sine) 4 alternate-reverse; }
+@keyframes ptWalk { from { transform: rotate(-18deg); } to { transform: translateY(-2px) rotate(16deg); } }
+@keyframes ptWalkArm { from { transform: rotate(-16deg); } to { transform: rotate(18deg); } }
+@keyframes ptWalkBody { from { transform: translateY(1px) rotate(-1.5deg); } to { transform: translateY(-3px) rotate(1.5deg); } }
 
 /* 눌렀을 때(통통 뛰기): 만세! 팔 번쩍, 다리 쏙 접기, 고개 번쩍 */
 :is(.hero-dino, .card-art).is-hop .pt-arm { animation: ptCheer 520ms var(--ease-out); }
 :is(.hero-dino, .card-art).is-hop :is(.pt-la, .pt-lb) { animation: ptTuck 520ms var(--ease-out); }
 :is(.hero-dino, .card-art).is-hop :is(.pt-head, .pt-rock) { animation: ptCheerHead 520ms var(--ease-out); }
 :is(.hero-dino, .card-art).is-hop :is(.pt-wf, .pt-wb, .pt-fa, .pt-fb, .pt-tail) { animation-duration: 180ms; }
-@keyframes ptCheer { 35% { transform: rotate(-60deg); } 60% { transform: rotate(-40deg); } }
-@keyframes ptTuck { 35% { transform: translateY(-8px) rotate(-26deg); } }
+@keyframes ptCheer { 30% { transform: rotate(-46deg); } 60% { transform: rotate(-30deg); } }
+@keyframes ptTuck { 35% { transform: translateY(-6px) rotate(-16deg); } }
 @keyframes ptCheerHead { 35% { transform: rotate(-6deg); } 70% { transform: rotate(2deg); } }
 /* 먹이를 먹을 때: 고개를 두 번 크게 끄덕끄덕 냠냠 */
 .card-art.is-chomp :is(.pt-rock, .pt-head) { animation: ptChomp 600ms var(--ease-out); }

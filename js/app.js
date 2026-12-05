@@ -1,4 +1,4 @@
-import { DINOS, DIET, FOOD, HANGUL, CHO, JUNG, compose, ABC, NUMBERS, quizPool, MENU } from './data.js';
+import { DINOS, linesOf, DIET, FOOD, HANGUL, CHO, JUNG, compose, ABC, NUMBERS, quizPool, MENU } from './data.js';
 import { dinoSVG } from './dinos.js';
 import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
@@ -206,10 +206,16 @@ screens.home = () => {
 
   const heroBtn = $('.hero-dino', el);
   const bubble = $('.bubble', el);
+  // 공룡마다 대사가 3개: 누를 때마다 다음 대사, 다 들으면 다음 공룡이 걸어 들어와요
+  let heroLine = 0, heroTimer;
+  const setLine = (d) => {
+    const l = linesOf(d)[heroLine];
+    bubble.innerHTML = `<span lang="ko">${l.ko}</span><span lang="en">${l.en}</span>`;
+  };
   const showHero = (animate) => {
     const d = DINOS[heroIdx];
     heroBtn.innerHTML = dinoSVG(d.type, { ...d, label: d.ko });
-    bubble.innerHTML = `<span lang="ko">${d.koSay}</span><span lang="en">${d.enSay}</span>`;
+    setLine(d);
     bubble.style.setProperty('--tone', d.color);
     if (animate) {
       // 새 공룡이 화면 왼쪽에서 걸어 들어와요
@@ -221,10 +227,19 @@ screens.home = () => {
   showHero(false);
   heroBtn.addEventListener('click', () => {
     const d = DINOS[heroIdx];
+    const l = linesOf(d)[heroLine];
+    setLine(d); // 말하는 대사와 말풍선을 항상 같게
     sfx.stomp();
-    say([ko(d.koSay), en(d.enSay)]);
-    heroIdx = (heroIdx + 1) % DINOS.length;
-    setTimeout(() => showHero(true), 1800);
+    say([ko(l.ko), en(l.en)]);
+    clearTimeout(heroTimer);
+    heroLine += 1;
+    if (heroLine >= linesOf(d).length) {
+      heroLine = 0;
+      heroIdx = (heroIdx + 1) % DINOS.length;
+      heroTimer = setTimeout(() => showHero(true), 1800);
+    } else {
+      heroTimer = setTimeout(() => { setLine(d); bubble.classList.remove('is-pop'); void bubble.offsetWidth; bubble.classList.add('is-pop'); }, 1800);
+    }
     heroBtn.classList.remove('is-hop'); void heroBtn.offsetWidth; heroBtn.classList.add('is-hop');
   });
 
@@ -263,9 +278,11 @@ screens.book = () => {
   </section>`);
   const card = $('.dino-card', el);
 
+  let lineIdx = 0;
   const render = (dir = 0) => {
     const d = DINOS[idx];
     const diet = DIET[d.diet];
+    lineIdx = 0;
     store.addUnique('seen', d.id);
     card.style.setProperty('--tone', d.color);
     card.innerHTML = `
@@ -291,7 +308,9 @@ screens.book = () => {
     $('.card-art', card).onclick = () => {
       sfx.stomp();
       const art = $('.card-art', card); art.classList.remove('is-hop'); void art.offsetWidth; art.classList.add('is-hop');
-      say([ko(d.ko), ko(d.koSay), en(d.en), en(d.enSay)]);
+      // 누를 때마다 다른 소개 대사 (3개를 차례로)
+      const l = linesOf(d)[lineIdx % linesOf(d).length]; lineIdx += 1;
+      say([ko(d.ko), ko(l.ko), en(d.en), en(l.en)]);
     };
     // 먹이 주기: 맞는 먹이면 냠냠, 아니면 고개를 저어요
     $$('.food', card).forEach((b) => (b.onclick = () => {
