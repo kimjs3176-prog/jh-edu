@@ -5,7 +5,7 @@ import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
-import { ambient, tapFun, confetti } from './fun.js';
+import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst } from './fun.js';
 
 // 테마: 공룡(dino) 또는 중장비(truck). 첫 화면에서 아이가 골라요.
 const isTruck = () => store.get().theme === 'truck';
@@ -415,7 +415,9 @@ screens.home = () => {
     } else {
       heroTimer = setTimeout(() => { setLine(d); bubble.classList.remove('is-pop'); void bubble.offsetWidth; bubble.classList.add('is-pop'); }, 1800);
     }
-    if (!isTruck()) { heroBtn.classList.remove('is-hop'); void heroBtn.offsetWidth; heroBtn.classList.add('is-hop'); }
+    heroBtn.classList.remove('is-hop', 'is-dance', 'is-cheer'); void heroBtn.offsetWidth; heroBtn.classList.add('is-dance', 'is-cheer');
+    clearTimeout(heroBtn._dance); heroBtn._dance = setTimeout(() => heroBtn.classList.remove('is-dance', 'is-cheer'), 1300);
+    notes(heroBtn);
   });
 
   $$('.theme-switch [data-theme]', el).forEach((b) => b.addEventListener('click', () => {
@@ -1368,6 +1370,7 @@ screens.baby = () => {
       if (taps < 3) { sfx.pop(); say([ko(taps === 1 ? '콕!' : '콕콕!')]); return; }
       sfx.fanfare();
       btn.classList.add('is-hatched');
+      hatchBurst($('.egg-stage', body), isTruck() ? 'truck' : 'dino');
       const out = $('.egg-baby', body);
       out.innerHTML = `${art(d, { label: d.ko })}<p class="baby-name">${bilingual(d.ko, d.en)}</p>`;
       out.classList.add('is-out');
@@ -1787,7 +1790,8 @@ screens.grow = () => {
     const pts = growPoints(g);
     const after = truck ? Math.floor(pts / PER_FLOOR) : stageOf(pts);
     if (after <= before) return false;
-    sfx.fanfare(); confetti(60);
+    sfx.fanfare();
+    if (!truck && before === 0) hatchBurst(stageEl, 'dino'); else confetti(60);
     if (truck) say(after >= FLOORS ? [ko('와! 건물이 다 지어졌어요!'), en('The building is finished!')] : [ko(`${after}층 완성!`), en(`Floor ${after}!`)]);
     else say([ko(`와! ${iga(stageLabel(after).ko)} 됐어요!`), en(`Now a ${stageLabel(after).en.toLowerCase()}!`)]);
     return true;
@@ -2315,6 +2319,9 @@ store.subscribe((s) => {
   lastStickers = k;
 });
 
+// 정답을 맞히면 왼쪽 아래에서 친구가 올라와 같이 기뻐해요
+const correctSound = sfx.correct.bind(sfx);
+sfx.correct = () => { correctSound(); const c = OPEN(); const d = c[Math.floor(Math.random() * c.length)]; buddyCheer(mascotSVG(d)); };
 // 빈 곳을 콕 누르면 발자국과 나뭇잎이 톡톡 (놀이 버튼·그림판·스티커 판은 빼고)
 document.addEventListener('pointerdown', (e) => { if (tapFun(e, isTruck() ? 'truck' : 'dino', current)) sfx.pop(); });
 window.addEventListener('hashchange', route);

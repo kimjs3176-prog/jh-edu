@@ -104,3 +104,68 @@ export function confetti(n = 70) {
     { duration: 2000 + Math.random() * 1200, delay: Math.random() * 500, easing: 'cubic-bezier(0.3, 0.1, 0.6, 1)', fill: 'both' });
   }
 }
+
+// 음표가 둥실둥실 (홈 공룡 춤)
+export function notes(el) {
+  if (reduced() || !el) return;
+  const r = el.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.className = 'tap-fun';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 2000);
+  ['🎵', '🎶', '🎵', '✨'].forEach((t, i) => {
+    const n = document.createElement('span');
+    n.className = 'tap-bit';
+    n.textContent = t;
+    n.style.left = `${r.left + r.width * (0.25 + i * 0.17)}px`; n.style.top = `${r.top + r.height * 0.25}px`;
+    layer.appendChild(n);
+    const sway = (i % 2 ? 1 : -1) * (14 + i * 4);
+    n.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { transform: `translate(calc(-50% + ${sway}px), calc(-50% - 40px)) scale(1.1)`, opacity: 1, offset: .3 },
+      { transform: `translate(calc(-50% - ${sway}px), calc(-50% - 90px)) scale(1)`, opacity: 1, offset: .65 }, { transform: 'translate(-50%, calc(-50% - 130px)) scale(.8)', opacity: 0 }],
+    { duration: 1500, delay: i * 140, easing: 'ease-out', fill: 'both' });
+  });
+}
+
+// 정답 친구: 왼쪽 아래에서 쏙 올라와 만세하고 들어가요
+const CHEERS = [['최고!', 'Great!'], ['잘했어!', 'Well done!'], ['멋져요!', 'Awesome!'], ['짝짝짝!', 'Yay!'], ['맞았어!', 'Right!']];
+let buddyEl = null, buddyTimer = 0, cheerIdx = 0;
+export function buddyCheer(artHTML) {
+  if (!buddyEl) {
+    buddyEl = document.createElement('div');
+    buddyEl.className = 'buddy';
+    buddyEl.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(buddyEl);
+  }
+  const [k, e] = CHEERS[cheerIdx++ % CHEERS.length];
+  buddyEl.innerHTML = `<p class="buddy-say"><span>${k}</span><small>${e}</small></p><div class="buddy-art">${artHTML}</div>`;
+  buddyEl.classList.remove('is-in', 'is-out'); void buddyEl.offsetWidth; buddyEl.classList.add('is-in');
+  clearTimeout(buddyTimer);
+  buddyTimer = setTimeout(() => { buddyEl.classList.remove('is-in'); buddyEl.classList.add('is-out'); }, 1700);
+}
+
+// 알이 깨질 때: 빛이 번쩍, 껍데기 조각이 사방으로, 색종이까지
+export function hatchBurst(stage, theme) {
+  if (!stage) return;
+  const fx = document.createElement('div');
+  fx.className = 'hatch-fx';
+  fx.setAttribute('aria-hidden', 'true');
+  fx.innerHTML = '<div class="hatch-rays"></div>';
+  stage.appendChild(fx);
+  setTimeout(() => fx.remove(), 2200);
+  if (reduced()) return;
+  const color = theme === 'truck' ? ['#EBC793', '#D9A866'] : ['#FFF6DC', '#FFE3A3'];
+  for (let i = 0; i < 10; i++) {
+    const s = document.createElement('i');
+    s.className = `hatch-shell${theme === 'truck' ? ' hatch-shell--box' : ''}`;
+    s.style.background = color[i % 2];
+    fx.appendChild(s);
+    const ang = -Math.PI / 2 + (i - 4.5) * 0.42, d = 120 + Math.random() * 70;
+    const dx = Math.cos(ang) * d, dy = Math.sin(ang) * d;
+    s.animate([{ transform: 'translate(-50%,-50%) rotate(0deg) scale(.6)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${(Math.random() - .5) * 360}deg) scale(1)`, opacity: 1, offset: .45 },
+      { transform: `translate(calc(-50% + ${dx * 1.25}px), calc(-50% + ${dy + 220}px)) rotate(${(Math.random() - .5) * 720}deg) scale(.9)`, opacity: 0 }],
+    { duration: 1300, easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)', fill: 'both' });
+  }
+  confetti(80);
+}
