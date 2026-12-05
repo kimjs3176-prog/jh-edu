@@ -1583,3 +1583,80 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
   .grow-dino, .grow-meter span, .sheet, .sheet-scrim, .update-toast { transition: none; }
   .grow-bubble { animation: none; }
 }
+
+/* ---------- 살아 있는 배경: 구름·익룡(새)·걷는 꼬마 공룡(중장비)·나비(풍선) ----------
+   화면 배경 그림 바로 위, 카드와 글씨 아래에 깔려요 (isolation + z-index:-1) */
+.screen { isolation: isolate; }
+.ambient { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.amb-cloud { position: absolute; left: 0; width: clamp(110px, 14vw, 190px); opacity: .9; will-change: transform; animation: cloudDrift 100s linear infinite; }
+.amb-cloud svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 4px 6px rgb(120 110 160 / .12)); }
+.amb-cloud--0 { top: 9%; animation-duration: 95s; animation-delay: -20s; }
+.amb-cloud--1 { top: 22%; width: clamp(80px, 10vw, 130px); opacity: .75; animation-duration: 130s; animation-delay: -70s; }
+.amb-cloud--2 { top: 4%; width: clamp(140px, 17vw, 230px); opacity: .8; animation-duration: 115s; animation-delay: -45s; }
+@keyframes cloudDrift { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 40px)); } }
+
+.amb-flyer { position: absolute; left: 0; top: 13%; width: clamp(90px, 11vw, 140px); opacity: 0; animation: flyAcross 26s linear 3s infinite; will-change: transform; }
+.amb-flyer .dino { width: 100%; height: auto; }
+.amb-flyer .pt-wf { animation: ptWingF .55s var(--ease-sine) infinite; }
+.amb-flyer .pt-wb { animation: ptWingB .55s var(--ease-sine) infinite; }
+.amb-birds { width: clamp(60px, 7vw, 90px); top: 16%; animation-duration: 21s; animation-delay: 6s; }
+.amb-birds svg { width: 100%; height: auto; }
+.amb-wing { animation: birdFlap .5s var(--ease-sine) infinite alternate; transform-box: fill-box; transform-origin: center; }
+.amb-wing--b { animation-delay: -.25s; }
+@keyframes birdFlap { to { transform: scaleY(-.6); } }
+@keyframes flyAcross {
+  0% { transform: translate(-180px, 0); opacity: 1; }
+  10% { transform: translate(calc(10vw - 120px), -18px); }
+  20% { transform: translate(calc(25vw - 90px), 8px); }
+  30% { transform: translate(calc(45vw - 60px), -14px); }
+  40% { transform: translate(calc(65vw - 30px), 10px); }
+  50% { transform: translate(calc(85vw), -10px); opacity: 1; }
+  56%, 100% { transform: translate(calc(100vw + 60px), 0); opacity: 1; }
+}
+
+.amb-walker { position: absolute; left: 0; bottom: 2.5%; width: clamp(80px, 9vw, 120px); animation: walkAcross 40s linear 8s infinite; transform: translateX(-200px); will-change: transform; }
+.amb-walker .dino { width: 100%; height: auto; }
+.amb-walker .pt-la { animation: ptWalk 300ms var(--ease-sine) infinite alternate; }
+.amb-walker .pt-lb { animation: ptWalk 300ms var(--ease-sine) infinite alternate-reverse; }
+.amb-walker .pt-rock { animation: ptWalkBody 300ms var(--ease-sine) infinite alternate; }
+.amb-walker .pt-tail { animation: ptTail 1.2s var(--ease-sine) infinite alternate; }
+.amb-walker--truck { width: clamp(90px, 10vw, 130px); animation-duration: 30s; }
+.amb-walker--truck .vt-wheel { transform-box: fill-box !important; transform-origin: center !important; animation: wheelSpin .7s linear infinite; }
+.amb-walker--truck .dino-body { animation: rumble .4s var(--ease-sine) infinite; transform-box: view-box; transform-origin: 100px 140px; }
+@keyframes walkAcross { 0% { transform: translateX(-200px); } 70%, 100% { transform: translateX(calc(100vw + 40px)); } }
+
+.amb-bfly { position: absolute; left: var(--x); top: var(--y); font-size: clamp(26px, 3vw, 36px); animation: bflyPath 9s var(--ease-sine) infinite alternate; }
+.amb-bfly--b { animation-duration: 11s; animation-delay: -4s; }
+@keyframes bflyPath {
+  0% { transform: translate(0, 0) rotate(-8deg) scaleX(1); }
+  25% { transform: translate(40px, -30px) rotate(6deg) scaleX(.7); }
+  50% { transform: translate(10px, -60px) rotate(-6deg) scaleX(1); }
+  75% { transform: translate(-30px, -24px) rotate(8deg) scaleX(.7); }
+  100% { transform: translate(20px, 10px) rotate(-4deg) scaleX(1); }
+}
+.amb-balloon { position: absolute; left: var(--x); bottom: -60px; font-size: clamp(30px, 3.4vw, 42px); animation: balloonUp 22s linear infinite; }
+.amb-balloon--b { animation-duration: 28s; animation-delay: -12s; }
+@keyframes balloonUp {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(14px, -28vh); }
+  50% { transform: translate(-10px, -56vh); }
+  75% { transform: translate(12px, -84vh); }
+  100% { transform: translate(0, -115vh); }
+}
+
+/* 빈 곳 콕, 색종이 */
+.tap-fun, .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; }
+.tap-stamp, .tap-bit { position: absolute; line-height: 1; opacity: 0; will-change: transform, opacity; }
+.tap-stamp { font-size: 44px; }
+.tap-bit { font-size: 28px; }
+.confetti i { position: absolute; top: 0; border-radius: 3px; will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient *, .ambient { animation: none !important; }
+  .amb-flyer, .amb-walker, .amb-bfly, .amb-balloon { display: none; }
+  .amb-cloud { transform: translateX(10vw); }
+  .amb-cloud--1 { transform: translateX(70vw); }
+  .amb-cloud--2 { transform: translateX(40vw); }
+}
+.amb-walker { width: clamp(100px, 12vw, 160px); }
+.amb-walker--truck { width: clamp(110px, 13vw, 170px); }

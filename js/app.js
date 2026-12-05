@@ -5,6 +5,7 @@ import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
+import { ambient, tapFun, confetti } from './fun.js';
 
 // 테마: 공룡(dino) 또는 중장비(truck). 첫 화면에서 아이가 골라요.
 const isTruck = () => store.get().theme === 'truck';
@@ -1069,7 +1070,7 @@ screens.quiz = () => {
     const d = DINOS[Math.floor(Math.random() * openCount())];
     const total = pool.length;
     const done = masteredCount(pool);
-    body.innerHTML = `<div class="quiz-end">
+    setTimeout(() => confetti(), 250); body.innerHTML = `<div class="quiz-end">
       <div class="end-art">${mascotSVG(d)}</div>
       <p class="end-title">${bilingual(`${got}문제를 맞혔어요! 끝까지 잘했어요`, `You got ${got} right!`)}</p>
       ${learned.length ? `<div class="end-learned"><p>${bilingual('오늘 잘 익힌 낱말', 'Words you know well')}</p>
@@ -1130,7 +1131,7 @@ screens.quiz = () => {
             if (my !== alive) return;
             sfx.fanfare();
             const d = DINOS[Math.floor(Math.random() * openCount())];
-            body.innerHTML = `<div class="quiz-end">
+            setTimeout(() => confetti(), 250); body.innerHTML = `<div class="quiz-end">
               <div class="end-art">${mascotSVG(d)}</div>
               <p class="end-title">${bilingual(`${tries}번 만에 짝을 다 찾았어요!`, `All pairs in ${tries} tries!`)}</p>
               <p class="end-progress-text">${bilingual('끝까지 기억해 냈어요. 별 2개!', 'You kept trying. 2 stars!')}</p>
@@ -1786,7 +1787,7 @@ screens.grow = () => {
     const pts = growPoints(g);
     const after = truck ? Math.floor(pts / PER_FLOOR) : stageOf(pts);
     if (after <= before) return false;
-    sfx.fanfare();
+    sfx.fanfare(); confetti(60);
     if (truck) say(after >= FLOORS ? [ko('와! 건물이 다 지어졌어요!'), en('The building is finished!')] : [ko(`${after}층 완성!`), en(`Floor ${after}!`)]);
     else say([ko(`와! ${iga(stageLabel(after).ko)} 됐어요!`), en(`Now a ${stageLabel(after).en.toLowerCase()}!`)]);
     return true;
@@ -2200,6 +2201,7 @@ function route() {
   document.title = menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
   tabGen++;
   const next = make();
+  next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
   // 놀이 중에 생긴 새 친구 축하는 첫 화면으로 돌아오면 보여 줘요
   if (pendingSticker && name === 'home') setTimeout(flushCelebration, 900);
   const forward = name !== 'home';
@@ -2248,6 +2250,7 @@ function flushCelebration() {
   const d = pendingSticker;
   pendingSticker = null;
   sfx.fanfare();
+  confetti(90);
   openSheet(`<div class="detail celebrate" style="--tone:${d.color}">
     <p class="celebrate-title">${bilingual('새 스티커를 얻었어요!', 'You got a new sticker!')}</p>
     <div class="celebrate-art">${art(d, { label: d.ko })}</div>
@@ -2312,6 +2315,8 @@ store.subscribe((s) => {
   lastStickers = k;
 });
 
+// 빈 곳을 콕 누르면 발자국과 나뭇잎이 톡톡 (놀이 버튼·그림판·스티커 판은 빼고)
+document.addEventListener('pointerdown', (e) => { if (tapFun(e, isTruck() ? 'truck' : 'dino', current)) sfx.pop(); });
 window.addEventListener('hashchange', route);
 // 앱을 다시 열면 지난번 화면에서 이어 해요
 if (!location.hash && resume().route && resume().route !== 'home') history.replaceState(null, '', `#/${resume().route}`);
