@@ -773,7 +773,7 @@ body { background-image: var(--grain); }
 .card-art { min-height: 0; overflow: hidden; }
 .card-art .dino { height: 100%; max-height: 100%; }
 .card-info { align-self: stretch; justify-content: center; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-@media (max-height: 760px) and (orientation: landscape) {
+@media (max-height: 900px) and (orientation: landscape) {
   .card-info { gap: 10px; }
   .say { min-height: 48px; }
   .say--ko { font-size: clamp(22px, 2.6vw, 34px); }
@@ -846,7 +846,7 @@ body { background-image: var(--grain); }
 /* 퀴즈: 요소가 눌려 겹치지 않게(줄어들지 않음) + 그림 보기 높이를 화면에 맞춤 */
 .quiz-body > * { flex-shrink: 0; }
 .card-info { justify-content: safe center; }
-@media (max-height: 760px) and (orientation: landscape) {
+@media (max-height: 900px) and (orientation: landscape) {
   .listen { width: clamp(84px, 16vh, 120px); }
   .options--pic .opt { aspect-ratio: auto; height: clamp(120px, 30vh, 220px); }
   .quiz-q { font-size: clamp(18px, 2.2vw, 26px); }
@@ -856,7 +856,7 @@ body { background-image: var(--grain); }
   .feed-q .bi { flex-direction: row; gap: 8px; align-items: baseline; }
   .card-info .facts li { padding: 6px 10px; }
 }
-@media (max-height: 760px) and (orientation: landscape) {
+@media (max-height: 900px) and (orientation: landscape) {
   .options--pic .opt { height: clamp(110px, 26vh, 200px); }
   .dino-card { grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr); }
   .card-info .say--ko { font-size: clamp(20px, 2.3vw, 28px); }
@@ -864,4 +864,17 @@ body { background-image: var(--grain); }
   .card-info .say { min-height: 44px; padding: 4px 12px; }
   .card-info .fact-text { font-size: .88em; }
   .card-info .fact-text .bi { line-height: 1.35; }
+}
+
+/* ---------- 도감: 공룡 카드 12장이 스크롤 없이 한 줄(좁으면 두 줄)에 모두 ---------- */
+.book-strip {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(4px, .8vw, 10px);
+  overflow: visible; padding: 4px 0 6px;
+}
+.book-strip .strip-item { width: auto; height: auto; aspect-ratio: 5 / 4; padding: 3px; min-width: 0; border-radius: 12px; }
+@media (max-width: 700px) { .book-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* 세로 화면: 공룡 그림과 설명이 화면 안에 함께 들어오게 */
+@media (orientation: portrait) {
+  .book .dino-card { grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+  .book .card-art { min-height: 0; }
 }
