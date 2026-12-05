@@ -1553,7 +1553,7 @@ screens.trucks = () => {
 
 // 9) 공룡 키우기 · 건물 짓기: 다마고치처럼 날마다 돌보는 놀이
 // - 친구에게는 '필요한 것' 게이지가 있고, 실제 시간이 지나면 조금씩 줄어요(앱을 꺼 둬도).
-// - 게이지가 낮으면 말풍선으로 부르고(배고파요! 기름이 없어요!), 똥·흙탕물이 생기기도 해요.
+// - 게이지가 낮으면 말풍선으로 부르고(배고파요! 연료가 없어요!), 공룡은 똥을 싸기도 해요.
 // - 정말 필요할 때 돌봐 주면 자라는 힘이 생겨요. 꽉 찼을 때는 "배불러요!" 하고 사양해요.
 // - 만 4세용이라 아프거나 떠나는 일은 없어요. 오래 못 보면 시무룩할 뿐, 돌봐 주면 금방 웃어요.
 // - 다른 놀이에서 모은 별도 자라는 힘이 돼요. 기록은 기기에 저장돼요.
@@ -1575,9 +1575,9 @@ const NEEDS = {
     { id: 'sleep', ico: '💤', ko: '기운', en: 'Energy', decay: 6, call: ['졸려요…', 'I am sleepy!'] },
   ],
   truck: [
-    { id: 'fuel', ico: '⛽', ko: '기름', en: 'Fuel', decay: 3, call: ['기름이 없어요!', 'I need fuel!'] },
-    { id: 'clean', ico: '🧽', ko: '깨끗함', en: 'Clean', decay: 2, call: ['흙투성이예요!', 'I am muddy!'] },
-    { id: 'sleep', ico: '🔧', ko: '기운', en: 'Energy', decay: 4, call: ['힘들어요, 쉬고 싶어요!', 'I need a rest!'] },
+    { id: 'fuel', ico: '⛽', ko: '연료', en: 'Fuel', decay: 3, call: ['연료가 없어요!', 'I need fuel!'] },
+    { id: 'maint', ico: '🔧', ko: '정비', en: 'Repair', decay: 2, call: ['삐걱삐걱, 정비가 필요해요!', 'I need a repair!'] },
+    { id: 'parts', ico: '🛞', ko: '소모품', en: 'Parts', decay: 2, call: ['타이어가 닳았어요, 새로 바꿔 줘요!', 'I need new parts!'] },
   ],
 };
 const LOW = 35;
@@ -1586,6 +1586,8 @@ const freshNeeds = (truck) => Object.fromEntries(NEEDS[truck ? 'truck' : 'dino']
 const growState = (key, truck) => {
   const g = { care: 0, start: store.get().stars, done: 0, kind: null, ...(store.get()[key] || {}) };
   if (!g.needs) { g.needs = freshNeeds(truck); g.t = Date.now(); g.born = Date.now(); g.mess = 0; }
+  g.needs = Object.fromEntries(Object.entries({ ...freshNeeds(truck), ...g.needs }).filter(([k]) => k in freshNeeds(truck)));
+  if (truck) { g.mess = 0; g.sleeping = false; }
   // 앱을 꺼 둔 동안 지난 시간만큼 줄어요 (최대 이틀치)
   const hrs = Math.min(48, Math.max(0, (Date.now() - (g.t || Date.now())) / HOUR));
   if (!g.sleeping) NEEDS[truck ? 'truck' : 'dino'].forEach((n) => { g.needs[n.id] = clamp(g.needs[n.id] - n.decay * hrs); });
@@ -1629,9 +1631,9 @@ screens.grow = () => {
   // 돌보기 버튼: 채우는 게이지(fill), 채우는 양(gain), 꽉 찼을 때 사양하는 말(full)
   const ACT = truck
     ? [{ id: 'work', v: 'excavator', ko: '일하기', en: 'Work' },
-      { id: 'fuel', ico: '⛽', fill: 'fuel', gain: 55, ko: '기름 넣기', en: 'Fuel up', say: ['꿀꺽꿀꺽, 기름 가득!', 'Full tank!'], full: ['기름이 가득해요!', 'My tank is full!'] },
-      { id: 'wash', ico: '🧽', fill: 'clean', gain: 60, ko: '세차하기', en: 'Wash', say: ['쏴아, 반짝반짝!', 'Shiny and clean!'], full: ['벌써 반짝반짝해요!', 'Already shiny!'] },
-      { id: 'rest', ico: '🏠', fill: 'sleep', ko: '쉬기', en: 'Rest', full: ['아직 힘이 넘쳐요!', 'I am full of energy!'] }]
+      { id: 'fuel', ico: '⛽', fill: 'fuel', gain: 55, ko: '연료 넣기', en: 'Fuel up', say: ['꿀꺽꿀꺽, 연료 가득!', 'Full tank!'], full: ['연료가 가득해요!', 'My tank is full!'] },
+      { id: 'fix', ico: '🔧', fill: 'maint', gain: 55, ko: '정비하기', en: 'Repair', say: ['뚝딱뚝딱, 다 고쳤어요!', 'All fixed!'], full: ['고칠 곳이 없어요!', 'Nothing to fix!'] },
+      { id: 'parts', ico: '🛞', fill: 'parts', gain: 60, ko: '소모품 교체', en: 'New parts', say: ['새 타이어와 오일로 쌩쌩!', 'New parts, ready to go!'], full: ['아직 새것이에요!', 'My parts are still new!'] }]
     : [{ id: 'feed', ico: pet.diet === 'meat' ? '🍖' : pet.diet === 'fish' ? '🐟' : '🌿', fill: 'food', gain: 40, ko: '먹이 주기', en: 'Feed', say: ['냠냠! 맛있어요!', 'Yum!'], full: ['배불러요! 이제 그만!', 'I am full!'] },
       { id: 'bath', ico: '🫧', fill: 'clean', gain: 55, ko: '목욕하기', en: 'Bath', say: ['보글보글, 깨끗해요!', 'Splash!'], full: ['벌써 반짝반짝 깨끗해요!', 'I am already clean!'] },
       { id: 'play', ico: '⚽', fill: 'fun', gain: 35, ko: '놀아 주기', en: 'Play', say: ['헤헤, 신나요!', 'Hehe, fun!'], full: ['조금 쉬었다 놀래요!', 'Let me rest a bit!'] },
@@ -1695,7 +1697,7 @@ screens.grow = () => {
     bubble.hidden = !(low && !g.sleeping && hatched());
     if (!bubble.hidden) bubble.innerHTML = `<span aria-hidden="true">${low.ico}</span>${bilingual(low.call[0], low.call[1])}`;
     if (g.sleeping) { bubble.hidden = false; bubble.innerHTML = `<span aria-hidden="true">💤</span>${bilingual('쿨쿨…', 'Zzz…')}`; }
-    // 똥(공룡) · 흙탕물(중장비): 누르면 치워요
+    // 똥(공룡): 누르면 치워요
     messEl.innerHTML = Array.from({ length: g.mess || 0 }, (_, i) => `<button class="mess" data-mess="${i}" aria-label="${truck ? '흙 치우기' : '똥 치우기'}">${truck ? '🟤' : '💩'}</button>`).join('');
     if (truck) {
       const floors = Math.min(FLOORS, Math.floor(pts / PER_FLOOR));
@@ -1780,14 +1782,13 @@ screens.grow = () => {
       return;
     }
     if (a.id === 'work') {
-      const tiredNeed = NEED.find((n) => n.id !== 'clean' && g.needs[n.id] < 15);
+      const tiredNeed = NEED.find((n) => g.needs[n.id] < 15);
       if (tiredNeed) { sfx.wrong(); say([ko(tiredNeed.call[0]), en(tiredNeed.call[1])]); render(false); return; }
       sfx.engine(); work($('.grow-truck', petEl) || b);
       const w = WORK[workIdx];
-      g.needs.fuel = clamp(g.needs.fuel - 10); g.needs.sleep = clamp(g.needs.sleep - 8); g.needs.clean = clamp(g.needs.clean - 14);
+      g.needs.fuel = clamp(g.needs.fuel - 10); g.needs.maint = clamp(g.needs.maint - 8); g.needs.parts = clamp(g.needs.parts - 6);
       // 일을 잘할 수 있을 때(필요한 게 다 괜찮을 때) 한 일만 층이 올라가요
       g.care += NEED.every((n) => g.needs[n.id] >= LOW) ? 1 : 0.5;
-      if (g.needs.clean < 40 && (g.mess || 0) < 3) g.mess = (g.mess || 0) + 1;
       save();
       if (!levelUp(before)) say([ko(w.ko), en(w.en)]);
       workIdx = (workIdx + 1) % WORK.length;
@@ -1812,7 +1813,7 @@ screens.grow = () => {
     g.care += v < LOW ? 2 : v < 70 ? 1 : 0;
     if (a.id === 'feed') { g.fed = (g.fed || 0) + 1; if (g.fed % 3 === 0 && (g.mess || 0) < 3) g.mess = (g.mess || 0) + 1; g.needs.fun = clamp(g.needs.fun + 5); }
     if (a.id === 'play') g.needs.sleep = clamp(g.needs.sleep - 6);
-    if (a.id === 'bath' || a.id === 'wash') g.mess = 0;
+    if (a.id === 'bath') g.mess = 0;
     save();
     if (!levelUp(before)) say([ko(a.say[0]), en(a.say[1])]);
     render(true);
