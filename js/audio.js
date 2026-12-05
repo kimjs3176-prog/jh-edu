@@ -28,7 +28,7 @@ const JAMO = { 'ㄱ': '기역', 'ㄴ': '니은', 'ㄷ': '디귿', 'ㄹ': '리을
 const NATIVE = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'];
 const TENS = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'];
 const nativeNum = (n) => (n === 20 ? '스무' : `${TENS[Math.floor(n / 10)]}${NATIVE[n % 10]}`);
-const COUNTER = '(마리|대|개|번|명|살|층|칸|장|가지|그루|송이|권|시)';
+const COUNTER = '(마리|대|개|번|명|살|칸|장|가지|그루|송이|권)';
 const tidyKo = (t) => t
   .replace(/[ㄱ-ㅣ]/g, (c) => JAMO[c] || c)
   .replace(new RegExp(`(\\d{1,2})\\s*${COUNTER}`, 'g'), (m, d, c) => (+d > 0 && +d < 100 ? `${nativeNum(+d)} ${c}` : m))

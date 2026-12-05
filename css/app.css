@@ -1307,3 +1307,42 @@ html[data-theme="truck"] .hero-bg { display: none; }
   .grow-body { grid-template-columns: 1fr; grid-template-rows: minmax(220px, 1fr) auto; }
 }
 @media (prefers-reduced-motion: reduce) { .floor.is-new, .grow-egg.is-hop, .grow-dino.is-hop, .grow-act.is-hop { animation: none; } .grow-dino, .grow-meter span { transition: none; } }
+
+/* ---------- 리뷰 반영 (2026-12) ---------- */
+/* 알파벳·한글 카드: 가로 태블릿에선 스크롤 없이 한 화면에 (ABC 9×3, 한글 7×2) */
+@media (orientation: landscape) and (min-width: 821px) {
+  .letter-grid--abc { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: clamp(8px, 1vw, 14px); }
+  .letter-grid--abc .letter { aspect-ratio: auto; height: clamp(84px, calc((100dvh - 250px) / 3), 170px); padding: 6px 4px; }
+  .letter-grid--abc .letter-ch { font-size: clamp(30px, min(4vw, 6.4vh), 58px); }
+  .hangul .letter-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .hangul .letter-grid .letter { aspect-ratio: auto; height: clamp(110px, calc((100dvh - 260px) / 2), 230px); }
+}
+/* 낮은 가로 화면: 퀴즈 그림 보기가 잘리지 않게 */
+@media (max-height: 700px) and (orientation: landscape) {
+  .quiz .listen { width: 76px; }
+  .options--pic .opt { height: clamp(96px, 23vh, 150px); overflow: hidden; }
+  .options--pic .opt .pic, .options--pic .opt .pic .dino { max-height: 100%; }
+  .options--pic .opt .pic--dino .dino { width: auto; max-width: 100%; height: 100%; }
+  /* 도감 아래 줄은 한 줄로 크게, 옆으로 밀어서 봐요 */
+  .book .book-strip { display: flex; overflow-x: auto; scroll-snap-type: x proximity; }
+  .book .strip-item { flex: none; width: 96px; height: 70px; scroll-snap-align: center; }
+}
+/* 누르는 버튼은 아이 손가락에 맞게 크게 (64px 안팎) */
+.food { min-height: 64px; }
+.food-pic { font-size: 34px; }
+.card-info .say, .say { min-height: 58px; }
+.theme-switch button { height: 64px; width: clamp(72px, 8vw, 92px); }
+/* 중장비 화면: 배경이 비쳐 어수선하지 않게 */
+.truck-card { background: rgb(255 250 242 / .92); }
+.grow-stage { background: rgb(255 250 242 / .9); }
+.baby-dots i { background: #D9C7A8; box-shadow: inset 0 0 0 2px #C4AE8A; }
+/* 오늘 돌보기를 다 한 버튼 */
+.grow-act.is-tired { opacity: .5; filter: grayscale(.6); }
+/* 스티커 이름: 낱말 중간에서 끊기지 않게 */
+.sticker .bi { word-break: keep-all; }
+.sticker .bi-ko { font-size: clamp(13px, 1.35vw, 17px); }
+/* 따라 쓰기 글자 줄: 숨은 글자 없이 줄바꿈 */
+.trace-strip { flex-wrap: wrap; justify-content: center; overflow: visible; }
+/* 공룡 25종: 가로 13칸 × 2줄, 세로 9칸 × 3줄 */
+.book-strip { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+@media (orientation: portrait), (max-width: 700px) { .book-strip { grid-template-columns: repeat(9, minmax(0, 1fr)); } }

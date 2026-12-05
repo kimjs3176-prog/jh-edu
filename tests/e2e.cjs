@@ -163,7 +163,7 @@ const top = '#app > .screen:last-child';
   check('3초 꾹 누르면 잠금 풀림', await p.evaluate(() => JSON.parse(localStorage.getItem('dino-words-v1')).locked === false));
 
   // 공룡 24종
-  check('공룡 24종', await p.evaluate(async () => (await import('./js/data.js')).DINOS.length) === 24);
+  check('공룡 25종', await p.evaluate(async () => (await import('./js/data.js')).DINOS.length) === 25);
 
   // 숫자 놀이: 10칸 상자
   await p.goto(U + '#/numbers'); await p.waitForTimeout(600);

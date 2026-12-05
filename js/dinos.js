@@ -2,7 +2,7 @@
 // 몸통·목·꼬리·머리를 하나의 곡선 윤곽으로 그리고, 다리·배·무늬·눈을 얹는 방식이에요.
 // type: sauropod | theropod | ceratops | stego | ankylo | ptero | pachy | hadro | plesio
 // variant: allo·carno·dilo(theropod) raptor·galli·ovi(theropod 날쌘 몸) brachio(sauropod)
-//          styraco·proto(ceratops) kentro(stego) nodo(ankylo) coryth·iguano(hadro) quetzal(ptero)
+//          styraco·proto(ceratops) kentro(stego) nodo(ankylo) coryth·iguano·lambeo(hadro) quetzal(ptero)
 // opts: { color, accent, sail, variant, silhouette, flip, noShadow, label, par }
 
 const shade = (hex, amt) => {
@@ -170,6 +170,11 @@ function body(type, c, a, o) {
         <g class="pt pt-rock" style="transform-origin:105px 100px">${o.variant === 'coryth'
           ? `<path d="M156 42 C150 26 160 14 174 16 C186 18 190 30 184 40 Z" fill="${a}"/><path d="M162 32 C164 24 172 20 180 24" fill="none" stroke="${shade(a, 40)}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`
           : o.variant === 'iguano' ? ''
+          : o.variant === 'lambeo'
+          // 람베오사우루스: 앞으로 솟은 손도끼 모양 볏 + 뒤로 뻗은 작은 가시
+          ? `<path d="M159 30 C151 28 143 25 136 21 C133 20 132 24 135 26 C143 32 151 37 158 40 Z" fill="${shade(a, -18)}"/>
+             <path d="M155 44 C150 32 152 20 160 13 C166 9 176 9 182 13 C186 17 185 23 180 27 L174 36 C170 40 167 43 165 47 Z" fill="${a}"/>
+             <path d="M160 34 C160 26 164 19 172 16" fill="none" stroke="${shade(a, 40)}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`
           : `<path d="M163 42 C150 32 132 24 112 21 C106 20 104 26 109 28 C128 31 146 38 156 50 Z" fill="${a}"/>
         <path d="M152 37 C140 30 126 26 114 24" fill="none" stroke="${shade(a, 40)}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`}
         <path d="M4 100 C20 94 40 82 62 76 C84 68 112 66 130 72 C140 75 146 66 150 56

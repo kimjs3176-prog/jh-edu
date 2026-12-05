@@ -191,6 +191,15 @@ export const DINOS = [
     enFact: 'It was a duck-billed dinosaur with a helmet-like crest.',
   },
   {
+    id: 'lambeo', type: 'hadro', variant: 'lambeo', color: '#E39A7B', accent: '#7FA7D9',
+    ko: '람베오사우루스', en: 'Lambeosaurus',
+    diet: 'plant', size: '9m',
+    koSay: '내 볏은 손도끼처럼 생겼어요!', enSay: 'My crest looks like a little axe!',
+    more: [{ ko: '나는 무리 지어 다니는 걸 좋아해요!', en: 'I like to walk with my friends!' }, { ko: '나는 부리로 나뭇잎을 똑똑 따 먹어요!', en: 'I pick leaves with my beak!' }],
+    koFact: '머리 위에 손도끼 모양 볏이 있는 오리주둥이 공룡이에요.',
+    enFact: 'It was a duck-billed dinosaur with an axe-shaped crest.',
+  },
+  {
     id: 'iguano', type: 'hadro', variant: 'iguano', color: '#8FBF7F', accent: '#5E8F52',
     ko: '이구아노돈', en: 'Iguanodon',
     diet: 'plant', size: '10m',
@@ -247,13 +256,13 @@ export const VEHICLES = [
     job: '포크로 상자를 번쩍 들어요.', enJob: 'It lifts boxes with its forks.', ask: '상자를 드는 친구는 누구?', enAsk: 'Who lifts the boxes?',
     more: [{ ko: '포크를 짐 밑에 쏙 넣어요.', en: 'It slides its forks under boxes.' }, { ko: '창고에서 상자를 높이 쌓아요.', en: 'It stacks boxes up high.' }] },
   { id: 'roller', ko: '롤러', en: 'Road roller', color: '#8FA6D9', accent: '#F2B84B',
-    job: '길을 꾹꾹 눌러 평평하게 해요.', enJob: 'It presses the road flat.', ask: '길을 평평하게 하는 친구는 누구?', enAsk: 'Who makes the road flat?',
+    job: '길을 꾹꾹 눌러 평평하게 해요.', enJob: 'It presses the road flat.', ask: '큰 바퀴로 길을 꾹꾹 누르는 친구는 누구?', enAsk: 'Who presses the road with a big roller?',
     more: [{ ko: '동글동글 큰 롤러로 꾹꾹 눌러요.', en: 'Its big roller presses down.' }, { ko: '길을 반들반들 매끈하게 만들어요.', en: 'It makes the road smooth.' }] },
   { id: 'pump', ko: '펌프카', en: 'Pump truck', color: '#6FC2B0', accent: '#F2B84B',
     job: '긴 팔을 쭉 펴서 높은 곳에 시멘트를 보내요.', enJob: 'It stretches its long arm to send cement up high.', ask: '높은 곳에 시멘트를 보내는 친구는 누구?', enAsk: 'Who sends cement up high?',
     more: [{ ko: '팔이 접었다 폈다 해요.', en: 'Its arm folds and unfolds.' }, { ko: '레미콘이 시멘트를 가져다줘요.', en: 'The cement mixer brings it cement.' }] },
   { id: 'grader', ko: '그레이더', en: 'Grader', color: '#F2C14E', accent: '#8C97A6',
-    job: '배 밑의 날로 땅을 평평하게 깎아요.', enJob: 'Its blade makes the ground flat and smooth.', ask: '길을 평평하게 깎는 친구는 누구?', enAsk: 'Who makes the road flat?',
+    job: '배 밑의 날로 땅을 평평하게 깎아요.', enJob: 'Its blade makes the ground flat and smooth.', ask: '긴 날로 흙을 고르게 깎는 친구는 누구?', enAsk: 'Who scrapes the dirt with a long blade?',
     more: [{ ko: '몸이 아주 길쭉해요.', en: 'It has a very long body.' }, { ko: '새 길을 만들 때 꼭 필요해요.', en: 'It helps build new roads.' }] },
   { id: 'tow', ko: '견인차', en: 'Tow truck', color: '#A08AD8', accent: '#F2B84B',
     job: '고장 난 차를 갈고리로 걸어서 끌고 가요.', enJob: 'It hooks broken cars and pulls them away.', ask: '고장 난 차를 끌고 가는 친구는 누구?', enAsk: 'Who pulls broken cars?',
@@ -323,16 +332,16 @@ export const ABC = [
   { ch: 'N', word: 'Nest', ko: '둥지', pic: '🪺' },
   { ch: 'O', word: 'Ocean', ko: '바다', pic: '🌊' },
   { ch: 'P', word: 'Pteranodon', ko: '프테라노돈', pic: 'dino:ptera' },
-  { ch: 'Q', word: 'Quick', ko: '빠른', pic: '⚡' },
+  { ch: 'Q', word: 'Queen', ko: '여왕', pic: '👸' },
   { ch: 'R', word: 'Rock', ko: '바위', pic: '🪨' },
   { ch: 'S', word: 'Stegosaurus', ko: '스테고사우루스', pic: 'dino:stego' },
   { ch: 'T', word: 'Triceratops', ko: '트리케라톱스', pic: 'dino:tri' },
-  { ch: 'U', word: 'Up', ko: '위로', pic: '⬆️' },
+  { ch: 'U', word: 'Umbrella', ko: '우산', pic: '☂️' },
   { ch: 'V', word: 'Volcano', ko: '화산', pic: '🌋' },
   { ch: 'W', word: 'Water', ko: '물', pic: '💧' },
   { ch: 'X', word: 'X-ray', ko: '엑스레이', pic: '🩻' },
-  { ch: 'Y', word: 'Yawn', ko: '하품', pic: '🥱' },
-  { ch: 'Z', word: 'Zzz', ko: '쿨쿨', pic: '💤' },
+  { ch: 'Y', word: 'Yo-yo', ko: '요요', pic: '🪀' },
+  { ch: 'Z', word: 'Zebra', ko: '얼룩말', pic: '🦓' },
 ];
 
 // 숫자 1~10: 고유어(하나, 둘) · 한자어(일, 이) · 영어
@@ -384,7 +393,7 @@ const ABC_TRUCK = {
   O: { word: 'Orange', ko: '오렌지', pic: '🍊' },
   P: { word: 'Pump truck', ko: '펌프카', pic: 'truck:pump' },
   R: { word: 'Roller', ko: '롤러', pic: 'truck:roller' },
-  S: { word: 'Stop', ko: '멈춰', pic: '🛑' },
+  S: { word: 'Stop sign', ko: '정지 표지판', pic: '🛑' },
   T: { word: 'Tow truck', ko: '견인차', pic: 'truck:tow' },
   V: { word: 'Van', ko: '승합차', pic: '🚐' },
   W: { word: 'Wheel', ko: '바퀴', pic: '🛞' },
@@ -392,16 +401,18 @@ const ABC_TRUCK = {
 export const hangulFor = (truck) => (truck ? HANGUL.map((h) => ({ ...h, ...HANGUL_TRUCK[h.ch] })) : HANGUL);
 export const abcFor = (truck) => (truck ? ABC.map((a) => ({ ...a, ...ABC_TRUCK[a.ch] })) : ABC);
 
-export function quizPool(truck = false) {
+export function quizPool(truck = false, open = null) {
   const pool = [];
   const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+  // 아직 못 만난(잠긴) 친구는 문제에 안 나와요
+  const isOpen = (pic) => !open || !/^(dino|truck):/.test(pic) || open.includes(pic.split(':')[1]);
   if (truck) VEHICLES.forEach((v) => pool.push({ ko: v.ko, en: v.en, pic: `truck:${v.id}` }));
   else DINOS.forEach((d) => pool.push({ ko: d.ko, en: d.en, pic: `dino:${d.id}` }));
   hangulFor(truck).forEach((h) => { if (!pool.some((p) => p.ko === h.word)) pool.push({ ko: h.word, en: cap(h.en), pic: h.pic }); });
   abcFor(truck).forEach((a) => {
     if (!pool.some((p) => p.ko === a.ko)) pool.push({ ko: a.ko, en: a.word, pic: a.pic });
   });
-  return pool;
+  return pool.filter((p) => isOpen(p.pic));
 }
 
 export const MENU = [
