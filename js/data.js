@@ -323,6 +323,35 @@ export const JUNG = [
   ['ㅏ', 0], ['ㅑ', 2], ['ㅓ', 4], ['ㅕ', 6], ['ㅗ', 8],
   ['ㅛ', 12], ['ㅜ', 13], ['ㅠ', 17], ['ㅡ', 18], ['ㅣ', 20],
 ];
+// 모음 카드: 모음 소리로 시작하는 쉬운 낱말
+export const VOWELS = [
+  { ch: 'ㅏ', name: '아', word: '아기', en: 'baby', pic: '👶' },
+  { ch: 'ㅑ', name: '야', word: '야구', en: 'baseball', pic: '⚾' },
+  { ch: 'ㅓ', name: '어', word: '어묵', en: 'fish cake', pic: '🍢' },
+  { ch: 'ㅕ', name: '여', word: '여우', en: 'fox', pic: '🦊' },
+  { ch: 'ㅗ', name: '오', word: '오리', en: 'duck', pic: '🦆' },
+  { ch: 'ㅛ', name: '요', word: '요요', en: 'yo-yo', pic: '🪀' },
+  { ch: 'ㅜ', name: '우', word: '우유', en: 'milk', pic: '🥛' },
+  { ch: 'ㅠ', name: '유', word: '유령', en: 'ghost', pic: '👻' },
+  { ch: 'ㅡ', name: '으', word: '으르렁', en: 'growl', pic: '🦁' },
+  { ch: 'ㅣ', name: '이', word: '이빨', en: 'tooth', pic: '🦷' },
+];
+// 글자 만들기: 만든 글자로 시작하는 진짜 낱말 (글자 → 낱말로 이어 주면 읽기의 첫걸음이 돼요)
+export const SYLLABLE_WORDS = {
+  가: ['가방', 'bag', '🎒'], 고: ['고래', 'whale', '🐋'], 구: ['구름', 'cloud', '☁️'], 거: ['거북이', 'turtle', '🐢'], 기: ['기차', 'train', '🚂'],
+  나: ['나비', 'butterfly', '🦋'], 노: ['노래', 'song', '🎵'], 다: ['다람쥐', 'squirrel', '🐿️'], 도: ['도토리', 'acorn', '🌰'],
+  라: ['라면', 'noodles', '🍜'], 로: ['로봇', 'robot', '🤖'], 리: ['리본', 'ribbon', '🎀'],
+  마: ['마늘', 'garlic', '🧄'], 모: ['모자', 'hat', '🧢'], 무: ['무지개', 'rainbow', '🌈'], 미: ['미끄럼틀', 'slide', '🛝'],
+  바: ['바나나', 'banana', '🍌'], 버: ['버스', 'bus', '🚌'], 부: ['부엉이', 'owl', '🦉'], 비: ['비행기', 'airplane', '✈️'],
+  사: ['사과', 'apple', '🍎'], 소: ['소', 'cow', '🐮'], 수: ['수박', 'watermelon', '🍉'], 시: ['시계', 'clock', '⏰'],
+  아: ['아기', 'baby', '👶'], 오: ['오리', 'duck', '🦆'], 우: ['우유', 'milk', '🥛'], 이: ['이빨', 'tooth', '🦷'], 여: ['여우', 'fox', '🦊'],
+  자: ['자동차', 'car', '🚗'], 주: ['주스', 'juice', '🧃'], 지: ['지도', 'map', '🗺️'],
+  차: ['차', 'tea', '🍵'], 치: ['치즈', 'cheese', '🧀'],
+  카: ['카메라', 'camera', '📷'], 코: ['코끼리', 'elephant', '🐘'], 쿠: ['쿠키', 'cookie', '🍪'], 키: ['키위', 'kiwi', '🥝'],
+  토: ['토끼', 'rabbit', '🐰'], 티: ['티셔츠', 'T-shirt', '👕'],
+  파: ['파도', 'wave', '🌊'], 포: ['포도', 'grapes', '🍇'], 푸: ['푸딩', 'pudding', '🍮'], 피: ['피아노', 'piano', '🎹'],
+  하: ['하마', 'hippo', '🦛'], 호: ['호랑이', 'tiger', '🐯'],
+};
 export const compose = (cho, jung) => String.fromCharCode(0xac00 + (cho * 21 + jung) * 28);
 
 export const ABC = [

@@ -1461,3 +1461,24 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
 @media (prefers-reduced-motion: reduce) { .sb-stuck.is-new, .sb-stuck.is-hop, .sb-item.is-hop { animation: none; } }
 .sb-empty[hidden] { display: none; }
 @media (orientation: portrait) { .sb-board { background-size: auto 62%, auto; background-position: center bottom, 0 0; } }
+[hidden] { display: none !important; }
+
+/* ---------- 글자 → 낱말, 모음 카드, 색깔 찾기 ---------- */
+.syl-word {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 16px; border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--shadow);
+  transition: transform 160ms var(--ease-out);
+}
+.syl-word:active { transform: scale(.96); box-shadow: var(--shadow-press); }
+.syl-pic.pic--emoji { font-size: clamp(56px, 7vw, 84px); }
+.syl-word .bi-ko, .syl-word [lang="ko"] { font-size: clamp(22px, 2.6vw, 30px); }
+.letter-grid--vowels .letter-ch { color: #2F7FC4; }
+.letter-sub { word-break: keep-all; }
+.color-ask { margin: 0; font-size: clamp(26px, 3.4vw, 40px); text-align: center; }
+.color-show .listen { margin-top: 8px; }
+.color-dot.is-wrong { opacity: .45; transform: scale(.9); }
+.syl-pic.pic--emoji { line-height: 1.2; }
+.syl-word { gap: 8px; }
+.color-row { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; }
+.color-dot { width: clamp(72px, 9vw, 104px); }
+.color-show { min-height: min(36vh, 300px); }

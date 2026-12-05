@@ -1,4 +1,4 @@
-import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, hangulFor, abcFor, CHO, JUNG, compose, NUMBERS, quizPool, MENU } from './data.js';
+import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, hangulFor, abcFor, CHO, JUNG, compose, NUMBERS, quizPool, MENU, VOWELS, SYLLABLE_WORDS } from './data.js';
 import { dinoSVG } from './dinos.js';
 import { vehicleSVG } from './trucks.js';
 import { say, ko, en, sfx, music } from './audio.js';
@@ -583,18 +583,19 @@ screens.hangul = () => {
   const el = h(`<section class="screen hangul">
     ${header('한글 놀이', 'Hangul', '#FF6B35')}
     <div class="seg" role="tablist">
-      <button role="tab" aria-selected="true" data-tab="cards">${bilingual('자음 카드', 'Letters')}</button>
+      <button role="tab" aria-selected="true" data-tab="cards">${bilingual('자음 카드', 'Consonants')}</button>
+      <button role="tab" aria-selected="false" data-tab="vowels">${bilingual('모음 카드', 'Vowels')}</button>
       <button role="tab" aria-selected="false" data-tab="build">${bilingual('글자 만들기', 'Make a syllable')}</button>
     </div>
     <div class="tab-body"></div>
   </section>`);
   const body = $('.tab-body', el);
 
-  const cards = () => {
-    body.innerHTML = `<div class="letter-grid">${HANGUL_T().map((x, i) =>
+  const cards = (list = HANGUL_T) => {
+    body.innerHTML = `<div class="letter-grid${list === VOWELS_T ? ' letter-grid--vowels' : ''}">${list().map((x, i) =>
       `<button class="letter letter--ko" data-i="${i}" style="--i:${i}" aria-label="${x.ch}, ${x.word}"><span class="letter-ch" lang="ko">${x.ch}</span><span class="letter-foot">${pic(x.pic, 'letter-pic')}<span class="letter-sub" lang="ko">${x.word}</span></span></button>`).join('')}</div>`;
     $$('.letter', body).forEach((b) => (b.onclick = () => {
-      const x = HANGUL_T()[+b.dataset.i];
+      const x = list()[+b.dataset.i];
       sfx.pop();
       openSheet(`
         <div class="detail" style="--tone:#FF6B35">
@@ -611,6 +612,7 @@ screens.hangul = () => {
     }));
   };
 
+  const VOWELS_T = () => VOWELS;
   const build = () => {
     let c = 0, j = 0;
     body.innerHTML = `<div class="builder">
@@ -619,6 +621,7 @@ screens.hangul = () => {
         <span class="part part--c" lang="ko"></span><span class="plus" aria-hidden="true">+</span>
         <span class="part part--j" lang="ko"></span><span class="plus" aria-hidden="true">=</span>
         <button class="syllable" lang="ko" aria-label="글자 소리 듣기"></button>
+        <button class="syl-word" hidden></button>
       </div>
       <div class="builder-row" aria-label="모음">${JUNG.map(([ch], i) => `<button class="chip chip--j" data-j="${i}" lang="ko">${ch}</button>`).join('')}</div>
     </div>`;
@@ -631,8 +634,13 @@ screens.hangul = () => {
       syl.classList.remove('is-pop'); void syl.offsetWidth; syl.classList.add('is-pop');
       $$('.chip--c', body).forEach((b, i) => b.setAttribute('aria-pressed', i === c));
       $$('.chip--j', body).forEach((b, i) => b.setAttribute('aria-pressed', i === j));
-      if (speak) say([ko(s)]);
+      // 이 글자로 시작하는 낱말이 있으면 그림과 함께 보여 줘요: 가 → 가방
+      const w = SYLLABLE_WORDS[s], sw = $('.syl-word', body);
+      sw.hidden = !w;
+      if (w) sw.innerHTML = `${pic(w[2], 'syl-pic')}<span>${bilingual(w[0], w[1])}</span>`;
+      if (speak) say(w ? [ko(s), ko(`${s}, ${w[0]}!`), en(w[1])] : [ko(s)]);
     };
+    $('.syl-word', body).onclick = () => { const w = SYLLABLE_WORDS[syl.textContent]; if (w) { sfx.pop(); say([ko(w[0]), en(w[1])]); } };
     $$('.chip--c', body).forEach((b) => (b.onclick = () => { c = +b.dataset.c; update(true); }));
     $$('.chip--j', body).forEach((b) => (b.onclick = () => { j = +b.dataset.j; update(true); }));
     syl.onclick = () => say([ko(syl.textContent)]);
@@ -642,7 +650,7 @@ screens.hangul = () => {
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
     sfx.pop();
-    t.dataset.tab === 'cards' ? cards() : build();
+    t.dataset.tab === 'cards' ? cards() : t.dataset.tab === 'vowels' ? cards(VOWELS_T) : build();
   }));
   cards();
   return el;
@@ -1158,7 +1166,7 @@ screens.quiz = () => {
 // 6) 따라 쓰기
 screens.trace = () => {
   let set = 'ko', cur = 0;
-  const sets = { ko: HANGUL_T().map((x) => x.ch), en: ABC_T().map((x) => x.ch), num: NUMBERS.map((x) => String(x.n)) };
+  const sets = { ko: [...HANGUL_T().map((x) => x.ch), ...VOWELS.map((x) => x.ch)], en: ABC_T().map((x) => x.ch), num: NUMBERS.map((x) => String(x.n)) };
   const el = h(`<section class="screen trace">
     ${header('따라 쓰기', 'Writing', '#E8664A')}
     <div class="seg" role="tablist">
@@ -1220,7 +1228,7 @@ screens.trace = () => {
   const strip = () => {
     $('.trace-strip', el).innerHTML = sets[set].map((ch, i) =>
       `<button class="chip ${i === cur ? 'is-on' : ''} ${store.get().traced.includes(ch) ? 'is-done' : ''}" data-i="${i}" lang="${set === 'en' ? 'en' : 'ko'}" aria-pressed="${i === cur}">${ch}</button>`).join('');
-    $$('.trace-strip .chip', el).forEach((b) => (b.onclick = () => { cur = +b.dataset.i; sfx.pop(); strip(); drawGuide(); clearInk(); say([set === 'ko' ? ko(HANGUL_T()[cur].name) : set === 'num' ? ko(NUMBERS[cur].native) : en(ABC_T()[cur].ch)]); }));
+    $$('.trace-strip .chip', el).forEach((b) => (b.onclick = () => { cur = +b.dataset.i; sfx.pop(); strip(); drawGuide(); clearInk(); say([set === 'ko' ? ko([...HANGUL_T(), ...VOWELS][cur].name) : set === 'num' ? ko(NUMBERS[cur].native) : en(ABC_T()[cur].ch)]); }));
   };
 
   // 손가락으로 그리기
@@ -1375,27 +1383,62 @@ screens.baby = () => {
   // 색깔: 큰 색 동그라미를 누르면 그 색 공룡이 나와요
   const COLORS = [
     { ko: '빨강', en: 'red', hex: '#E8553B', type: 'theropod', truck: 'dump' },
+    { ko: '주황', en: 'orange', hex: '#F39A3D', type: 'hadro', truck: 'bulldozer' },
     { ko: '노랑', en: 'yellow', hex: '#F7C531', type: 'stego', truck: 'excavator' },
     { ko: '초록', en: 'green', hex: '#4CB860', type: 'sauropod', truck: 'loader' },
     { ko: '파랑', en: 'blue', hex: '#3D8FE0', type: 'ceratops', truck: 'mixer' },
     { ko: '보라', en: 'purple', hex: '#8A63F0', type: 'ptero', truck: 'tow' },
     { ko: '분홍', en: 'pink', hex: '#F07AAE', type: 'ankylo', truck: 'ladder' },
+    { ko: '갈색', en: 'brown', hex: '#A0703F', type: 'mammal', truck: 'grader' },
+    { ko: '검정', en: 'black', hex: '#4A4A55', type: 'pachy', truck: 'roller' },
+    { ko: '하양', en: 'white', hex: '#F4F1EA', type: 'plesio', truck: 'crane' },
   ];
+  const eunK = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '은' : '는'); };
+  // 색깔: 처음엔 마음대로 눌러 보고, 세 번 누르면 "○○은 어디 있지?" 하고 물어봐요
   const color = () => {
     alive++;
+    const gen = alive;
+    let taps = 0, ask = null;
     body.innerHTML = `
       <div class="color-show" aria-live="polite"><p class="color-hint">${bilingual('색깔을 눌러 봐요', 'Tap a color')}</p></div>
       <div class="color-row">${COLORS.map((c, i) => `<button class="color-dot" data-i="${i}" style="--c:${c.hex}" aria-label="${c.ko}, ${c.en}"></button>`).join('')}</div>`;
     say([ko('색깔을 눌러 봐요'), en('Tap a color!')]);
     const show = $('.color-show', body);
+    const artOf = (c) => `<div class="color-dino">${isTruck() ? vehicleSVG(c.truck, { color: c.hex, accent: '#FFF3D6', label: `${c.ko} 중장비` }) : dinoSVG(c.type, { color: c.hex, accent: '#FFF3D6', label: `${c.ko} 공룡` })}</div>`;
+    const askSay = () => say([ko(`${eunK(ask.ko)} 어디 있지?`), en(`Where is ${ask.en}?`)]);
+    const question = () => {
+      if (gen !== alive) return;
+      const pool = COLORS.filter((c) => c !== ask);
+      ask = pool[Math.floor(Math.random() * pool.length)];
+      $$('.color-dot', body).forEach((x) => x.classList.remove('is-on', 'is-wrong'));
+      show.innerHTML = `<p class="color-ask">${bilingual(`${eunK(ask.ko)} 어디 있지?`, `Where is ${ask.en}?`)}</p>
+        <button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`;
+      $('[data-replay]', show).onclick = askSay;
+      askSay();
+    };
     $$('.color-dot', body).forEach((b) => (b.onclick = () => {
       const c = COLORS[+b.dataset.i];
+      if (ask) {
+        if (c === ask) {
+          sfx.correct(); store.addStars(1);
+          b.classList.add('is-on');
+          show.innerHTML = `${artOf(c)}<p class="baby-name" style="--c:${c.hex}">${bilingual(`맞아요! ${c.ko}`, `Yes! ${c.en}`)}</p>`;
+          hop($('.color-dino', show));
+          say([ko(`맞아요! ${c.ko}!`), en(c.en)]);
+          laterTab(question, 2400);
+        } else {
+          sfx.wrong(); b.classList.add('is-wrong'); hop(b);
+          say([ko(`이건 ${ieyo(c.ko)}.`), en(c.en)]);
+        }
+        return;
+      }
+      taps++;
       $$('.color-dot', body).forEach((x) => x.classList.toggle('is-on', x === b));
       sfx.pop();
-      show.innerHTML = `<div class="color-dino">${isTruck() ? vehicleSVG(c.truck, { color: c.hex, accent: '#FFF3D6', label: `${c.ko} 중장비` }) : dinoSVG(c.type, { color: c.hex, accent: '#FFF3D6', label: `${c.ko} 공룡` })}</div>
-        <p class="baby-name" style="--c:${c.hex}">${bilingual(c.ko, c.en)}</p>`;
+      show.innerHTML = `${artOf(c)}<p class="baby-name" style="--c:${c.hex}">${bilingual(c.ko, c.en)}</p>`;
       hop($('.color-dino', show));
       say([ko(c.ko), en(c.en)]);
+      if (taps === 3) laterTab(question, 2200);
     }));
   };
 
@@ -1703,7 +1746,7 @@ screens.grow = () => {
       const floors = Math.min(FLOORS, Math.floor(pts / PER_FLOOR));
       const doneNow = floors >= FLOORS;
       petEl.innerHTML = `${building(floors, doneNow)}<div class="grow-truck${m === 'sad' ? ' is-sad' : ''}">${vehicleSVG(pet.id, { ...pet, noShadow: true, label: pet.ko })}</div>`;
-      titleEl.innerHTML = doneNow ? bilingual(`${pet.ko}와 함께 건물 완성!`, 'Finished!') : bilingual(`${pet.ko}랑 ${floors}층까지 지었어요`, `${floors} floor${floors === 1 ? '' : 's'} built`);
+      titleEl.innerHTML = doneNow ? bilingual(`${pet.ko}와 함께 건물 완성!`, 'Finished!') : (floors ? bilingual(`${pet.ko}랑 ${floors}층까지 지었어요`, `${floors} floor${floors === 1 ? '' : 's'} built`) : bilingual('아직 한 층도 안 지었어요', 'No floors yet'));
       const pct = doneNow ? 100 : Math.round(((pts % PER_FLOOR) / PER_FLOOR) * 100);
       progLabel.innerHTML = bilingual('다음 층까지', 'Next floor');
       meter.firstElementChild.style.width = `${pct}%`; meter.setAttribute('aria-valuenow', pct);

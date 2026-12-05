@@ -1,7 +1,7 @@
 // 앱이 읽어 주는 모든 말을 모아요 (브라우저에서 실행: tools/tts/collect.cjs가 불러요).
 // 말을 고치거나 새 친구를 넣으면 `node tools/tts/collect.cjs && python3 tools/tts/build.py`로 녹음을 다시 만들어요.
 // 여기 없는 말은 앱에서 기기 음성으로 읽어요(빠진 말이 있어도 소리가 끊기지 않아요).
-import { DINOS, VEHICLES, FOOD, DIET, HANGUL, CHO, JUNG, compose, NUMBERS, MENU, linesOf, jobLines, hangulFor, abcFor, quizPool } from '../../js/data.js';
+import { DINOS, VEHICLES, FOOD, DIET, HANGUL, CHO, JUNG, compose, NUMBERS, MENU, linesOf, jobLines, hangulFor, abcFor, quizPool, VOWELS, SYLLABLE_WORDS } from '../../js/data.js';
 import { clipKey } from '../../js/audio.js';
 
 const HANGUL_RE = /[가-힣ㄱ-ㅣ]/;
@@ -33,7 +33,7 @@ export async function collect() {
     if (Array.isArray(v)) { v.forEach((x) => walk(x)); return; }
     if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, k));
   };
-  [DINOS, VEHICLES, FOOD, DIET, HANGUL, hangulFor(true), abcFor(false), abcFor(true), NUMBERS, MENU, quizPool(false), quizPool(true)].forEach((x) => walk(x));
+  [DINOS, VEHICLES, FOOD, DIET, HANGUL, VOWELS, SYLLABLE_WORDS, hangulFor(true), abcFor(false), abcFor(true), NUMBERS, MENU, quizPool(false), quizPool(true)].forEach((x) => walk(x));
   DINOS.forEach((d) => walk(linesOf(d)));
   VEHICLES.forEach((v) => walk(jobLines(v)));
   CHO.forEach((_, c) => JUNG.forEach((__, j) => ko(compose(c, j))));
@@ -47,6 +47,14 @@ export async function collect() {
   TIRED.forEach((t) => ko(`${t} 내일 또 놀아요!`));
   const stagesSrc = src.slice(src.indexOf('const GROW_STAGES'), src.indexOf('];', src.indexOf('const GROW_STAGES')));
   const stages = [...stagesSrc.matchAll(/ko: '([^']*)', en: '([^']*)'/g)].map((m) => ({ ko: m[1], en: m[2] }));
+
+  // 색깔 찾기 놀이
+  const colorsSrc = src.slice(src.indexOf('const COLORS = ['), src.indexOf('];', src.indexOf('const COLORS = [')));
+  [...colorsSrc.matchAll(/ko: '([^']*)', en: '([^']*)'/g)].forEach(([, k, e]) => {
+    ko(k); en(e); ko(`${eun(k)} 어디 있지?`); en(`Where is ${e}?`); ko(`맞아요! ${k}!`); ko(`이건 ${ieyo(k)}.`);
+  });
+  // 글자 만들기: 가 → 가, 가방!
+  Object.entries(SYLLABLE_WORDS).forEach(([s, w]) => { ko(`${s}, ${w[0]}!`); ko(w[0]); en(w[1]); });
 
   // 3) 낱말이 끼워지는 문장들
   const CAST = [...DINOS, ...VEHICLES];
