@@ -100,12 +100,70 @@ function toast(html, ms = 2800) {
    켜면: 앱 밖으로 나가지 못하게 화면을 고정하고(안드로이드 앱: 화면 고정, 웹: 전체 화면),
    소리·음악 끄기 버튼을 숨겨요. 풀 때는 자물쇠를 3초 동안 꾹 눌러야 해요(어른용). */
 const HOLD_MS = 3000;
+// 웹에서는 전체 화면 + 화면 방향 고정 + 뒤로 가기 막기를 함께 써요.
+// 아이가 쓸어 올리기·뒤로 가기로 전체 화면을 빠져나가면, 화면을 덮는 '눌러서 계속하기' 판이 나와
+// 아무 곳이나 누르면 다시 전체 화면으로 들어가요(브라우저는 누르는 순간에만 전체 화면을 허락해요).
+const isLockedNow = () => !!store.get().locked;
+const standalone = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
+function enterFull() {
+  const de = document.documentElement;
+  const req = de.requestFullscreen || de.webkitRequestFullscreen;
+  const p = !document.fullscreenElement && !document.webkitFullscreenElement && req ? req.call(de, { navigationUI: 'hide' }) : null;
+  Promise.resolve(p).catch(() => {}).then(() => {
+    // 지금 방향 그대로 고정 (전체 화면일 때만 되는 기기가 많아요)
+    const type = screen.orientation?.type?.startsWith('portrait') ? 'portrait' : 'landscape';
+    screen.orientation?.lock?.(type).catch(() => {});
+    updateGuard();
+  });
+}
+const fullNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || standalone();
+let guard = null;
+function updateGuard() {
+  const need = isLockedNow() && !window.AndroidApp && !fullNow() && !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  if (need && !guard) {
+    guard = h(`<button class="lock-guard" type="button">${ICON.lock}<span>${bilingual('눌러서 계속 놀아요', 'Tap to keep playing')}</span></button>`);
+    guard.addEventListener('click', () => enterFull());
+    document.body.appendChild(guard);
+  } else if (!need && guard) { guard.remove(); guard = null; }
+}
+['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, updateGuard));
+// 뒤로 가기: 이 앱에서 처음 연 기록(0번)까지 돌아오면 앱 밖으로 나가기 직전이에요.
+// 잠겨 있을 땐 그 자리에 기록을 하나 더 쌓아 앱 안에 머물러요(앱 안에서 뒤로 가기는 그대로 돼요).
+let maxN = 0;
+const stampHistory = () => {
+  if (history.state?.n == null) history.replaceState({ n: stampHistory.done ? ++maxN : 0 }, '');
+  stampHistory.done = true;
+  maxN = Math.max(maxN, history.state.n);
+};
+function armBackTrap() {
+  stampHistory();
+  if (history.state.n === 0) history.pushState({ n: ++maxN }, '', location.href);
+}
+window.addEventListener('popstate', (e) => {
+  if (e.state?.n == null) { stampHistory(); return; }
+  if (isLockedNow() && !window.AndroidApp && e.state.n === 0) history.pushState({ n: ++maxN }, '', location.href);
+});
+// 잠겨 있을 때: 길게 누르기 메뉴, 두 손가락 확대, 새로 고침 단축키 막기
+document.addEventListener('contextmenu', (e) => { if (isLockedNow()) e.preventDefault(); });
+document.addEventListener('touchmove', (e) => { if (isLockedNow() && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+['gesturestart', 'gesturechange'].forEach((ev) => document.addEventListener(ev, (e) => { if (isLockedNow()) e.preventDefault(); }));
+document.addEventListener('keydown', (e) => {
+  if (!isLockedNow()) return;
+  if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && /^[rwtnl]$/i.test(e.key)) || (e.altKey && /Arrow(Left|Right)/.test(e.key))) e.preventDefault();
+});
+window.addEventListener('beforeunload', (e) => { if (isLockedNow() && !window.AndroidApp) { e.preventDefault(); e.returnValue = ''; } });
+
 function applyLock(locked) {
   document.body.classList.toggle('is-locked', locked);
+  document.documentElement.classList.toggle('kid-locked', locked);
   try { window.AndroidApp?.setLocked(locked); } catch { /* 앱이 아닐 때 */ }
   if (!window.AndroidApp) {
-    if (locked && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-    if (!locked && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    if (locked) { enterFull(); armBackTrap(); }
+    else {
+      screen.orientation?.unlock?.();
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    }
+    updateGuard();
   }
 }
 function lockButton(btn) {
@@ -1692,6 +1750,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 function route() {
+  stampHistory();
   let name = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
   // 다른 테마의 도감은 숨겨요: 주소로 들어와도 지금 테마 도감을 보여 줘요
   if (isTruck() && name === 'book') name = 'trucks';
