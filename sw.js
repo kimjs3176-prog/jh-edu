@@ -2,10 +2,11 @@
 // - 앱 파일(같은 주소): 인터넷이 되면 최신 파일을 먼저 받고(네트워크 우선), 안 되면 캐시로 열어요.
 // - 글꼴 같은 외부 파일: 캐시 우선.
 // - 새 버전을 배포할 때 VERSION 만 올리면, 앱이 알아서 새 버전으로 바뀌어요.
-const VERSION = 23;
+const VERSION = 24;
 const CACHE = `dino-words-v${VERSION}`;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './css/scenes/volcano.svg', './css/scenes/forest.svg', './css/scenes/lagoon.svg', './css/scenes/construction.svg',
+  ...['jungle', 'nest', 'canyon', 'river', 'dusk', 'city', 'quarry', 'harbor', 'firetown', 'warehouse', 'roadworks', 'bridge', 'tower'].map((n) => `./css/scenes/${n}.svg`),
   './js/app.js', './js/data.js', './js/dinos.js', './js/trucks.js', './js/audio.js', './js/store.js', './js/learning.js', './js/update.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
 ];

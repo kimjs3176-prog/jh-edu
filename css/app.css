@@ -1000,9 +1000,15 @@ body { background-image: var(--grain); }
     var(--sky);
   --scene: url("scenes/volcano.svg");
 }
-.screen.home, .screen.book, .screen.numbers, .screen.stickers { --scene: url("scenes/forest.svg"); }
-.screen.abc, .screen.trace, .screen.baby { --scene: url("scenes/lagoon.svg"); }
-.screen.hangul, .screen.quiz { --scene: url("scenes/volcano.svg"); }
+/* 공룡 테마: 화면마다 다른 공룡 시대 풍경 (그림은 tools/scenes.py로 만들어요) */
+.screen.home, .screen.numbers { --scene: url("scenes/forest.svg"); }
+.screen.book { --scene: url("scenes/jungle.svg"); }
+.screen.hangul { --scene: url("scenes/volcano.svg"); }
+.screen.abc { --scene: url("scenes/lagoon.svg"); }
+.screen.quiz { --scene: url("scenes/canyon.svg"); }
+.screen.baby, .screen.grow { --scene: url("scenes/nest.svg"); }
+.screen.trace { --scene: url("scenes/river.svg"); }
+.screen.stickers { --scene: url("scenes/dusk.svg"); --sky: linear-gradient(180deg, #DCD6F0 0%, #EEDDEB 40%, #FBF1E4 70%); }
 
 /* 메뉴 타일: 수채 물감이 번진 듯한 파스텔 */
 .tile {
@@ -1164,6 +1170,14 @@ html[data-theme="truck"] .brand-ko { color: #C9752A; }
 
 /* 중장비 테마: 모든 화면이 공사장 */
 html[data-theme="truck"] .screen { --scene: url("scenes/construction.svg"); }
+html[data-theme="truck"] .screen.hangul { --scene: url("scenes/city.svg"); }
+html[data-theme="truck"] .screen.abc { --scene: url("scenes/quarry.svg"); }
+html[data-theme="truck"] .screen.numbers { --scene: url("scenes/harbor.svg"); }
+html[data-theme="truck"] .screen.quiz { --scene: url("scenes/firetown.svg"); }
+html[data-theme="truck"] .screen.baby { --scene: url("scenes/warehouse.svg"); }
+html[data-theme="truck"] .screen.trace { --scene: url("scenes/roadworks.svg"); }
+html[data-theme="truck"] .screen.stickers { --scene: url("scenes/bridge.svg"); --sky: linear-gradient(180deg, #E4E4F7 0%, #F9E3DF 40%, #FBF1E4 70%); }
+html[data-theme="truck"] .screen.grow { --scene: url("scenes/tower.svg"); }
 html[data-theme="truck"] .hero {
   background: url("scenes/construction.svg") 62% 100% / auto 100% no-repeat, linear-gradient(#E4E4F7, #F9E3DF 48%, #FBF1E4 80%);
 }
