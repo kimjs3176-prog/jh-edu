@@ -19,8 +19,8 @@ const CREAM = '#FFF3D6';
 const eye = (x, y, r = 7.5) => `
   <g class="dino-eye">
     <ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.08}" fill="#fff"/>
-    <circle cx="${x + r * 0.22}" cy="${y + r * 0.08}" r="${r * 0.55}" fill="${INK}" stroke="none"/>
-    <circle cx="${x + r * 0.42}" cy="${y - r * 0.2}" r="${r * 0.2}" fill="#fff" stroke="none"/>
+    <g class="dino-pupil"><circle cx="${x + r * 0.22}" cy="${y + r * 0.08}" r="${r * 0.55}" fill="${INK}" stroke="none"/>
+    <circle cx="${x + r * 0.42}" cy="${y - r * 0.2}" r="${r * 0.2}" fill="#fff" stroke="none"/></g>
   </g>`;
 const cheek = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="5.5" ry="3.2" fill="#FF8FA3" opacity=".5" stroke="none"/>`;
 const line = (d, w = 2.4) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
