@@ -1,0 +1,96 @@
+// 앱이 읽어 주는 모든 말을 모아요 (브라우저에서 실행: tools/tts/collect.cjs가 불러요).
+// 말을 고치거나 새 친구를 넣으면 `node tools/tts/collect.cjs && python3 tools/tts/build.py`로 녹음을 다시 만들어요.
+// 여기 없는 말은 앱에서 기기 음성으로 읽어요(빠진 말이 있어도 소리가 끊기지 않아요).
+import { DINOS, VEHICLES, FOOD, DIET, HANGUL, CHO, JUNG, compose, NUMBERS, MENU, linesOf, jobLines, hangulFor, abcFor, quizPool } from '../../js/data.js';
+import { clipKey } from '../../js/audio.js';
+
+const HANGUL_RE = /[가-힣ㄱ-ㅣ]/;
+const LATIN_RE = /[A-Za-z]/;
+const SKIP_KEYS = new Set(['id', 'type', 'variant', 'color', 'accent', 'pic', 'diet', 'size', 'v', 'ico', 'area', 'dino', 'truck', 'tone']);
+const jong = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c % 28 > 0; };
+const ieyo = (w) => w + (jong(w) ? '이에요' : '예요');
+const eun = (w) => w + (jong(w) ? '은' : '는');
+const iga = (w) => w + (jong(w) ? '이' : '가');
+
+export async function collect() {
+  const out = new Map();
+  const add = (lang, text) => {
+    if (text == null) return;
+    text = String(text).trim();
+    if (!text || text.includes('<') || text.includes('${')) return;
+    if (lang === 'ko' && !HANGUL_RE.test(text)) return;
+    if (lang === 'en' && !LATIN_RE.test(text)) return;
+    const k = clipKey({ lang, text });
+    if (k.text) out.set(k.id, k);
+  };
+  const ko = (t) => add('ko', t);
+  const en = (t) => add('en', t);
+
+  // 1) 데이터에 있는 모든 낱말·문장 (한글이 있으면 한국어, 로마자만 있으면 영어)
+  const walk = (v, key) => {
+    if (key && SKIP_KEYS.has(key)) return;
+    if (typeof v === 'string') { if (HANGUL_RE.test(v)) ko(v); else if (LATIN_RE.test(v)) en(v); return; }
+    if (Array.isArray(v)) { v.forEach((x) => walk(x)); return; }
+    if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, k));
+  };
+  [DINOS, VEHICLES, FOOD, DIET, HANGUL, hangulFor(true), abcFor(false), abcFor(true), NUMBERS, MENU, quizPool(false), quizPool(true)].forEach((x) => walk(x));
+  DINOS.forEach((d) => walk(linesOf(d)));
+  VEHICLES.forEach((v) => walk(jobLines(v)));
+  CHO.forEach((_, c) => JUNG.forEach((__, j) => ko(compose(c, j))));
+
+  // 2) 앱 코드에 그대로 적힌 말: ko('…'), en('…'), say: '…', sayEn: '…', ['한국어', 'English'] 짝
+  const src = await (await fetch(new URL('../../js/app.js', import.meta.url))).text();
+  for (const m of src.matchAll(/\b(ko|en)\((['"])((?:(?!\2).)*)\2\)/g)) add(m[1], m[3]);
+  for (const m of src.matchAll(/\bsay: '([^']*)', sayEn: '([^']*)'/g)) { ko(m[1]); en(m[2]); }
+  for (const m of src.matchAll(/\['([^'\]]*[가-힣][^'\]]*)', '([^']*)'\]/g)) { ko(m[1]); en(m[2]); }
+  const TIRED = src.match(/const TIRED = \{([^}]*)\}/)?.[1].match(/'[^']*'/g)?.map((s) => s.slice(1, -1)).filter((s) => HANGUL_RE.test(s)) || [];
+  TIRED.forEach((t) => ko(`${t} 내일 또 놀아요!`));
+  const stagesSrc = src.slice(src.indexOf('const GROW_STAGES'), src.indexOf('];', src.indexOf('const GROW_STAGES')));
+  const stages = [...stagesSrc.matchAll(/ko: '([^']*)', en: '([^']*)'/g)].map((m) => ({ ko: m[1], en: m[2] }));
+
+  // 3) 낱말이 끼워지는 문장들
+  const CAST = [...DINOS, ...VEHICLES];
+  const UNITS = ['마리', '대'];
+  CAST.forEach((d) => {
+    ko(`짠! ${d.ko}!`); ko(`새 스티커! ${d.ko}`); ko(`맞아요! ${d.ko}!`); ko(`이건 ${ieyo(d.ko)}. 다시 찾아볼까?`); ko(`${d.ko} 어디 있지?`);
+  });
+  DINOS.forEach((d) => { en(`Where is ${d.en}?`); ko(`안녕! 나는 ${d.ko}!`); });
+  VEHICLES.forEach((v) => {
+    en(`Where is the ${v.en.toLowerCase()}?`);
+    ko(`부릉부릉! 나는 ${ieyo(v.ko)}.`); ko(`맞아요! ${ieyo(v.ko)}.`); ko(`이건 ${ieyo(v.ko)}. 다시 골라 볼까요?`);
+  });
+  [...quizPool(false), ...quizPool(true)].forEach((it) => ko(`정답은 ${ieyo(it.ko)}. 같이 말해 봐요.`));
+  abcFor(false).concat(abcFor(true)).forEach((x) => { en(`${x.ch} is for ${x.word}`); en(`${x.ch}! ${x.word}`); });
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((c) => { ko(`이건 ${c}${'LMNR'.includes(c) ? '이에요' : '예요'}.`); en(c); });
+  Object.values(FOOD).forEach((f) => { ko(`냠냠! ${f.ko} 맛있어요!`); en(`Yum! I love ${f.en}!`); ko(`${eun(f.ko)} 안 먹어요`); en(`No ${f.en}, thanks!`); });
+  for (let g = 0; g <= 12; g++) ko(`${g}문제를 맞혔어요! 끝까지 잘했어요.`);
+  for (let f = 1; f <= 10; f++) { ko(`${f}층 완성!`); en(`Floor ${f}!`); }
+  stages.forEach((st) => {
+    [st.ko, st.ko.replace(' 공룡', '')].forEach((l) => ko(`와! ${iga(l)} 됐어요!`));
+    en(`Now a ${st.en.toLowerCase()}!`);
+  });
+  [['하늘의 왕', 'Sky king'], ['바다의 왕', 'Sea king']].forEach(([k, e]) => { ko(`와! ${iga(k)} 됐어요!`); en(`Now a ${e.toLowerCase()}!`); });
+  const N = (n) => NUMBERS[n - 1];
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  UNITS.forEach((U) => {
+    ko(`몇 ${U}예요?`);
+    NUMBERS.forEach((x) => { ko(`${x.native}! 모두 ${x.n}${U}!`); ko(`${x.native}! ${x.n}${U}`); });
+    for (let b = 1; b <= 10; b++) for (let s = 1; s < b; s++) ko(`${N(b).native} ${U}가 ${N(s).native} ${U}보다 많아요!`);
+    for (let a = 1; a <= 10; a++) for (let b = 1; a + b <= 10; b++) {
+      ko(`${a}${U}가 있는데 ${b}${U}가 더 왔어요. 모두 몇 ${U}예요?`);
+    }
+    for (let a = 2; a <= 10; a++) for (let b = 1; b < a; b++) {
+      ko(`${a}${U} 중에 ${b}${U}가 ${U === '대' ? '일하러 떠났어요' : '집에 갔어요'}. 몇 ${U} 남았어요?`);
+    }
+  });
+  for (let b = 1; b <= 10; b++) for (let s = 1; s < b; s++) en(`${N(b).en} is more than ${N(s).en}!`);
+  for (let a = 1; a <= 10; a++) for (let b = 1; a + b <= 10; b++) {
+    en(cap(`${N(a).en} and ${N(b).en} more. How many in all?`));
+    ko(`${N(a).native} 더하기 ${eun(N(b).native)} ${N(a + b).native}!`); en(`${N(a).en} plus ${N(b).en} is ${N(a + b).en}!`);
+  }
+  for (let a = 2; a <= 10; a++) for (let b = 1; b < a; b++) {
+    en(cap(`${N(a).en} take away ${N(b).en}. How many are left?`));
+    ko(`${N(a).native} 빼기 ${eun(N(b).native)} ${N(a - b).native}!`); en(`${N(a).en} minus ${N(b).en} is ${N(a - b).en}!`);
+  }
+  return [...out.values()];
+}

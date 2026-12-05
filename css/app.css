@@ -1369,3 +1369,51 @@ html[data-theme="truck"] .hero-bg { display: none; }
 }
 .lock-guard svg { width: clamp(72px, 10vw, 120px); height: auto; color: #F0A04B; }
 html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
+
+/* ---------- 키우기·건물 짓기: 다마고치처럼 ---------- */
+.grow-stage { position: relative; transition: background-color 600ms ease; }
+.grow-pet { width: 100%; display: grid; place-items: center; cursor: pointer; }
+.grow-stage.is-night { background: rgb(92 96 140 / .85); }
+.grow-stage.is-night .grow-pet { filter: brightness(.75) saturate(.8); }
+.grow-stage[data-mood="sad"] .grow-dino .dino, .grow-stage[data-mood="sad"] .grow-truck { filter: saturate(.7); transform: translateY(4%) rotate(-3deg); transition: transform 400ms var(--ease-out); }
+.grow-stage[data-mood="happy"] .grow-dino { animation: happyBob 2.4s var(--ease-sine, ease-in-out) infinite; }
+@keyframes happyBob { 50% { transform: translateY(-3%); } }
+.grow-stage.is-night .grow-dino .pt, .grow-stage.is-night .grow-dino { animation-play-state: paused; }
+.grow-bubble {
+  position: absolute; top: 6%; right: 6%; margin: 0; padding: 10px 16px; max-width: 60%;
+  display: flex; align-items: center; gap: 8px; border-radius: 22px; background: #fff; box-shadow: var(--shadow);
+  font-family: var(--font-display); font-size: clamp(16px, 2vw, 24px); animation: bubblePop 1.6s var(--ease-out) infinite alternate;
+}
+.grow-bubble::after { content: ''; position: absolute; left: 22px; bottom: -10px; border: 10px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.grow-bubble > span[aria-hidden] { font-size: 1.4em; }
+.grow-bubble .bi-en { display: block; font-family: var(--font-body); font-size: .6em; font-weight: 700; color: var(--ink-soft, #6B5F7A); }
+@keyframes bubblePop { from { transform: scale(.96); } to { transform: scale(1.03); } }
+.grow-stage.is-night .grow-bubble { background: #EEF0FF; animation: none; }
+.grow-mess { position: absolute; left: 6%; bottom: 6%; display: flex; gap: 6px; }
+.mess { width: 60px; height: 60px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .6); font-size: 34px; cursor: pointer; }
+.mess:active { transform: scale(.94); }
+.grow-truck { position: absolute; right: 4%; bottom: 6%; width: 34%; }
+.grow-truck .truck { width: 100%; height: auto; }
+.grow-truck.is-sad { filter: saturate(.6); }
+.grow--truck .grow-pet { position: relative; }
+.grow-age { display: block; margin-top: 4px; font-family: var(--font-body); font-size: .5em; font-weight: 700; color: var(--ink-soft, #6B5F7A); }
+.need-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.need { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 16px; background: rgb(255 255 255 / .85); font-weight: 800; font-size: clamp(14px, 1.5vw, 18px); }
+.need .bi-en { display: none; }
+.need-ico { font-size: 1.5em; line-height: 1; }
+.need-pips { margin-left: auto; display: flex; gap: 4px; }
+.need-pips i { width: 12px; height: 12px; border-radius: 50%; background: #E6DED2; }
+.need-pips i.on { background: #F28CA0; }
+.need.is-low { background: #FFE9E4; box-shadow: inset 0 0 0 2px #F5A99A; }
+.need.is-low .need-ico { animation: hop 1.4s var(--ease-out) infinite; }
+.grow-progress { display: grid; gap: 4px; }
+.grow-progress-label { font-weight: 800; font-size: clamp(14px, 1.5vw, 18px); }
+.grow-progress-label .bi-en { font-weight: 700; opacity: .7; margin-left: 6px; }
+.grow-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grow--truck .grow-actions { grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)); }
+.grow-act--work { background: #FCE6C8; }
+@media (orientation: portrait) { .need-list { grid-template-columns: repeat(2, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .grow-bubble, .need.is-low .need-ico, .grow-stage[data-mood="happy"] .grow-dino { animation: none; } }
+.grow--truck .need-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grow--truck .need { padding: 8px 10px; gap: 6px; }
+.grow--truck .need-pips i { width: 10px; height: 10px; }

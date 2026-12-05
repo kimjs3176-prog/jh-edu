@@ -43,27 +43,40 @@ const tidyKo = (t) => t
 // 긴 말은 문장마다 나눠 읽으면 억양이 더 자연스러워요
 const sentences = (t) => t.match(/[^.!?]+[.!?]*/g)?.map((x) => x.trim()).filter(Boolean) || [t];
 
-// 여러 문장을 순서대로 읽어 줍니다. items: [{text, lang:'ko'|'en'}]
-export function say(items) {
-  if (!store.get().sound) return;
-  // 안드로이드 앱(APK) 안에서는 웹 음성 합성이 없어서, 앱이 넣어 준 기기 음성(AndroidTTS)으로 읽어요
-  const list0 = (Array.isArray(items) ? items : [items]).filter(Boolean);
-  // 모든 나레이션은 영어 → 한국어 순서로 읽어요 (같은 언어끼리는 원래 순서 그대로)
-  const ordered = [...list0.filter((x) => x.lang === 'en'), ...list0.filter((x) => x.lang !== 'en')];
-  const all = ordered.map(({ text, lang }) => ({ text: lang === 'ko' ? tidyKo(String(text)) : String(text), lang }));
-  music.duck(all.reduce((n, x) => n + x.text.length, 0) * (110) + 600);
-  if (window.AndroidTTS) {
-    const list = all;
-    window.AndroidTTS.speak(JSON.stringify(list));
-    return;
+// ---------- 미리 녹음한 자연스러운 목소리 ----------
+// audio/ 폴더에 신경망 음성으로 미리 녹음해 둔 말이 있으면 그걸 틀고, 없으면 기기 음성으로 읽어요.
+// 녹음 만들기: tools/tts (collect.cjs → build.py). 파일 이름은 말(언어+문장)의 해시예요.
+const hash = (str) => {
+  let h1 = 0x811c9dc5, h2 = 0x1b873593;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = Math.imul(h2 ^ c, 2246822519) >>> 0;
   }
-  if (!window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  if (!voices.length) loadVoices();
-  all.forEach(({ text, lang }) => {
+  return h1.toString(36).padStart(7, '0') + h2.toString(36).padStart(7, '0');
+};
+const clean = ({ text, lang }) => ({ lang, text: lang === 'ko' ? tidyKo(String(text)) : String(text).trim() });
+export const clipKey = (item) => { const c = clean(item); return { ...c, id: hash(`${c.lang}|${c.text}`) }; };
+const AUDIO_DIR = new URL('../audio/', import.meta.url);
+let clips = null;
+const clipsReady = fetch(new URL('index.json', AUDIO_DIR)).then((r) => (r.ok ? r.json() : [])).then((ids) => { clips = new Set(ids); }).catch(() => { clips = new Set(); });
+
+let playToken = 0;
+let current = null;
+const stopAll = () => {
+  playToken++;
+  if (current) { current.pause(); current.src = ''; current = null; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+};
+// 기기 음성으로 한 마디(긴 한국어는 문장마다 나눠서)
+function speakDevice(text, lang) {
+  return new Promise((done) => {
+    if (!window.speechSynthesis) return done();
+    if (!voices.length) loadVoices();
     const parts = lang === 'ko' && text.length > 14 ? sentences(text) : [text];
+    let left = parts.length;
+    const finish = () => { if (--left <= 0) done(); };
     parts.forEach((part) => {
-      if (!part) return;
       const u = new SpeechSynthesisUtterance(part);
       u.lang = lang === 'en' ? 'en-US' : 'ko-KR';
       const v = pickVoice(u.lang);
@@ -74,9 +87,50 @@ export function say(items) {
       const short = part.length <= 6;
       if (lang === 'en') { u.rate = natural ? 0.9 : 0.82; u.pitch = natural ? 1.05 : 1.1; }
       else { u.rate = (natural ? 0.96 : 0.9) - (short ? 0.08 : 0); u.pitch = natural ? 1.02 : 1.06; }
+      u.onend = finish; u.onerror = finish;
       speechSynthesis.speak(u);
     });
+    // 일부 브라우저는 onend를 안 줘요: 길이로 짐작해서 넘어가요
+    setTimeout(() => done(), 900 + text.length * 260);
   });
+}
+// 녹음 파일 하나 틀기 (실패하면 false → 기기 음성으로)
+function playClip(audio, token) {
+  return new Promise((done) => {
+    if (token !== playToken) return done(true);
+    current = audio;
+    audio.onended = () => done(true);
+    audio.onerror = () => done(false);
+    audio.play().catch(() => done(false));
+  });
+}
+
+// 여러 마디를 순서대로 읽어 줍니다. items: [{text, lang:'ko'|'en'}]
+export function say(items) {
+  if (!store.get().sound) return;
+  const list0 = (Array.isArray(items) ? items : [items]).filter(Boolean);
+  // 모든 나레이션은 영어 → 한국어 순서로 읽어요 (같은 언어끼리는 원래 순서 그대로)
+  const ordered = [...list0.filter((x) => x.lang === 'en'), ...list0.filter((x) => x.lang !== 'en')];
+  const all = ordered.map(clipKey).filter((x) => x.text);
+  music.duck(all.reduce((n, x) => n + x.text.length, 0) * (110) + 600);
+  // 안드로이드 앱(APK) 안에서는 앱이 넣어 준 기기 음성(AndroidTTS)으로 읽어요
+  if (window.AndroidTTS) { window.AndroidTTS.speak(JSON.stringify(all.map(({ text, lang }) => ({ text, lang })))); return; }
+  stopAll();
+  const token = playToken;
+  const run = async () => {
+    // 녹음 목록이 아직이면 아주 잠깐만 기다려요
+    if (!clips) await Promise.race([clipsReady, new Promise((r) => setTimeout(r, 400))]);
+    // 미리 불러 두면 마디 사이가 덜 끊겨요
+    const audios = all.map((x) => (clips?.has(x.id) ? Object.assign(new Audio(new URL(`${x.id}.mp3`, AUDIO_DIR)), { preload: 'auto' }) : null));
+    for (let i = 0; i < all.length; i++) {
+      if (token !== playToken) return;
+      const ok = audios[i] && await playClip(audios[i], token);
+      if (token !== playToken) return;
+      if (!ok) await speakDevice(all[i].text, all[i].lang);
+      if (i < all.length - 1) await new Promise((r) => setTimeout(r, 140));
+    }
+  };
+  run();
 }
 export const ko = (text) => ({ text, lang: 'ko' });
 export const en = (text) => ({ text, lang: 'en' });
