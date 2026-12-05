@@ -47,7 +47,10 @@ const sentences = (t) => t.match(/[^.!?]+[.!?]*/g)?.map((x) => x.trim()).filter(
 export function say(items) {
   if (!store.get().sound) return;
   // 안드로이드 앱(APK) 안에서는 웹 음성 합성이 없어서, 앱이 넣어 준 기기 음성(AndroidTTS)으로 읽어요
-  const all = (Array.isArray(items) ? items : [items]).map(({ text, lang }) => ({ text: lang === 'ko' ? tidyKo(String(text)) : String(text), lang }));
+  const list0 = (Array.isArray(items) ? items : [items]).filter(Boolean);
+  // 모든 나레이션은 영어 → 한국어 순서로 읽어요 (같은 언어끼리는 원래 순서 그대로)
+  const ordered = [...list0.filter((x) => x.lang === 'en'), ...list0.filter((x) => x.lang !== 'en')];
+  const all = ordered.map(({ text, lang }) => ({ text: lang === 'ko' ? tidyKo(String(text)) : String(text), lang }));
   music.duck(all.reduce((n, x) => n + x.text.length, 0) * (110) + 600);
   if (window.AndroidTTS) {
     const list = all;
