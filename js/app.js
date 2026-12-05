@@ -1,5 +1,6 @@
-import { DINOS, linesOf, DIET, FOOD, HANGUL, CHO, JUNG, compose, ABC, NUMBERS, quizPool, MENU } from './data.js';
+import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, HANGUL, CHO, JUNG, compose, ABC, NUMBERS, quizPool, MENU } from './data.js';
 import { dinoSVG } from './dinos.js';
+import { vehicleSVG } from './trucks.js';
 import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate } from './update.js';
@@ -191,10 +192,11 @@ screens.home = () => {
       </div>
       <nav class="tiles" aria-label="메뉴">
         ${MENU.map((m, i) => {
-          const d = dinoById(m.dino);
+          const v = m.vehicle && VEHICLES.find((x) => x.id === m.vehicle);
+          const d = !v && dinoById(m.dino);
           return `<a class="tile tile--${m.id}" href="#/${m.id}" style="--tone:${m.color}; --i:${i}">
             <span class="tile-text">${bilingual(m.ko, m.en)}</span>
-            <span class="tile-art">${dinoSVG(d.type, { ...d, flip: i % 2 === 1, par: 'xMidYMax meet' })}</span>
+            <span class="tile-art">${v ? vehicleSVG(v.id, { ...v, par: 'xMidYMax meet' }) : dinoSVG(d.type, { ...d, flip: i % 2 === 1, par: 'xMidYMax meet' })}</span>
           </a>`;
         }).join('')}
       </nav>
@@ -455,10 +457,17 @@ screens.hangul = () => {
 screens.abc = () => {
   const el = h(`<section class="screen abc">
     ${header('ABC 놀이', 'ABC', '#7C5CFF')}
-    <div class="letter-grid letter-grid--abc">${ABC.map((x, i) =>
-      `<button class="letter" data-i="${i}" style="--i:${i}" aria-label="${x.ch}, ${x.word}"><span class="letter-ch" lang="en">${x.ch}<small>${x.ch.toLowerCase()}</small></span><span class="letter-foot">${x.pic ? pic(x.pic, 'letter-pic') : ''}<span class="letter-sub" lang="en">${x.word}</span></span></button>`).join('')}</div>
+    <div class="seg" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="cards">${bilingual('알파벳 카드', 'Letters')}</button>
+      <button role="tab" aria-selected="false" data-tab="find">${bilingual('듣고 찾기', 'Listen & find')}</button>
+    </div>
+    <div class="tab-body"></div>
   </section>`);
-  $$('.letter', el).forEach((b) => (b.onclick = () => {
+  const body = $('.tab-body', el);
+  const cards = () => {
+  body.innerHTML = `<div class="letter-grid letter-grid--abc">${ABC.map((x, i) =>
+      `<button class="letter" data-i="${i}" style="--i:${i}" aria-label="${x.ch}, ${x.word}"><span class="letter-ch" lang="en">${x.ch}<small>${x.ch.toLowerCase()}</small></span><span class="letter-foot">${x.pic ? pic(x.pic, 'letter-pic') : ''}<span class="letter-sub" lang="en">${x.word}</span></span></button>`).join('')}</div>`;
+  $$('.letter', body).forEach((b) => (b.onclick = () => {
     const x = ABC[+b.dataset.i];
     sfx.pop();
     openSheet(`
@@ -473,6 +482,54 @@ screens.abc = () => {
       $('[data-k]', sh).onclick = () => say([ko(x.ko)]);
     });
   }));
+  };
+
+  // 듣고 찾기: 알파벳 이름을 듣고 큰 글자 카드(처음엔 2장, 5개 맞히면 3장) 중에서 골라요.
+  // 틀리면 그 글자 이름을 알려 주고, 정답 낱말 그림을 단서로 보여 줘요.
+  const find = () => {
+    let solved = 0, last = null;
+    const round = () => {
+      let x; do { x = ABC[Math.floor(Math.random() * ABC.length)]; } while (x === last);
+      last = x;
+      const n = solved >= 5 ? 3 : 2;
+      const opts = shuffle([x, ...shuffle(ABC.filter((o) => o !== x)).slice(0, n - 1)]);
+      body.innerHTML = `
+        <div class="who-body">
+          <p class="quiz-q">${bilingual('잘 듣고 글자를 찾아요', 'Listen and find the letter')}</p>
+          <button class="listen listen--en" data-replay aria-label="다시 듣기">${ICON.speaker}</button>
+          <div class="abc-find options--${n}">${opts.map((o, i) => `<button class="letter abc-opt" data-i="${i}" aria-label="${o.ch}"><span class="letter-ch" lang="en">${o.ch}<small>${o.ch.toLowerCase()}</small></span></button>`).join('')}</div>
+          <div class="abc-hint" aria-live="polite"></div>
+          <p class="count-solved">${ICON.star}${bilingual(`맞힌 문제 ${solved}개`, `${solved} correct`)}</p>
+        </div>`;
+      const ask = () => say([en(x.ch), en(`${x.ch} is for ${x.word}`)]);
+      ask();
+      $('[data-replay]', body).onclick = ask;
+      let locked = false;
+      $$('.abc-opt', body).forEach((b) => (b.onclick = () => {
+        if (locked) return;
+        const o = opts[+b.dataset.i];
+        if (o === x) {
+          locked = true; solved++;
+          b.classList.add('is-right'); sfx.correct(); store.addStars(1);
+          $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}${bilingual(x.ko, x.word)}`;
+          say([en(`${x.ch}! ${x.word}`), ko(x.ko)]);
+          setTimeout(round, 2600);
+        } else {
+          b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
+          $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}<span class="bi"><span class="bi-en" lang="en">${x.word}</span></span>`;
+          say([ko('이건'), en(o.ch), ko('다시 들어 봐요'), en(x.ch)]);
+        }
+      }));
+    };
+    round();
+  };
+
+  $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
+    $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
+    sfx.pop();
+    t.dataset.tab === 'cards' ? cards() : find();
+  }));
+  cards();
   return el;
 };
 
@@ -488,6 +545,7 @@ screens.numbers = () => {
     <div class="seg" role="tablist">
       <button role="tab" aria-selected="true" data-tab="cards">${bilingual('숫자 카드', 'Number cards')}</button>
       <button role="tab" aria-selected="false" data-tab="count">${bilingual('몇 마리일까?', 'How many?')}</button>
+      <button role="tab" aria-selected="false" data-tab="more">${bilingual('어느 쪽이 많아?', 'Which has more?')}</button>
     </div>
     <div class="tab-body"></div>
   </section>`);
@@ -527,6 +585,45 @@ screens.numbers = () => {
     }));
   };
 
+  // 어느 쪽이 많아요?: 두 둥지의 공룡 수를 비교해요. 처음엔 차이가 크게(3 이상), 익숙해지면 작게(1~2).
+  const more = () => {
+    let solved = 0;
+    const round = () => {
+      const gap = solved >= 4 ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 2);
+      const small = 1 + Math.floor(Math.random() * (8 - gap));
+      const big = small + gap;
+      const [d1, d2] = shuffle(DINOS).slice(0, 2);
+      const sides = shuffle([{ n: big, d: d1 }, { n: small, d: d2 }]);
+      body.innerHTML = `
+        <div class="who-body">
+          <p class="quiz-q">${bilingual('어느 쪽 공룡이 더 많아요?', 'Which side has more dinosaurs?')}</p>
+          <div class="more-row">${sides.map((sd, i) => `<button class="more-side" data-i="${i}" aria-label="${i ? '오른쪽' : '왼쪽'}">
+            <span class="more-dinos">${miniDinos(sd.n, sd.d.id).replace(/<button class="count-dino"/g, '<span class="count-dino"').replace(/<\/button>/g, '</span>')}</span>
+            <span class="more-n" aria-hidden="true">${sd.n}</span></button>`).join('')}</div>
+          <p class="count-solved">${ICON.star}${bilingual(`맞힌 문제 ${solved}개`, `${solved} correct`)}</p>
+        </div>`;
+      say([ko('어느 쪽이 더 많아요?'), en('Which has more?')]);
+      let locked = false;
+      $$('.more-side', body).forEach((b) => (b.onclick = () => {
+        if (locked) return;
+        const sd = sides[+b.dataset.i];
+        const bn = NUMBERS[big - 1], sn = NUMBERS[small - 1];
+        if (sd.n === big) {
+          locked = true; solved++;
+          b.classList.add('is-right'); el.querySelector('.more-row').classList.add('is-shown');
+          sfx.correct(); store.addStars(1);
+          say([ko(`${bn.native} 마리가 ${sn.native} 마리보다 많아요!`), en(`${bn.en} is more than ${sn.en}!`)]);
+          setTimeout(round, 3200);
+        } else {
+          b.classList.add('is-wrong'); sfx.wrong();
+          setTimeout(() => b.classList.remove('is-wrong'), 600);
+          say([ko('하나씩 세어 볼까요?'), en("Let's count!")]);
+        }
+      }));
+    };
+    round();
+  };
+
   const count = () => {
     let solved = 0;
     const round = () => {
@@ -563,7 +660,7 @@ screens.numbers = () => {
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
     sfx.pop();
-    t.dataset.tab === 'cards' ? cards() : count();
+    ({ cards, count, more })[t.dataset.tab]();
   }));
   cards();
   return el;
@@ -1089,6 +1186,106 @@ screens.baby = () => {
 };
 
 // 7) 스티커 모으기
+// 9) 중장비: 보고 듣고(일하는 모습), '누가 할까요?' 고르기
+const ieyo = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '이에요' : '예요'); };
+const WORK_MS = 2400;
+const work = (art) => { art.classList.remove('is-work'); void art.offsetWidth; art.classList.add('is-work'); clearTimeout(art._w); art._w = setTimeout(() => art.classList.remove('is-work'), WORK_MS); };
+screens.trucks = () => {
+  const el = h(`<section class="screen trucks">
+    ${header('중장비', 'Trucks', '#E9A23B')}
+    <div class="seg" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="look">${bilingual('중장비 보기', 'Look')}</button>
+      <button role="tab" aria-selected="false" data-tab="who">${bilingual('누가 할까요?', 'Who does it?')}</button>
+    </div>
+    <div class="tab-body"></div>
+  </section>`);
+  const body = $('.tab-body', el);
+  let idx = 0;
+
+  const look = () => {
+    body.innerHTML = `<div class="trucks-body"><article class="dino-card truck-card"></article></div>
+      <nav class="book-strip truck-strip" role="tablist" aria-label="중장비 고르기">
+        ${VEHICLES.map((v, i) => `<button class="strip-item" role="tab" data-i="${i}" aria-label="${v.ko}">${vehicleSVG(v.id, { ...v, noShadow: true })}</button>`).join('')}
+      </nav>`;
+    const card = $('.truck-card', body);
+    let line = 0;
+    const render = () => {
+      const v = VEHICLES[idx];
+      const lines = jobLines(v);
+      card.style.setProperty('--tone', v.color);
+      card.innerHTML = `
+        <button class="card-art" aria-label="${v.ko} 일하는 모습 보기">${vehicleSVG(v.id, { ...v, label: v.ko })}</button>
+        <div class="card-info">
+          <h2 class="name">
+            <button class="say say--ko" data-say="ko"><span lang="ko">${v.ko}</span>${ICON.speaker}</button>
+            <button class="say say--en" data-say="en"><span lang="en">${v.en}</span>${ICON.speaker}</button>
+          </h2>
+          <p class="fact-text" aria-live="polite">${bilingual(lines[line].ko, lines[line].en)}</p>
+          <button class="btn-pill work-btn" data-work><span aria-hidden="true">🔧</span>${bilingual('일해요!', 'Go to work!')}</button>
+        </div>`;
+      $$('.strip-item', body).forEach((b, i) => b.setAttribute('aria-selected', i === idx));
+      let first = true;
+      const go = () => {
+        sfx.engine(); work($('.card-art', card));
+        const l = lines[line];
+        say(first ? [ko(`부릉부릉! 나는 ${ieyo(v.ko)}.`), ko(l.ko), en(l.en)] : [ko(l.ko), en(l.en)]);
+        first = false;
+        line = (line + 1) % lines.length;
+        $('.fact-text', card).innerHTML = bilingual(lines[line].ko, lines[line].en);
+      };
+      $('.card-art', card).onclick = go;
+      $('[data-work]', card).onclick = go;
+      $('[data-say=ko]', card).onclick = () => say([ko(v.ko)]);
+      $('[data-say=en]', card).onclick = () => say([en(v.en)]);
+    };
+    $$('.strip-item', body).forEach((b) => (b.onclick = () => { idx = +b.dataset.i; line = 0; sfx.pop(); render(); }));
+    render();
+  };
+
+  const who = () => {
+    let solved = 0;
+    const round = () => {
+      const v = VEHICLES[Math.floor(Math.random() * VEHICLES.length)];
+      const opts = shuffle([v, shuffle(VEHICLES.filter((o) => o !== v))[0]]);
+      body.innerHTML = `
+        <div class="who-body">
+          <p class="quiz-q who-q">${bilingual(v.ask, v.enAsk)}</p>
+          <button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>
+          <div class="find-row">${opts.map((o, i) => `<button class="find-opt who-opt" data-i="${i}" aria-label="${o.ko}">${vehicleSVG(o.id, { ...o, label: o.ko })}</button>`).join('')}</div>
+          <p class="count-solved">${ICON.star}${bilingual(`맞힌 문제 ${solved}개`, `${solved} correct`)}</p>
+        </div>`;
+      const ask = () => say([ko(v.ask), en(v.enAsk)]);
+      ask();
+      $('[data-replay]', body).onclick = ask;
+      let locked = false;
+      $$('.who-opt', body).forEach((b) => (b.onclick = () => {
+        if (locked) return;
+        const o = opts[+b.dataset.i];
+        if (o === v) {
+          locked = true; solved++;
+          b.classList.add('is-right'); sfx.engine(); work(b); store.addStars(1);
+          setTimeout(() => sfx.correct(), 500);
+          say([ko(`맞아요! ${ieyo(v.ko)}.`), ko(v.job), en(v.en)]);
+          setTimeout(round, 3400);
+        } else {
+          // 틀려도 꾸중 없이, 고른 중장비 이름을 알려 줘요
+          b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
+          say([ko(`이건 ${ieyo(o.ko)}. 다시 골라 볼까요?`)]);
+        }
+      }));
+    };
+    round();
+  };
+
+  $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
+    $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
+    sfx.pop();
+    t.dataset.tab === 'look' ? look() : who();
+  }));
+  look();
+  return el;
+};
+
 screens.stickers = () => {
   const s = store.get();
   const unlocked = Math.min(DINOS.length, Math.floor(s.stars / STARS_PER_STICKER));

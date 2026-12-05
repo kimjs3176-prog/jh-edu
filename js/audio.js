@@ -77,6 +77,19 @@ function tone(freq, start, dur, type = 'sine', gain = 0.18) {
 
 export const sfx = {
   pop() { if (store.get().sound) tone(660, 0, 0.12, 'triangle', 0.12); },
+  // 부릉부릉: 낮은 엔진 소리 두 번(톱니파를 부드럽게 걸러서)
+  engine() {
+    if (!store.get().sound) return;
+    audioCtx();
+    [0, 0.5].forEach((st) => {
+      const t = ctx.currentTime + st;
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 520;
+      o.frequency.setValueAtTime(62, t); o.frequency.exponentialRampToValueAtTime(118, t + 0.22); o.frequency.exponentialRampToValueAtTime(70, t + 0.45);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.48);
+      o.connect(f).connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.5);
+    });
+  },
   correct() { if (store.get().sound) { tone(523, 0, 0.16); tone(659, 0.1, 0.16); tone(784, 0.2, 0.3); } },
   wrong() { if (store.get().sound) { tone(300, 0, 0.18, 'triangle', 0.12); tone(240, 0.14, 0.26, 'triangle', 0.12); } },
   stomp() { if (store.get().sound) { tone(90, 0, 0.25, 'sine', 0.3); tone(70, 0.08, 0.3, 'sine', 0.25); } },

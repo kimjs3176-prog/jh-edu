@@ -222,6 +222,35 @@ export const DINOS = [
 // 공룡 소개 대사: 첫 대사(koSay/enSay) + 더 많은 대사(more)
 export const linesOf = (d) => [{ ko: d.koSay, en: d.enSay }, ...(d.more || [])];
 
+// 중장비: 이름(한국어·영어), 하는 일, '누가 할까요?' 질문
+export const jobLines = (v) => [{ ko: v.job, en: v.enJob }, ...(v.more || [])];
+export const VEHICLES = [
+  { id: 'excavator', ko: '굴착기', en: 'Excavator', color: '#F2B84B', accent: '#6B7A8C',
+    job: '긴 팔로 땅을 파요.', enJob: 'It digs the ground with its long arm.', ask: '땅을 파는 친구는 누구?', enAsk: 'Who digs the ground?',
+    more: [{ ko: '바가지 끝에 뾰족한 이빨이 있어요.', en: 'Its bucket has pointy teeth.' }, { ko: '바퀴 대신 무한궤도로 울퉁불퉁 길도 가요.', en: 'Its tracks go over bumpy ground.' }] },
+  { id: 'dump', ko: '덤프트럭', en: 'Dump truck', color: '#EE8763', accent: '#F2B84B',
+    job: '흙과 돌을 싣고 와서 와르르 쏟아요.', enJob: 'It carries dirt and rocks and dumps them.', ask: '흙을 쏟는 친구는 누구?', enAsk: 'Who dumps the dirt?',
+    more: [{ ko: '짐칸이 번쩍 들려요.', en: 'Its bed tips up high.' }, { ko: '바퀴가 아주 크고 튼튼해요.', en: 'Its wheels are big and strong.' }] },
+  { id: 'mixer', ko: '레미콘', en: 'Cement mixer', color: '#7FB3D5', accent: '#F4E3C1',
+    job: '통을 빙글빙글 돌려 시멘트를 섞어요.', enJob: 'It spins its drum to mix cement.', ask: '시멘트를 섞는 친구는 누구?', enAsk: 'Who mixes cement?',
+    more: [{ ko: '통이 멈추면 시멘트가 굳어요. 그래서 계속 돌아요.', en: 'It keeps spinning so the cement stays soft.' }, { ko: '시멘트로 집과 길을 만들어요.', en: 'Cement makes houses and roads.' }] },
+  { id: 'crane', ko: '크레인', en: 'Crane', color: '#F2C14E', accent: '#E8875A',
+    job: '무거운 짐을 높이 들어 올려요.', enJob: 'It lifts heavy things up high.', ask: '짐을 높이 드는 친구는 누구?', enAsk: 'Who lifts things up high?',
+    more: [{ ko: '갈고리에 짐을 걸어 올려요.', en: 'It hooks things and lifts them.' }, { ko: '키가 아주아주 커요.', en: 'It is very, very tall.' }] },
+  { id: 'bulldozer', ko: '불도저', en: 'Bulldozer', color: '#F0A04B', accent: '#8C97A6',
+    job: '커다란 삽날로 흙을 밀어요.', enJob: 'It pushes dirt with its big blade.', ask: '흙을 미는 친구는 누구?', enAsk: 'Who pushes the dirt?',
+    more: [{ ko: '흙을 평평하게 골라요.', en: 'It makes the ground flat.' }, { ko: '힘이 아주 세요. 영차영차!', en: 'It is super strong. Heave-ho!' }] },
+  { id: 'loader', ko: '로더', en: 'Loader', color: '#9BC46B', accent: '#F2B84B',
+    job: '큰 바가지로 흙을 퍼서 옮겨요.', enJob: 'It scoops up dirt and moves it.', ask: '흙을 퍼 올리는 친구는 누구?', enAsk: 'Who scoops up the dirt?',
+    more: [{ ko: '퍼 올린 흙을 덤프트럭에 실어요.', en: 'It loads dirt into the dump truck.' }, { ko: '앞바퀴 앞에 큰 바가지가 있어요.', en: 'It has a big bucket in front.' }] },
+  { id: 'forklift', ko: '지게차', en: 'Forklift', color: '#E86F6F', accent: '#7FB3D5',
+    job: '포크로 상자를 번쩍 들어요.', enJob: 'It lifts boxes with its forks.', ask: '상자를 드는 친구는 누구?', enAsk: 'Who lifts the boxes?',
+    more: [{ ko: '포크를 짐 밑에 쏙 넣어요.', en: 'It slides its forks under boxes.' }, { ko: '창고에서 상자를 높이 쌓아요.', en: 'It stacks boxes up high.' }] },
+  { id: 'roller', ko: '롤러', en: 'Road roller', color: '#8FA6D9', accent: '#F2B84B',
+    job: '길을 꾹꾹 눌러 평평하게 해요.', enJob: 'It presses the road flat.', ask: '길을 평평하게 하는 친구는 누구?', enAsk: 'Who makes the road flat?',
+    more: [{ ko: '동글동글 큰 롤러로 꾹꾹 눌러요.', en: 'Its big roller presses down.' }, { ko: '길을 반들반들 매끈하게 만들어요.', en: 'It makes the road smooth.' }] },
+];
+
 // 먹이 주기 놀이의 먹이
 export const FOOD = {
   meat: { ko: '고기', en: 'meat', pic: '🍖' },
@@ -329,4 +358,5 @@ export const MENU = [
   { id: 'trace', ko: '따라 쓰기', en: 'Writing', color: '#E48A86', dino: 'ankylo' },
   { id: 'stickers', ko: '스티커', en: 'Stickers', color: '#7E9FCB', dino: 'brachio' },
   { id: 'baby', ko: '아기 놀이', en: 'Baby play', color: '#E86FA0', dino: 'spino' },
+  { id: 'trucks', ko: '중장비', en: 'Trucks', color: '#E9A23B', vehicle: 'excavator' },
 ];
