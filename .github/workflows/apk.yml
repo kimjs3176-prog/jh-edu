@@ -28,10 +28,6 @@ jobs:
         run: |
           gradle -p android assembleRelease --no-daemon
           cp android/app/build/outputs/apk/release/app-release.apk dino-words.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dino-words-apk
-          path: dino-words.apk
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
