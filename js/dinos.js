@@ -1,6 +1,7 @@
-// 공룡 일러스트(SVG)를 코드로 그립니다. 외부 이미지 없이 오프라인에서도 동작합니다.
+// 공룡 일러스트(SVG)를 코드로 직접 그립니다. 외부 이미지 없이 오프라인에서도 동작합니다.
+// 몸통·목·꼬리·머리를 하나의 곡선 윤곽으로 그리고, 다리·배·무늬·눈을 얹는 방식이에요.
 // type: sauropod | theropod | ceratops | stego | ankylo | ptero
-// opts: { color, accent, sail, small, silhouette }
+// opts: { color, accent, sail, variant, silhouette, flip, noShadow, label, par }
 
 const shade = (hex, amt) => {
   const n = parseInt(hex.slice(1), 16);
@@ -9,110 +10,166 @@ const shade = (hex, amt) => {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 };
 
-const eye = (x, y) => `
-  <g class="dino-eye">
-    <circle cx="${x}" cy="${y}" r="7" fill="#fff"/>
-    <circle cx="${x + 1.5}" cy="${y}" r="3.6" fill="#1F2D3A" stroke="none"/>
-    <circle cx="${x + 2.6}" cy="${y - 1.4}" r="1.2" fill="#fff" stroke="none"/>
-  </g>`;
-const cheek = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3" fill="#FF8FA3" opacity=".55" stroke="none"/>`;
-const smile = (x, y, w = 10) => `<path d="M${x} ${y} q${w / 2} ${w / 2.2} ${w} 0" fill="none" stroke="#1F2D3A" stroke-width="2.4" stroke-linecap="round"/>`;
+const INK = '#1F2D3A';
+const CREAM = '#FFF3D6';
 
-const legs = (xs, y, h, w, fill) =>
-  xs.map((x) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fill}"/>
-    <g fill="#FFF6DC" stroke="none"><ellipse cx="${x + w * 0.28}" cy="${y + h - 2}" rx="2.6" ry="2.2"/><ellipse cx="${x + w * 0.72}" cy="${y + h - 2}" rx="2.6" ry="2.2"/></g>`).join('');
+// 반짝이는 큰 눈 (dino-eye: 첫 화면에서 눈 깜빡임 애니메이션에 쓰여요)
+const eye = (x, y, r = 7.5) => `
+  <g class="dino-eye">
+    <ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.08}" fill="#fff"/>
+    <circle cx="${x + r * 0.22}" cy="${y + r * 0.08}" r="${r * 0.55}" fill="${INK}" stroke="none"/>
+    <circle cx="${x + r * 0.42}" cy="${y - r * 0.2}" r="${r * 0.2}" fill="#fff" stroke="none"/>
+  </g>`;
+const cheek = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="5.5" ry="3.2" fill="#FF8FA3" opacity=".5" stroke="none"/>`;
+const line = (d, w = 2.4) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const nostril = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="1.6" ry="1.2" fill="${INK}" opacity=".6" stroke="none"/>`;
+// 발가락 3개
+const toes = (x, y, w) => `<g fill="${CREAM}" stroke="none">${[0.2, 0.5, 0.8].map((t) => `<ellipse cx="${x + w * t}" cy="${y}" rx="2.6" ry="2"/>`).join('')}</g>`;
+// 기둥 다리 (위가 넓고 아래가 둥근 다리)
+const leg = (x, top, w, h, fill) => {
+  const b = top + h;
+  return `<path d="M${x - 2} ${top} C${x + w * 0.2} ${top - 4} ${x + w + 2} ${top - 2} ${x + w + 2} ${top + 6}
+    C${x + w + 1} ${top + h * 0.5} ${x + w} ${b - 6} ${x + w} ${b - 3} C${x + w} ${b + 1} ${x} ${b + 1} ${x} ${b - 3}
+    C${x} ${b - 10} ${x - 3} ${top + h * 0.4} ${x - 2} ${top} Z" fill="${fill}"/>${toes(x, b - 1.5, w)}`;
+};
+// 등의 하이라이트(입체감)
+const sheen = (d) => `<path d="${d}" fill="#fff" opacity=".22" stroke="none"/>`;
 
 function body(type, c, a, o) {
-  const dark = shade(c, -34);
-  const belly = shade(c, 40);
+  const dark = shade(c, -36);
+  const belly = shade(c, 46);
+  const spot = shade(c, -22);
+
   switch (type) {
-    case 'sauropod':
-      return `
-        ${legs([58, 120], 106, 34, 17, dark)}
-        <path d="M46 86 Q14 88 2 114 Q26 104 52 106 Z" fill="${c}"/>
-        <ellipse cx="90" cy="92" rx="52" ry="30" fill="${c}"/>
-        <ellipse cx="92" cy="104" rx="36" ry="14" fill="${belly}"/>
-        <path d="M118 80 Q138 60 148 30 L166 32 Q160 72 140 100 Z" fill="${c}"/>
-        <ellipse cx="162" cy="28" rx="19" ry="12" fill="${c}"/>
-        ${legs([76, 102], 108, 32, 17, c)}
-        ${eye(166, 24)}${cheek(172, 33)}${smile(170, 31, 9)}
-        <g fill="${a}" opacity=".85"><circle cx="78" cy="78" r="5"/><circle cx="98" cy="72" r="4"/><circle cx="114" cy="82" r="3.5"/></g>`;
     case 'theropod': {
-      const s = o.sail
-        ? `<path d="M58 70 Q70 18 92 26 Q112 20 120 64 Z" fill="${a}"/>
-           <g stroke="${shade(a, -40)}" stroke-width="2" opacity=".6"><path d="M74 66 L76 34"/><path d="M90 64 L92 28"/><path d="M106 64 L108 34"/></g>`
+      const raptor = o.variant === 'raptor';
+      const sail = o.sail
+        ? `<path d="M58 66 C60 34 78 12 100 14 C116 16 124 34 120 58 Z" fill="${a}"/>
+           <g stroke="${shade(a, -45)}" stroke-width="2" stroke-linecap="round" opacity=".55" fill="none">
+             <path d="M70 64 C70 46 74 32 80 24"/><path d="M86 60 C88 42 92 28 98 18"/><path d="M102 58 C106 44 110 32 112 24"/></g>`
+        : '';
+      const crest = raptor
+        ? `<path d="M150 20 C146 10 138 6 130 8 C136 12 140 18 142 24 Z M160 18 C160 8 154 2 146 2 C150 8 152 14 152 20 Z" fill="${a}"/>`
         : '';
       return `
-        ${s}
-        <path d="M66 74 Q24 66 4 92 Q34 92 68 100 Z" fill="${c}"/>
-        <rect x="80" y="104" width="15" height="36" rx="6" fill="${dark}"/>
-        <ellipse cx="96" cy="82" rx="42" ry="29" fill="${c}" transform="rotate(-14 96 82)"/>
-        <ellipse cx="104" cy="94" rx="24" ry="14" fill="${belly}"/>
-        <rect x="104" y="104" width="16" height="36" rx="6" fill="${c}"/>
-        <ellipse cx="108" cy="100" rx="17" ry="20" fill="${c}"/>
-        <path d="M128 80 q12 3 13 14" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>
-        <rect x="118" y="20" width="66" height="42" rx="19" fill="${c}"/>
-        <path d="M146 54 L182 50" stroke="#1F2D3A" stroke-width="2.4" stroke-linecap="round"/>
-        <path d="M152 54 l3 5 l3 -5 M162 53 l3 5 l3 -5 M172 52 l3 5 l3 -5" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
-        ${eye(156, 34)}${cheek(170, 44)}
-        <circle cx="178" cy="30" r="1.8" fill="${dark}"/>
-        <g fill="${a}" opacity=".85"><circle cx="84" cy="66" r="4"/><circle cx="100" cy="62" r="3.5"/></g>`;
+        ${sail}
+        <path d="M74 88 C60 92 56 110 62 118 L64 136 C64 140 76 140 78 138 L76 122 C84 114 88 98 82 88 Z" fill="${dark}"/>
+        <path d="M66 136 h16 c4 0 4 5 0 5 h-16 z" fill="${dark}"/>
+        ${crest}
+        <path d="M4 90 C28 80 58 62 88 58 C104 56 116 50 124 40 C130 26 142 17 160 17
+          C178 17 193 24 193 36 C193 45 188 50 180 52 L150 54 C157 57 168 57 177 60
+          C175 67 160 71 146 69 C140 77 136 88 128 96 C118 108 100 113 86 111
+          C70 109 56 102 44 98 C30 96 16 96 4 90 Z" fill="${c}"/>
+        <path d="M128 90 C120 104 102 110 86 108 C98 100 114 94 126 84 Z" fill="${belly}"/>
+        <path d="M150 62 C158 64 168 64 174 62 C170 66 158 68 150 66 Z" fill="${belly}"/>
+        ${sheen('M40 82 C60 70 86 64 108 60 C96 68 70 74 40 82 Z')}
+        <g fill="${spot}" stroke="none"><ellipse cx="76" cy="72" rx="6" ry="3.5" transform="rotate(-14 76 72)"/><ellipse cx="96" cy="66" rx="5" ry="3" transform="rotate(-14 96 66)"/><ellipse cx="58" cy="80" rx="4.5" ry="2.8" transform="rotate(-18 58 80)"/></g>
+        <path d="M92 82 C114 78 122 102 110 116 L112 134 C112 139 100 140 98 138 L96 120 C82 114 78 92 92 82 Z" fill="${c}"/>
+        <path d="M98 135 h18 c4 0 4 5 0 5 h-18 z" fill="${c}"/>${toes(99, 139, 16)}
+        <path d="M132 84 C140 84 146 90 146 96 C144 98 142 98 141 96 C140 92 136 90 131 90 Z" fill="${dark}"/>
+        ${raptor ? `<path d="M98 132 C94 128 92 124 94 120 C96 124 98 126 102 128 Z" fill="${CREAM}"/>` : ''}
+        <path d="M152 54.5 L179 52.5" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+        <g fill="#fff" stroke="none"><path d="M156 54 l2.5 4.5 l2.5 -4.7 z"/><path d="M164 53.5 l2.5 4.5 l2.5 -4.7 z"/><path d="M172 53 l2.5 4.2 l2.3 -4.4 z"/></g>
+        ${eye(164, 33)}
+        <path d="M156 24 C160 21 166 21 170 23" fill="none" stroke="${dark}" stroke-width="2.4" stroke-linecap="round"/>
+        ${nostril(186, 32)}${cheek(176, 45)}`;
     }
+
+    case 'sauropod': {
+      const crest = o.variant === 'brachio'
+        ? `<path d="M166 16 C166 6 176 2 182 8 C184 12 182 16 178 18 Z" fill="${c}"/>`
+        : '';
+      return `
+        ${leg(122, 96, 14, 42, dark)}${leg(58, 94, 15, 44, dark)}
+        ${crest}
+        <path d="M2 116 C22 108 40 88 62 76 C80 64 106 62 124 70 C134 74 141 66 145 52
+          C150 36 152 22 160 16 C168 10 186 11 189 20 C192 28 186 32 176 32 C169 32 165 36 165 44
+          C165 60 160 80 150 94 C140 108 116 113 96 111 C76 109 60 103 50 98 C36 104 20 116 2 116 Z" fill="${c}"/>
+        <path d="M150 90 C140 104 118 109 96 108 C112 100 132 96 146 84 Z" fill="${belly}"/>
+        ${sheen('M64 78 C82 68 104 66 122 72 C104 72 84 74 64 78 Z')}
+        <g fill="${a}" opacity=".9" stroke="none"><ellipse cx="88" cy="74" rx="7" ry="4"/><ellipse cx="108" cy="72" rx="5.5" ry="3.4"/><ellipse cx="72" cy="82" rx="5" ry="3"/><ellipse cx="148" cy="58" rx="3.5" ry="2.4" transform="rotate(-60 148 58)"/></g>
+        ${leg(136, 98, 15, 40, c)}${leg(74, 96, 16, 42, c)}
+        ${eye(176, 21, 6.5)}
+        ${line('M178 28 C181 30 184 30 186 28', 2)}
+        ${nostril(187, 20)}${cheek(172, 29)}`;
+    }
+
     case 'ceratops':
       return `
-        ${legs([52, 106], 106, 30, 18, dark)}
-        <path d="M40 90 Q16 96 6 112 Q28 106 44 106 Z" fill="${c}"/>
-        <ellipse cx="84" cy="94" rx="52" ry="31" fill="${c}"/>
-        <ellipse cx="86" cy="106" rx="34" ry="13" fill="${belly}"/>
-        <circle cx="138" cy="70" r="32" fill="${a}"/>
-        <g fill="${shade(a, 30)}"><circle cx="118" cy="48" r="5"/><circle cx="138" cy="40" r="5"/><circle cx="158" cy="48" r="5"/></g>
-        ${legs([70, 124], 108, 28, 18, c)}
-        <ellipse cx="154" cy="90" rx="28" ry="21" fill="${c}"/>
-        <path d="M150 72 L174 42 L162 76 Z M162 74 L194 54 L172 80 Z" fill="#FFF6DC" stroke="${shade(c, -50)}" stroke-width="1.5" stroke-linejoin="round"/>
-        <path d="M176 90 L196 80 L180 98 Z" fill="#FFF6DC" stroke="${shade(c, -50)}" stroke-width="1.5" stroke-linejoin="round"/>
-        ${eye(158, 84)}${cheek(166, 96)}${smile(160, 100, 10)}`;
-    case 'stego':
+        ${leg(104, 104, 15, 34, dark)}${leg(44, 102, 16, 36, dark)}
+        <path d="M128 90 C114 62 130 34 156 36 C178 38 186 58 178 74 C170 86 150 96 128 90 Z" fill="${a}"/>
+        <g fill="${shade(a, 34)}" stroke="none"><circle cx="134" cy="52" r="4.5"/><circle cx="148" cy="41" r="4.5"/><circle cx="164" cy="40" r="4.5"/><circle cx="176" cy="50" r="4"/></g>
+        <path d="M140 84 C142 70 150 64 156 62" fill="none" stroke="${shade(a, -30)}" stroke-width="2" opacity=".5"/>
+        <path d="M8 104 C22 96 40 82 60 74 C84 64 114 66 128 78 C136 86 138 96 134 104
+          C128 114 110 118 92 118 C72 118 52 112 40 108 C30 106 18 106 8 104 Z" fill="${c}"/>
+        <path d="M128 102 C120 112 104 116 88 116 C102 108 116 104 126 96 Z" fill="${belly}"/>
+        ${sheen('M44 86 C64 72 92 66 116 70 C94 72 68 78 44 86 Z')}
+        <g fill="${spot}" stroke="none"><ellipse cx="74" cy="80" rx="6" ry="3.6"/><ellipse cx="96" cy="76" rx="5" ry="3"/><ellipse cx="58" cy="90" rx="4" ry="2.6"/></g>
+        ${leg(118, 106, 16, 32, c)}${leg(58, 104, 17, 34, c)}
+        <path d="M156 74 C160 58 170 46 186 38 C178 52 172 64 168 76 Z" fill="${CREAM}"/>
+        <path d="M168 78 C174 62 184 52 198 46 C190 60 184 70 178 80 Z" fill="${CREAM}"/>
+        <path d="M140 82 C146 68 168 66 182 76 C192 84 194 96 186 102 C176 106 160 106 150 102 C142 98 138 90 140 82 Z" fill="${c}"/>
+        <path d="M183 87 C191 88 196 96 190 103 C186 102 184 96 183 87 Z" fill="${dark}"/>
+        <path d="M181 84 C185 78 189 74 195 72 C193 78 191 84 187 88 Z" fill="${CREAM}"/>
+        ${eye(164, 84, 6.8)}
+        ${line('M162 97 C166 100 171 100 175 97', 2.2)}
+        ${nostril(184, 86)}${cheek(156, 95)}`;
+
+    case 'stego': {
+      const plate = (x, y, h, tilt) => `<path transform="rotate(${tilt} ${x} ${y})" d="M${x} ${y} C${x - 9} ${y - h * 0.45} ${x - 6} ${y - h} ${x} ${y - h} C${x + 6} ${y - h} ${x + 9} ${y - h * 0.45} ${x} ${y} Z"/>`;
       return `
-        ${legs([58, 116], 108, 30, 17, dark)}
-        <g fill="${a}" stroke="${shade(a, -40)}" stroke-width="1.5" stroke-linejoin="round">
-          <path d="M52 76 L58 50 L70 72 Z"/><path d="M68 68 L78 36 L90 66 Z"/><path d="M88 64 L100 30 L110 64 Z"/>
-          <path d="M108 66 L120 38 L128 70 Z"/><path d="M124 74 L136 52 L140 80 Z"/>
-        </g>
-        <path d="M46 92 Q20 92 4 104 Q26 108 50 106 Z" fill="${c}"/>
-        <g fill="#FFF6DC" stroke="${shade(c, -50)}" stroke-width="1.4"><path d="M12 100 L4 86 L18 98 Z"/><path d="M20 99 L16 84 L26 97 Z"/></g>
-        <ellipse cx="94" cy="94" rx="54" ry="29" fill="${c}"/>
-        <ellipse cx="94" cy="106" rx="36" ry="12" fill="${belly}"/>
-        ${legs([76, 134], 110, 28, 17, c)}
-        <path d="M138 92 Q152 90 156 100 L142 108 Z" fill="${c}"/>
-        <ellipse cx="164" cy="104" rx="20" ry="13" fill="${c}"/>
-        ${eye(166, 99)}${cheek(174, 108)}${smile(170, 108, 8)}`;
+        <g fill="${a}">${plate(58, 82, 22, -24)}${plate(76, 72, 30, -14)}${plate(96, 66, 36, -2)}${plate(116, 68, 30, 10)}${plate(134, 78, 22, 22)}</g>
+        <g fill="${shade(a, 30)}" stroke="none" opacity=".6"><path d="M96 62 C93 52 94 42 96 36 C98 42 99 52 96 62 Z"/><path d="M76 68 C73 60 74 52 76 48 C78 52 79 60 76 68 Z"/></g>
+        ${leg(124, 106, 13, 32, dark)}${leg(54, 100, 16, 38, dark)}
+        <path d="M14 102 L0 86 L22 98 Z M26 99 L18 82 L34 96 Z" fill="${CREAM}"/>
+        <path d="M4 104 C20 100 40 86 60 78 C84 64 116 62 136 76 C148 84 156 92 160 98
+          C168 95 182 96 186 104 C190 112 180 117 170 115 C160 114 152 112 146 112
+          C130 118 110 120 90 118 C70 116 54 110 44 106 C30 106 16 106 4 104 Z" fill="${c}"/>
+        <path d="M142 110 C128 116 108 118 90 116 C106 110 124 106 138 102 Z" fill="${belly}"/>
+        ${sheen('M48 88 C70 74 100 68 126 72 C102 74 74 80 48 88 Z')}
+        <g fill="${spot}" stroke="none"><ellipse cx="80" cy="86" rx="5" ry="3"/><ellipse cx="100" cy="82" rx="5.5" ry="3.2"/><ellipse cx="118" cy="86" rx="4.5" ry="2.8"/></g>
+        ${leg(136, 108, 14, 30, c)}${leg(68, 102, 17, 36, c)}
+        ${eye(176, 104, 5.8)}
+        ${line('M176 111 C179 113 182 113 184 111', 2)}
+        ${nostril(185, 103)}${cheek(170, 110)}`;
+    }
+
     case 'ankylo':
       return `
-        ${legs([54, 118], 112, 26, 18, dark)}
-        <path d="M44 100 Q24 98 16 102 L18 110 Q30 108 46 112 Z" fill="${c}"/>
-        <circle cx="12" cy="104" r="12" fill="${a}" stroke="${shade(a, -40)}" stroke-width="2"/>
-        <ellipse cx="94" cy="100" rx="58" ry="25" fill="${c}"/>
-        <g fill="${a}" stroke="${shade(a, -40)}" stroke-width="1.4">
-          <circle cx="58" cy="88" r="6"/><circle cx="76" cy="80" r="7"/><circle cx="96" cy="77" r="7"/>
-          <circle cx="116" cy="80" r="7"/><circle cx="134" cy="88" r="6"/>
-          <circle cx="68" cy="98" r="4"/><circle cx="88" cy="92" r="4.5"/><circle cx="108" cy="92" r="4.5"/><circle cx="126" cy="98" r="4"/>
+        ${leg(122, 112, 14, 26, dark)}${leg(50, 110, 15, 28, dark)}
+        <path d="M36 106 C24 106 14 108 8 108 L8 115 C16 117 26 117 38 116 Z" fill="${c}"/>
+        <path d="M-2 111 C-2 102 8 98 14 102 C20 105 20 117 14 120 C8 124 -2 120 -2 111 Z" fill="${a}"/>
+        <path d="M30 108 C40 80 80 70 110 72 C140 74 156 86 160 100
+          C166 98 180 98 186 106 C190 116 180 120 168 118 C150 120 130 122 100 122
+          C70 122 46 118 30 114 Z" fill="${c}"/>
+        <g fill="${CREAM}"><path d="M40 112 L32 120 L46 116 Z"/><path d="M64 118 L58 128 L72 120 Z"/><path d="M96 121 L92 131 L104 122 Z"/><path d="M128 120 L126 130 L136 120 Z"/></g>
+        <path d="M150 112 C130 118 104 120 80 118 C104 114 130 110 152 104 Z" fill="${belly}"/>
+        <g fill="${a}" stroke="${shade(a, -40)}" stroke-width="1.2">
+          <ellipse cx="56" cy="94" rx="7" ry="5"/><ellipse cx="74" cy="84" rx="8" ry="5.5"/><ellipse cx="96" cy="79" rx="8.5" ry="5.5"/>
+          <ellipse cx="118" cy="80" rx="8" ry="5.5"/><ellipse cx="138" cy="88" rx="7" ry="5"/>
+          <ellipse cx="66" cy="104" rx="5.5" ry="4"/><ellipse cx="86" cy="97" rx="6" ry="4"/><ellipse cx="108" cy="95" rx="6" ry="4"/><ellipse cx="128" cy="100" rx="5.5" ry="4"/>
         </g>
-        ${legs([74, 136], 114, 24, 18, c)}
-        <ellipse cx="160" cy="106" rx="22" ry="15" fill="${c}"/>
-        <path d="M146 94 L150 86 L156 94 M164 92 L170 84 L174 94" fill="${a}" stroke="${shade(a, -40)}" stroke-width="1.4" stroke-linejoin="round"/>
-        ${eye(164, 102)}${cheek(172, 112)}${smile(166, 112, 9)}`;
+        ${sheen('M60 84 C80 74 110 72 136 80 C110 78 84 80 60 84 Z')}
+        ${leg(136, 114, 15, 24, c)}${leg(64, 112, 16, 26, c)}
+        <path d="M160 100 L156 90 L166 98 Z M172 99 L174 89 L178 100 Z" fill="${a}"/>
+        ${eye(174, 107, 5.8)}
+        ${line('M172 114 C175 116 179 116 182 114', 2)}
+        ${nostril(185, 107)}${cheek(168, 113)}`;
+
     case 'ptero':
       return `
-        <path d="M96 76 L14 44 Q36 70 58 100 Z" fill="${a}"/>
-        <path d="M104 76 L186 44 Q164 70 142 100 Z" fill="${a}"/>
-        <path d="M96 76 L14 44 L30 58 Z M104 76 L186 44 L170 58 Z" fill="${shade(a, -30)}"/>
-        <ellipse cx="100" cy="86" rx="20" ry="17" fill="${c}"/>
-        <ellipse cx="100" cy="92" rx="12" ry="9" fill="${shade(c, 40)}"/>
-        <path d="M108 60 L84 38 L112 52 Z" fill="${shade(c, -30)}"/>
-        <ellipse cx="114" cy="62" rx="15" ry="11" fill="${c}"/>
-        <path d="M124 58 L158 66 L124 70 Z" fill="#FFD23F" stroke="#D9A400" stroke-width="1.4" stroke-linejoin="round"/>
-        ${eye(114, 60)}${cheek(108, 70)}
-        <path d="M92 102 l-4 10 M108 102 l4 10" stroke="${shade(c, -34)}" stroke-width="4" stroke-linecap="round"/>`;
+        <path d="M112 76 C138 58 168 44 197 40 C182 56 170 76 160 94 C144 86 126 84 112 88 Z" fill="${shade(a, -14)}"/>
+        <path d="M197 40 C180 52 168 66 160 80" fill="none" stroke="${shade(a, -50)}" stroke-width="1.6" opacity=".5"/>
+        <path d="M96 76 C70 58 40 44 3 40 C18 56 30 76 40 94 C56 86 76 84 96 88 Z" fill="${a}"/>
+        <path d="M3 40 C20 52 32 66 40 80" fill="none" stroke="${shade(a, -50)}" stroke-width="1.6" opacity=".5"/>
+        <path d="M90 82 C90 68 118 68 118 84 C118 98 110 108 104 110 C98 108 90 98 90 82 Z" fill="${c}"/>
+        <path d="M96 88 C98 100 102 104 104 106 C108 102 112 96 112 88 C106 92 100 92 96 88 Z" fill="${belly}"/>
+        <path d="M100 108 l-4 9 M108 108 l4 9" fill="none" stroke="${dark}" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M104 62 C96 50 84 42 70 40 C82 50 92 60 100 70 Z" fill="${shade(c, -26)}"/>
+        <path d="M98 72 C98 58 118 55 123 66 L160 71 C152 76 134 78 121 79 C108 81 98 81 98 72 Z" fill="${c}"/>
+        <path d="M123 72 L158 72" fill="none" stroke="${shade(c, -50)}" stroke-width="1.5" opacity=".6"/>
+        ${eye(112, 67, 6)}${cheek(106, 76)}`;
+
     default:
       return '';
   }
@@ -122,13 +179,18 @@ export function dinoSVG(type, opts = {}) {
   const color = opts.silhouette ? '#3C4A57' : opts.color || '#7BC67E';
   const accent = opts.silhouette ? '#4E5D6B' : opts.accent || '#FFD23F';
   let inner = body(type, color, accent, opts);
-  if (opts.silhouette) inner = inner.replace(/fill="#fff"/g, 'fill="#4E5D6B"').replace(/fill="#FFF6DC"/g, 'fill="#4E5D6B"').replace(/#FF8FA3/g, '#3C4A57').replace(/#FFD23F/g, '#4E5D6B');
+  if (opts.silhouette) {
+    inner = inner.replace(/fill="#fff"/g, 'fill="#4E5D6B"').replaceAll(CREAM, '#4E5D6B')
+      .replace(/#FF8FA3/g, '#3C4A57').replaceAll(INK, '#2E3A45');
+  }
   const flip = opts.flip ? ' transform="translate(200 0) scale(-1 1)"' : '';
-  const outline = opts.silhouette ? '#2E3A45' : shade(color, -70);
-  const ground = type === 'ptero' ? '<ellipse cx="100" cy="144" rx="34" ry="4" fill="#1F2D3A" opacity=".1"/>'
-    : '<ellipse cx="96" cy="141" rx="74" ry="6" fill="#1F2D3A" opacity=".14"/>';
+  const outline = opts.silhouette ? '#2E3A45' : shade(color, -72);
+  const ground = type === 'ptero'
+    ? '<ellipse cx="100" cy="144" rx="34" ry="4" fill="#1F2D3A" opacity=".1"/>'
+    : '<ellipse cx="96" cy="141" rx="76" ry="6" fill="#1F2D3A" opacity=".14"/>';
   const label = opts.label ? ` aria-label="${opts.label}"` : ' aria-hidden="true"';
-  return `<svg class="dino dino--${type}${opts.silhouette ? ' dino--locked' : ''}" viewBox="0 0 200 150"${opts.par ? ` preserveAspectRatio="${opts.par}"` : ''} role="img"${label}>
+  // 2단계 그리기: 전체를 두꺼운 선으로 한 번(외곽선) → 그 위에 색을 칠해 이음선 없는 윤곽
+  return `<svg class="dino dino--${type}${opts.silhouette ? ' dino--locked' : ''}" viewBox="-4 0 206 150"${opts.par ? ` preserveAspectRatio="${opts.par}"` : ''} role="img"${label}>
     <g${flip}>${opts.noShadow ? '' : ground}
     <g class="dino-body">
       <g stroke="${outline}" stroke-width="5" stroke-linejoin="round" aria-hidden="true">${inner}</g>

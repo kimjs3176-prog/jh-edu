@@ -2,6 +2,7 @@ import { DINOS, DIET, HANGUL, CHO, JUNG, compose, ABC, NUMBERS, quizPool, MENU }
 import { dinoSVG } from './dinos.js';
 import { say, ko, en, sfx } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
+import { initAutoUpdate } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
 
 /* ---------- 작은 도우미 ---------- */
@@ -863,7 +864,5 @@ store.subscribe((s) => {
 window.addEventListener('hashchange', route);
 route();
 
-// 오프라인 사용을 위한 서비스 워커
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
+// 오프라인 사용 + 자동 업데이트
+initAutoUpdate();

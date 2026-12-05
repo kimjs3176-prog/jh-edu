@@ -1,13 +1,17 @@
-// 오프라인 캐시: 한 번 열면 인터넷 없이도 공부할 수 있어요.
-const CACHE = 'dino-words-v4';
+// 오프라인 캐시 + 자동 업데이트
+// - 앱 파일(같은 주소): 인터넷이 되면 최신 파일을 먼저 받고(네트워크 우선), 안 되면 캐시로 열어요.
+// - 글꼴 같은 외부 파일: 캐시 우선.
+// - 새 버전을 배포할 때 VERSION 만 올리면, 앱이 알아서 새 버전으로 바뀌어요.
+const VERSION = 5;
+const CACHE = `dino-words-v${VERSION}`;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/data.js', './js/dinos.js', './js/audio.js', './js/store.js', './js/learning.js',
+  './js/app.js', './js/data.js', './js/dinos.js', './js/audio.js', './js/store.js', './js/learning.js', './js/update.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -17,16 +21,26 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// 앱 파일은 캐시 우선, 글꼴(외부)은 받아 온 뒤 캐시에 저장
+const put = (req, res) => {
+  if (res.ok || res.type === 'opaque') {
+    const copy = res.clone();
+    caches.open(CACHE).then((c) => c.put(req, copy));
+  }
+  return res;
+};
+
+// 느린 인터넷에서는 3초만 기다리고 캐시로 열어요
+const networkFirst = (req) => new Promise((resolve) => {
+  let done = false;
+  const fallback = () => caches.match(req).then((hit) => hit || caches.match('./index.html'));
+  const timer = setTimeout(() => fallback().then((r) => { if (r && !done) { done = true; resolve(r); } }), 3000);
+  fetch(req, { cache: 'no-cache' }).then((res) => { put(req, res); if (!done) { done = true; clearTimeout(timer); resolve(res); } })
+    .catch(() => fallback().then((r) => { if (!done) { done = true; clearTimeout(timer); resolve(r || Response.error()); } }));
+});
+
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-      if (res.ok || res.type === 'opaque') {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
-      }
-      return res;
-    }).catch(() => caches.match('./index.html'))),
-  );
+  const url = new URL(e.request.url);
+  if (url.origin === self.location.origin) { e.respondWith(networkFirst(e.request)); return; }
+  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => put(e.request, res))));
 });

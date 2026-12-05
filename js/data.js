@@ -18,7 +18,7 @@ export const DINOS = [
     enFact: 'It ate plants. It had a big shield behind its head.',
   },
   {
-    id: 'brachio', type: 'sauropod', color: '#6DBB72', accent: '#3E8E4A',
+    id: 'brachio', type: 'sauropod', variant: 'brachio', color: '#6DBB72', accent: '#3E8E4A',
     ko: '브라키오사우루스', en: 'Brachiosaurus',
     diet: 'plant', size: '25m',
     koSay: '나는 목이 아주 길어요!', enSay: 'My neck is very long!',
@@ -58,7 +58,7 @@ export const DINOS = [
     enFact: 'It had a big sail on its back. It could swim, too.',
   },
   {
-    id: 'raptor', type: 'theropod', color: '#D98BB5', accent: '#9C4F7A',
+    id: 'raptor', type: 'theropod', variant: 'raptor', color: '#D98BB5', accent: '#9C4F7A',
     ko: '벨로키랍토르', en: 'Velociraptor',
     diet: 'meat', size: '2m',
     koSay: '나는 아주 빨리 달려요!', enSay: 'I can run very fast!',
