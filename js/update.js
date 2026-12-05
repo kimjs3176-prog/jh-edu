@@ -6,7 +6,8 @@ const onHome = () => !location.hash || location.hash === '#/' || location.hash =
 const busy = () => !!document.querySelector('.sheet-wrap, .celebrate');
 
 export function initAutoUpdate() {
-  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  // 안드로이드 앱(APK)은 파일을 앱 안에 담고 있어서 서비스 워커가 필요 없어요(앱 업데이트로 바뀜)
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:' || window.AndroidTTS) return;
   let controller = navigator.serviceWorker.controller; // 처음 설치 때는 새로 고칠 필요 없음
   let pending = false;
 

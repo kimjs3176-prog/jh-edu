@@ -1,0 +1,42 @@
+# 안드로이드 앱(APK) 만들기: 이 브랜치에 올리면 APK를 만들어 Releases 에 올려요.
+name: Build Android APK
+
+on:
+  push:
+    branches: [ccr-e629d338-4qdpz7]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Build APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          gradle -p android assembleRelease --no-daemon
+          cp android/app/build/outputs/apk/release/app-release.apk dino-words.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dino-words-apk
+          path: dino-words.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "apk-v1.0.${{ github.run_number }}" dino-words.apk \
+            --target "${{ github.sha }}" \
+            --title "공룡 말놀이 APK 1.0.${{ github.run_number }}" \
+            --notes "태블릿에서 내려받아 설치하세요. (설정에서 '알 수 없는 앱 설치'를 허용해야 해요)"

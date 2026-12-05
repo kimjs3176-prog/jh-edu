@@ -17,7 +17,14 @@ const pickVoice = (lang) => {
 
 // 여러 문장을 순서대로 읽어 줍니다. items: [{text, lang:'ko'|'en'}]
 export function say(items) {
-  if (!store.get().sound || !window.speechSynthesis) return;
+  if (!store.get().sound) return;
+  // 안드로이드 앱(APK) 안에서는 웹 음성 합성이 없어서, 앱이 넣어 준 기기 음성(AndroidTTS)으로 읽어요
+  if (window.AndroidTTS) {
+    const list = (Array.isArray(items) ? items : [items]).map(({ text, lang }) => ({ text, lang }));
+    window.AndroidTTS.speak(JSON.stringify(list));
+    return;
+  }
+  if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
   const list = Array.isArray(items) ? items : [items];
   list.forEach(({ text, lang }) => {
