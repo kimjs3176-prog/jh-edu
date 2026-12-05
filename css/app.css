@@ -1547,3 +1547,16 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
 .need.is-up { animation: needUp 700ms cubic-bezier(0.23, 1, 0.32, 1); }
 @keyframes needUp { 0% { transform: scale(1); } 35% { transform: scale(1.08); box-shadow: 0 0 0 4px #FFD66B; } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .need.is-up { animation: none; box-shadow: 0 0 0 3px #FFD66B; } }
+
+/* ---------- 별 받기: 반짝 터지고 별이 별 칸으로 날아가요 ---------- */
+.star-fly { position: fixed; inset: 0; pointer-events: none; z-index: 80; }
+.star-spark { position: absolute; width: 12px; height: 12px; border-radius: 50%; opacity: 0; }
+.star-flyer { position: absolute; width: 40px; height: 40px; opacity: 0; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .18)); will-change: transform, opacity; }
+.star-flyer svg { width: 100%; height: 100%; }
+.star-count.is-bump { animation: starBump 420ms cubic-bezier(0.23, 1, 0.32, 1); }
+.star-count.is-bump svg { animation: starSpin 420ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes starBump { 0% { transform: scale(1); } 30% { transform: scale(1.18); box-shadow: 0 0 0 6px rgb(255 201 60 / .35), var(--shadow); } 100% { transform: scale(1); } }
+@keyframes starSpin { 0% { transform: rotate(0); } 100% { transform: rotate(72deg); } }
+@media (prefers-reduced-motion: reduce) { .star-count.is-bump, .star-count.is-bump svg { animation: none; } .star-count.is-bump { box-shadow: 0 0 0 4px rgb(255 201 60 / .5), var(--shadow); } }
+.star-flyer { color: var(--egg); }
+.star-flyer svg { filter: drop-shadow(0 1px 0 #D9A400); }

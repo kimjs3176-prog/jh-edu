@@ -2255,8 +2255,54 @@ function flushCelebration() {
     <a class="btn-pill" href="#/stickers">${ICON.star}${bilingual('스티커 보러 가기', 'See my stickers')}</a>
   </div>`, () => say([ko(`새 스티커! ${d.ko}`), en(d.en)]));
 }
+// 별을 받으면: 누른 자리에서 반짝 터지고, 별이 포물선을 그리며 위쪽 별 칸으로 날아가 쏙 들어가요
+let lastTap = null, lastStars = store.get().stars;
+addEventListener('pointerdown', (e) => { lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+const starFly = (n) => {
+  const counter = $$('.star-count').find((c) => c.offsetParent) || null;
+  if (!counter) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bump = () => { counter.classList.remove('is-bump'); void counter.offsetWidth; counter.classList.add('is-bump'); };
+  if (reduce) { bump(); return; }
+  const cr = counter.getBoundingClientRect();
+  const to = { x: cr.left + cr.height / 2, y: cr.top + cr.height / 2 };
+  const from = lastTap && Date.now() - lastTap.t < 3000 ? lastTap : { x: innerWidth / 2, y: innerHeight * .55 };
+  const layer = document.createElement('div');
+  layer.className = 'star-fly'; layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 1600);
+  // 반짝 터짐
+  const COLORS = ['#FFC93C', '#FF8FA3', '#7FD1AE', '#8DB7FF', '#FFB36B'];
+  for (let i = 0; i < 10; i++) {
+    const dot = document.createElement('i');
+    dot.className = 'star-spark';
+    dot.style.left = `${from.x}px`; dot.style.top = `${from.y}px`; dot.style.background = COLORS[i % COLORS.length];
+    layer.appendChild(dot);
+    const ang = (i / 10) * Math.PI * 2, d = 46 + (i % 3) * 14;
+    dot.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(ang) * d}px), calc(-50% + ${Math.sin(ang) * d}px)) scale(1)`, opacity: 1, offset: .55 },
+      { transform: `translate(calc(-50% + ${Math.cos(ang) * d * 1.2}px), calc(-50% + ${Math.sin(ang) * d * 1.2 + 12}px)) scale(.2)`, opacity: 0 }], { duration: 650, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' });
+  }
+  // 날아가는 별 (최대 3개)
+  const dx = to.x - from.x, dy = to.y - from.y;
+  for (let i = 0; i < Math.min(3, n); i++) {
+    const st = document.createElement('span');
+    st.className = 'star-flyer'; st.innerHTML = ICON.star;
+    st.style.left = `${from.x}px`; st.style.top = `${from.y}px`;
+    layer.appendChild(st);
+    const lift = Math.min(160, 60 + Math.abs(dx) * .15);
+    const a = st.animate([
+      { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.5) rotate(40deg)', opacity: 1, offset: .18 },
+      { transform: `translate(calc(-50% + ${dx * .45}px), calc(-50% + ${dy * .2 - lift}px)) scale(1.2) rotate(200deg)`, offset: .55 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.6) rotate(360deg)`, opacity: 1 }],
+      { duration: 900, delay: 120 + i * 110, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' });
+    a.onfinish = () => { st.style.visibility = 'hidden'; bump(); };
+  }
+};
 store.subscribe((s) => {
   $$('[data-stars]').forEach((b) => (b.textContent = s.stars));
+  if (s.stars > lastStars) starFly(s.stars - lastStars);
+  lastStars = s.stars;
   const k = Math.floor(s.stars / STARS_PER_STICKER);
   if (k > lastStickers && k <= CAST().length) {
     pendingSticker = CAST()[k - 1];
