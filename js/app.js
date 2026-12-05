@@ -51,14 +51,31 @@ function openSheet(inner, onOpen) {
       <button class="btn-round sheet-close" aria-label="닫기 (Close)">${ICON.erase}</button>
       ${inner}
     </div></div>`);
+  const opener = document.activeElement;
+  const behind = $('#app');
+  behind.inert = true; // 창이 열린 동안 뒤 화면은 누르거나 Tab으로 갈 수 없음
   document.body.appendChild(el);
   requestAnimationFrame(() => { el.classList.add('is-open'); $('.sheet-close', el).focus({ preventScroll: true }); });
+  let closed = false;
   const close = () => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKey);
     el.classList.remove('is-open');
+    behind.inert = false;
     setTimeout(() => el.remove(), 260);
     window.speechSynthesis?.cancel();
+    if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
   };
-  const onKey = (e) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); } };
+  // Esc로 닫기, Tab은 창 안에서만 돌기
+  const onKey = (e) => {
+    if (e.key === 'Escape') return close();
+    if (e.key !== 'Tab') return;
+    const f = $$('button, a[href]', el).filter((x) => !x.disabled);
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
   document.addEventListener('keydown', onKey);
   $('.sheet-scrim', el).onclick = close;
   $('.sheet-close', el).onclick = close;
@@ -213,6 +230,14 @@ screens.book = () => {
     const dx = e.clientX - sx; sx = null;
     if (Math.abs(dx) > 60) go(idx + (dx < 0 ? 1 : -1));
   });
+  // 키보드 ← → 로 넘기기
+  const onArrow = (e) => {
+    if (document.querySelector('.sheet-wrap')) return;
+    if (e.key === 'ArrowRight') go(idx + 1);
+    if (e.key === 'ArrowLeft') go(idx - 1);
+  };
+  document.addEventListener('keydown', onArrow);
+  el._cleanup = () => document.removeEventListener('keydown', onArrow);
   render();
   return el;
 };
@@ -714,6 +739,7 @@ function route() {
   lastTileRect = null;
   window.speechSynthesis?.cancel();
   $$('.sheet-wrap').forEach((s) => s.remove());
+  root.inert = false;
   (next.querySelector('h1, .brand') || next).focus?.({ preventScroll: true });
   if (forward) sfx.pop();
 }

@@ -1,5 +1,5 @@
 // 오프라인 캐시: 한 번 열면 인터넷 없이도 공부할 수 있어요.
-const CACHE = 'dino-words-v2';
+const CACHE = 'dino-words-v3';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/data.js', './js/dinos.js', './js/audio.js', './js/store.js',

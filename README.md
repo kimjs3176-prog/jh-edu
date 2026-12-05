@@ -56,6 +56,8 @@ LICENSES.md           저작권과 사용한 재료 안내
 그림·효과음·아이콘은 모두 직접 만든 것이고, 글꼴은 SIL OFL 무료 글꼴입니다. 자세한 내용은 [LICENSES.md](LICENSES.md)를 보세요.
 
 ## 사용한 스킬과 플러그인
+- **ui-design-review** 플러그인(ui-review): 태블릿 가로·세로·휴대폰 크기에서 화면을 직접 띄워 디자인 리뷰
+- **icons8** 플러그인(ux-check): 키보드 조작, 창 초점, 뒤로 가기, 터치 크기(44px), 글자 대비 점검 후 수정
 - **frontend-design** 스킬: 색·글꼴·레이아웃 설계 원칙
 - **icons8 motion** 스킬: 화면 전환과 누름 효과의 움직임 값(easing, 시간, 움직임 줄이기 설정 대응)
 - **onlyfonts** 플러그인: 무료 한글 글꼴 선정(Bagel Fat One, Pretendard)
