@@ -157,7 +157,7 @@ function body(type, c, a, o) {
     case 'hadro': {
       // 파라사우롤로푸스: 머리 뒤로 길게 뻗은 관 모양 볏, 오리 같은 부리
       const ig = o.variant === 'iguano';
-      // 이구아노돈: 굵은 허벅지의 튼튼한 뒷다리 + 가는 앞다리, 앞발 엄지에 위로 솟은 가시
+      // 오리주둥이 공룡 모두: 몸에 붙은 굵은 허벅지의 뒷다리 + 가는 앞다리 (이구아노돈만 앞발 엄지 가시)
       const hind = (dx, fill) => `
         <path d="M${78 + dx} 80 C${102 + dx} 76 ${110 + dx} 100 ${98 + dx} 114 L${100 + dx} 134 C${100 + dx} 139 ${88 + dx} 140 ${86 + dx} 138 L${84 + dx} 118 C${70 + dx} 112 ${64 + dx} 90 ${78 + dx} 80 Z" fill="${fill}"/>
         <path d="M${86 + dx} 135 h18 c4 0 4 5 0 5 h-18 z" fill="${fill}"/>${toes(87 + dx, 139, 16)}`;
@@ -166,7 +166,7 @@ function body(type, c, a, o) {
         <path d="M${138 + dx} 133 h15 c3.5 0 3.5 5 0 5 h-15 z" fill="${fill}"/>${toes(139 + dx, 137, 13)}
         ${spikeOn ? `<path d="M${148 + dx} 124 C${155 + dx} 121 ${161 + dx} 114 ${164 + dx} 104 C${158 + dx} 110 ${153 + dx} 114 ${148 + dx} 115 Z" fill="${CREAM}"/>` : ''}`;
       return `
-        ${ig ? `${pt('pt-la', 66, 84, hind(-20, dark))}${pt('pt-lb', 134, 102, arm(-10, dark, false))}` : `${pt('pt-la', 68, 100, leg(60, 98, 17, 40, dark))}${pt('pt-lb', 137, 106, leg(132, 104, 10, 34, dark))}`}
+        ${pt('pt-la', 66, 84, hind(-20, dark))}${pt('pt-lb', 130, 102, arm(-14, dark, false))}
         <g class="pt pt-rock" style="transform-origin:105px 100px">${o.variant === 'coryth'
           ? `<path d="M156 42 C150 26 160 14 174 16 C186 18 190 30 184 40 Z" fill="${a}"/><path d="M162 32 C164 24 172 20 180 24" fill="none" stroke="${shade(a, 40)}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`
           : o.variant === 'iguano' ? ''
@@ -184,7 +184,7 @@ function body(type, c, a, o) {
         <path d="M150 92 C140 104 124 110 104 110 C120 104 136 98 148 84 Z" fill="${belly}"/>
         ${sheen('M48 84 C70 72 100 68 124 72 C100 74 72 78 48 84 Z')}
         <g fill="${spot}" stroke="none"><ellipse cx="76" cy="82" rx="6" ry="3.5"/><ellipse cx="98" cy="77" rx="5.5" ry="3.2"/><ellipse cx="118" cy="80" rx="4.5" ry="2.8"/><ellipse cx="62" cy="90" rx="4" ry="2.6"/></g></g>
-        ${ig ? `${pt('pt-lb', 86, 84, hind(0, c))}${pt('pt-la', 144, 102, arm(0, c, true))}` : `${pt('pt-lb', 85, 102, leg(76, 100, 19, 38, c))}${pt('pt-la', 149, 108, leg(144, 106, 11, 32, c))}`}
+        ${pt('pt-lb', 86, 84, hind(0, c))}${pt('pt-la', 140, 102, arm(-4, c, ig))}
         <g class="pt pt-rock" style="transform-origin:105px 100px"><path d="M180 50.5 C184 52 189 52 193 50" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
         ${eye(172, 44, 5.8)}
         ${nostril(188, 44)}${cheek(166, 51)}</g>`;
