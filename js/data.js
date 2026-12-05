@@ -226,6 +226,16 @@ export const DINOS = [
     koFact: '공룡과 함께 살았던 바다 친구예요. 지느러미로 헤엄쳤어요.',
     enFact: 'It lived in the sea with flippers to swim.',
   },
+  {
+    // 공룡이 아니에요: 공룡이 사라진 한참 뒤, 빙하 시대에 살던 검치호랑이
+    id: 'smilo', type: 'mammal', color: '#E2B572', accent: '#F4DDB0',
+    ko: '스밀로돈', en: 'Smilodon',
+    diet: 'meat', size: '1.8m',
+    koSay: '내 송곳니는 칼처럼 길어요!', enSay: 'My teeth are as long as swords!',
+    more: [{ ko: '나는 공룡이 아니라 커다란 고양이 친구예요!', en: 'I am not a dinosaur. I am a big cat!' }, { ko: '추운 얼음 시대에 살았어요. 어흥!', en: 'I lived in the Ice Age. Roar!' }],
+    koFact: '공룡이 사라지고 아주 오랜 뒤, 얼음 시대에 살던 검치호랑이예요. 긴 송곳니가 있었어요.',
+    enFact: 'A saber-toothed cat from the Ice Age, long after the dinosaurs.',
+  },
 ];
 
 // 공룡 소개 대사: 첫 대사(koSay/enSay) + 더 많은 대사(more)

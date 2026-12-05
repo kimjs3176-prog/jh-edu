@@ -69,7 +69,7 @@ export async function collect() {
     [st.ko, st.ko.replace(' 공룡', '')].forEach((l) => ko(`와! ${iga(l)} 됐어요!`));
     en(`Now a ${st.en.toLowerCase()}!`);
   });
-  [['하늘의 왕', 'Sky king'], ['바다의 왕', 'Sea king']].forEach(([k, e]) => { ko(`와! ${iga(k)} 됐어요!`); en(`Now a ${e.toLowerCase()}!`); });
+  [['하늘의 왕', 'Sky king'], ['바다의 왕', 'Sea king'], ['얼음 시대의 왕', 'Ice Age king']].forEach(([k, e]) => { ko(`와! ${iga(k)} 됐어요!`); en(`Now a ${e.toLowerCase()}!`); });
   const N = (n) => NUMBERS[n - 1];
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   UNITS.forEach((U) => {

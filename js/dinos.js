@@ -242,6 +242,32 @@ function body(type, c, a, o) {
         ${nostril(184, 86)}${cheek(156, 95)}</g></g>`;
     }
 
+    case 'mammal': {
+      // 스밀로돈(검치호랑이): 공룡이 아니라 빙하 시대의 고양이과 동물. 짧은 꼬리, 튼튼한 앞다리, 아래로 긴 송곳니 두 개
+      const ear = (x, y) => `<path d="M${x - 8} ${y + 10} C${x - 8} ${y - 2} ${x - 2} ${y - 10} ${x + 4} ${y - 10} C${x + 8} ${y - 4} ${x + 9} ${y + 4} ${x + 7} ${y + 10} Z" fill="${c}"/>
+        <path d="M${x - 3} ${y + 7} C${x - 3} ${y} ${x} ${y - 5} ${x + 3} ${y - 5} C${x + 5} ${y - 1} ${x + 5} ${y + 3} ${x + 4} ${y + 7} Z" fill="${shade(a, 10)}" stroke="none"/>`;
+      return `
+        ${pt('pt-lb', 136, 100, leg(128, 98, 15, 40, dark))}${pt('pt-la', 58, 98, leg(50, 96, 16, 42, dark))}
+        ${pt('pt-tail', 40, 84, `<path d="M42 80 C30 76 22 80 20 88 C19 93 24 95 28 92 C32 88 38 88 46 90 Z" fill="${c}"/><path d="M20 88 C19 93 24 95 28 92 C27 89 24 87 21 86 Z" fill="${dark}" stroke="none"/>`)}
+        <g class="pt pt-rock" style="transform-origin:100px 96px">
+        <path d="M38 88 C38 70 58 60 84 60 C108 60 130 62 146 72 C156 80 158 96 150 106 C140 116 118 118 96 116 C72 116 52 114 44 106 C38 101 37 94 38 88 Z" fill="${c}"/>
+        <path d="M146 100 C136 112 116 116 96 114 C112 108 132 104 144 92 Z" fill="${belly}"/>
+        ${sheen('M56 70 C76 62 102 60 126 66 C102 66 78 68 56 70 Z')}
+        <g fill="${spot}" stroke="none"><ellipse cx="72" cy="74" rx="5" ry="3.2"/><ellipse cx="92" cy="70" rx="4.6" ry="3"/><ellipse cx="112" cy="72" rx="4.4" ry="2.8"/><ellipse cx="62" cy="88" rx="4" ry="2.6"/><ellipse cx="84" cy="84" rx="4.2" ry="2.6"/></g></g>
+        ${pt('pt-la', 146, 102, leg(138, 100, 17, 38, c))}${pt('pt-lb', 72, 100, leg(64, 98, 18, 40, c))}
+        <g class="pt pt-rock" style="transform-origin:100px 96px"><g class="pt pt-head" style="transform-origin:150px 84px">
+        ${ear(158, 46)}${ear(176, 44)}
+        <path d="M144 74 C142 56 156 46 172 46 C188 46 198 58 196 72 C200 76 200 84 194 88 C186 94 172 94 160 92 C150 90 145 84 144 74 Z" fill="${c}"/>
+        <path d="M178 76 C186 72 196 74 197 80 C198 87 190 92 180 90 C174 88 173 80 178 76 Z" fill="${belly}"/>
+        <path d="M180 88 C181 98 182 106 186 114 C188 106 188 96 186 88 Z" fill="${CREAM}"/>
+        <path d="M188 87 C189 96 190 103 193 110 C195 103 195 94 193 87 Z" fill="${CREAM}"/>
+        <path d="M192 74 C195 73 198 75 197 78 C195 80 192 79 192 74 Z" fill="${INK}" stroke="none"/>
+        ${eye(170, 66, 6.4)}
+        ${line('M184 84 C186 86 189 86 191 84', 1.8)}
+        <g stroke="${shade(c, -30)}" stroke-width="1.6" stroke-linecap="round" opacity=".6" fill="none"><path d="M156 62 l-4 -6"/><path d="M162 58 l-2 -7"/></g>
+        ${cheek(166, 80)}</g></g>`;
+    }
+
     case 'stego': {
       const spike = (x, y, h, tilt) => `<path transform="rotate(${tilt} ${x} ${y})" d="M${x - 5} ${y} C${x - 3} ${y - h * 0.5} ${x - 1} ${y - h} ${x} ${y - h} C${x + 1} ${y - h} ${x + 3} ${y - h * 0.5} ${x + 5} ${y} Z"/>`;
       const plate = (x, y, h, tilt) => `<path transform="rotate(${tilt} ${x} ${y})" d="M${x} ${y} C${x - 9} ${y - h * 0.45} ${x - 6} ${y - h} ${x} ${y - h} C${x + 6} ${y - h} ${x + 9} ${y - h * 0.45} ${x} ${y} Z"/>`;

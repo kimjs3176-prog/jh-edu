@@ -1641,11 +1641,11 @@ screens.grow = () => {
   const WORK = [{ v: 'excavator', ko: '영차영차, 땅을 파요!', en: 'Dig, dig!' }, { v: 'mixer', ko: '빙글빙글, 시멘트를 부어요!', en: 'Pour the cement!' }, { v: 'crane', ko: '번쩍! 높이 올려요!', en: 'Lift it up!' }];
   let workIdx = 0;
   // 익룡은 '하늘의 왕', 수장룡은 '바다의 왕' (공룡이 아니에요)
-  const notDino = !truck && (pet.type === 'ptero' || pet.type === 'plesio');
+  const notDino = !truck && ['ptero', 'plesio', 'mammal'].includes(pet.type);
   const stageLabel = (i) => {
     const x = GROW_STAGES[i];
     if (!notDino) return x;
-    if (i === 4) return pet.type === 'ptero' ? { ...x, ko: '하늘의 왕', en: 'Sky king' } : { ...x, ko: '바다의 왕', en: 'Sea king' };
+    if (i === 4) return pet.type === 'ptero' ? { ...x, ko: '하늘의 왕', en: 'Sky king' } : pet.type === 'mammal' ? { ...x, ko: '얼음 시대의 왕', en: 'Ice Age king' } : { ...x, ko: '바다의 왕', en: 'Sea king' };
     return i > 0 ? { ...x, ko: x.ko.replace(' 공룡', '') } : x;
   };
   const stageOf = (pts) => GROW_STAGES.reduce((k, st, i) => (pts >= st.at ? i : k), 0);
