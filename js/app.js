@@ -1749,7 +1749,7 @@ screens.grow = () => {
       titleEl.innerHTML = doneNow ? bilingual(`${pet.ko}와 함께 건물 완성!`, 'Finished!') : (floors ? bilingual(`${pet.ko}랑 ${floors}층까지 지었어요`, `${floors} floor${floors === 1 ? '' : 's'} built`) : bilingual('아직 한 층도 안 지었어요', 'No floors yet'));
       const pct = doneNow ? 100 : Math.round(((pts % PER_FLOOR) / PER_FLOOR) * 100);
       progLabel.innerHTML = bilingual('다음 층까지', 'Next floor');
-      meter.firstElementChild.style.width = `${pct}%`; meter.setAttribute('aria-valuenow', pct);
+      meter.firstElementChild.style.setProperty('--p', pct / 100); meter.setAttribute('aria-valuenow', pct);
       countEl.innerHTML = g.done ? bilingual(`내가 지은 건물 ${g.done}채`, `${g.done} buildings built`) : '';
       if (doneNow) {
         actions.innerHTML = `<button class="btn-pill" data-new>${ICON.again}${bilingual('새 건물 짓기', 'Build a new one')}</button>`;
@@ -1772,7 +1772,7 @@ screens.grow = () => {
       + `<span class="grow-age">${bilingual(`${days}일째`, `Day ${days}`)}</span>`;
     const pct = nx ? Math.round(((pts - st.at) / (nx.at - st.at)) * 100) : 100;
     progLabel.innerHTML = nx ? bilingual(`${iga(nx.ko)} 되기까지`, `To ${nx.en.toLowerCase()}`) : bilingual('다 컸어요!', 'All grown up!');
-    meter.firstElementChild.style.width = `${pct}%`; meter.setAttribute('aria-valuenow', pct);
+    meter.firstElementChild.style.setProperty('--p', pct / 100); meter.setAttribute('aria-valuenow', pct);
     countEl.innerHTML = g.done ? bilingual(`내가 키운 공룡 ${g.done}마리`, `${g.done} dinos raised`) : '';
     if (!nx && !$('[data-new]', el)) {
       actions.insertAdjacentHTML('beforeend', `<button class="btn-pill grow-new" data-new>${ICON.again}${bilingual('새 알 키우기', 'Raise a new egg')}</button>`);
