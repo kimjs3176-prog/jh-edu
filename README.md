@@ -49,11 +49,26 @@ js/data.js            학습 콘텐츠 (공룡·한글·ABC·숫자) ← 내용 
 js/dinos.js           공룡 일러스트(SVG를 코드로 그림)
 js/audio.js           발음(음성 합성)과 효과음(합성)
 js/store.js           별·스티커·학습 기록 저장(기기 안에만 저장)
+js/learning.js        간격 반복(익힘 단계)과 문제 고르기
+tests/e2e.cjs         브라우저 자동 테스트
 LICENSES.md           저작권과 사용한 재료 안내
 ```
 
 ## 저작권
 그림·효과음·아이콘은 모두 직접 만든 것이고, 글꼴은 SIL OFL 무료 글꼴입니다. 자세한 내용은 [LICENSES.md](LICENSES.md)를 보세요.
+
+## GitHub에서 찾아 적용한 스킬
+| 스킬 (저장소) | 앱에 적용한 것 |
+|---|---|
+| spaced-practice-scheduler, retrieval-practice-generator (michaelseth/claude-education-skills) | 낱말별 익힘 단계(상자 0~4)와 1·2·4·7일 간격 복습, 익힐수록 어려워지는 문제(첫 글자 떠올리기) |
+| adaptive-hint-sequence-designer (같은 저장소) | 한 번 틀리면 단서 하나, 두 번 틀리면 정답을 보여 주고 함께 따라 말하기 |
+| self-efficacy-builder-sequence (같은 저장소) | 아는 낱말로 시작하기, 능력 대신 노력·방법 칭찬, 오늘 익힌 낱말과 진도 보여 주기 |
+| gestures (emilkowalski/skills) | 도감 카드가 손가락을 1:1로 따라오고 거리·속도로 넘김 |
+| web-design-guidelines (vercel-labs/agent-skills) | 두 번 탭 지연 제거, 시트 스크롤 가두기, 마우스 기기 hover, 제목 줄바꿈 |
+| accessibility (KreerC/accessibility.md) | 화면별 탭 제목, 제목 구조(h1), WCAG 근거 주석 |
+| webapp-testing (anthropics/skills) | 브라우저 자동 테스트 `tests/e2e.cjs` |
+
+스킬 문서는 참고 자료로 읽고 원리만 적용했으며, 코드나 문서를 복사하지 않았어요.
 
 ## 사용한 스킬과 플러그인
 - **ui-design-review** 플러그인(ui-review): 태블릿 가로·세로·휴대폰 크기에서 화면을 직접 띄워 디자인 리뷰

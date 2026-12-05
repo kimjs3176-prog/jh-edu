@@ -2,6 +2,7 @@ import { DINOS, DIET, HANGUL, CHO, JUNG, compose, ABC, NUMBERS, quizPool, MENU }
 import { dinoSVG } from './dinos.js';
 import { say, ko, en, sfx } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
+import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
 
 /* ---------- 작은 도우미 ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -38,7 +39,7 @@ const bilingual = (koText, enText, tag = 'span') =>
 function header(koTitle, enTitle, color) {
   return `<header class="bar" style="--tone:${color}">
     <a class="btn-round" href="#/" aria-label="처음 화면으로 (Home)">${ICON.back}</a>
-    <h1 class="bar-title">${bilingual(koTitle, enTitle)}</h1>
+    <h1 class="bar-title" tabindex="-1">${bilingual(koTitle, enTitle)}</h1>
     <span class="star-count" aria-label="별 개수">${ICON.star}<b data-stars>${store.get().stars}</b></span>
   </header>`;
 }
@@ -94,10 +95,10 @@ screens.home = () => {
   const next = STARS_PER_STICKER - (s.stars % STARS_PER_STICKER);
   const el = h(`<section class="screen home">
     <header class="home-top">
-      <div class="brand">
+      <h1 class="brand" tabindex="-1">
         <span class="brand-ko" lang="ko">공룡 말놀이</span>
         <span class="brand-en" lang="en">Dino Words</span>
-      </div>
+      </h1>
       <div class="home-status">
         <span class="star-count big" aria-label="모은 별">${ICON.star}<b data-stars>${s.stars}</b></span>
         <button class="btn-round" data-sound aria-label="소리 켜기/끄기">${s.sound ? ICON.speaker : ICON.mute}</button>
@@ -222,14 +223,38 @@ screens.book = () => {
   $('.nav-next', el).onclick = () => go(idx + 1);
   $$('.strip-item', el).forEach((b) => (b.onclick = () => go(+b.dataset.i)));
 
-  // 손가락으로 넘기기
-  let sx = null;
-  card.addEventListener('pointerdown', (e) => (sx = e.clientX));
-  card.addEventListener('pointerup', (e) => {
-    if (sx === null) return;
-    const dx = e.clientX - sx; sx = null;
-    if (Math.abs(dx) > 60) go(idx + (dx < 0 ? 1 : -1));
+  // 손가락으로 넘기기: 누르고 있는 동안은 카드가 손가락을 1:1로 따라오고(추적),
+  // 손을 떼면 거리 또는 속도로 넘길지 정해요(놓기). 버튼과 ← → 키로도 똑같이 넘길 수 있어요(WCAG 2.5.1).
+  let drag = null;
+  card.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, v: 0, axis: null };
   });
+  card.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.axis && Math.hypot(dx, dy) > 8) {
+      drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (drag.axis === 'x') { card.setPointerCapture(e.pointerId); card.classList.add('is-dragging'); }
+    }
+    if (drag.axis !== 'x') return;
+    const now = performance.now();
+    drag.v = (dx - drag.dx) / Math.max(1, now - drag.t); // px/ms
+    drag.t = now; drag.dx = dx;
+    card.style.transform = `translateX(${dx}px) rotate(${dx / 60}deg)`;
+  });
+  const release = () => {
+    if (!drag) return;
+    const { dx, v, axis } = drag; drag = null;
+    card.classList.remove('is-dragging');
+    card.style.transform = '';
+    if (axis !== 'x') return;
+    const far = Math.abs(dx) > card.offsetWidth * 0.25;
+    const flick = Math.abs(v) > 0.5 && Math.abs(dx) > 20;
+    if (far || flick) go(idx + (dx < 0 ? 1 : -1));
+  };
+  card.addEventListener('pointerup', release);
+  card.addEventListener('pointercancel', release);
   // 키보드 ← → 로 넘기기
   const onArrow = (e) => {
     if (document.querySelector('.sheet-wrap')) return;
@@ -434,27 +459,41 @@ screens.numbers = () => {
 screens.quiz = () => {
   const ROUND = 8;
   const pool = quizPool();
-  let qs, n, got;
+  let qs, n, got, learned;
   const el = h(`<section class="screen quiz">
     ${header('퀴즈', 'Quiz', '#F2A516')}
     <div class="quiz-body"></div>
   </section>`);
   const body = $('.quiz-body', el);
 
+  // 익힘 단계에 따라 문제 종류와 보기 수를 바꿔요.
+  // 새 낱말: 알아보기(3개 중 고르기) → 익숙해지면 보기 4개 → 많이 익히면 첫 글자 떠올리기(단서 회상)
   const makeQ = (item) => {
-    const kind = ['listen-ko', 'listen-en', 'pic-en', 'pic-ko', 'ko-en', 'en-ko'][Math.floor(Math.random() * 6)];
-    const others = shuffle(pool.filter((p) => p.en !== item.en && p.pic !== item.pic)).slice(0, 2);
-    return { item, kind, options: shuffle([item, ...others]) };
+    const box = boxOf(item);
+    const kinds = box >= 2
+      ? ['first-letter', 'pic-ko', 'en-ko', 'listen-en', 'pic-en']
+      : ['listen-ko', 'listen-en', 'pic-en', 'ko-en'];
+    let kind = kinds[Math.floor(Math.random() * kinds.length)];
+    if (kind === 'first-letter' && !/^[A-Za-z]/.test(item.en)) kind = 'pic-en';
+    const count = box >= 1 ? 4 : 3;
+    if (kind === 'first-letter') {
+      const right = item.en[0].toUpperCase();
+      const letters = shuffle(ABC.map((a) => a.ch).filter((c) => c !== right)).slice(0, count - 1);
+      return { item, kind, box, options: shuffle([right, ...letters]).map((c) => ({ letter: c, right: c === right })) };
+    }
+    const others = shuffle(pool.filter((p) => p.en !== item.en && p.pic !== item.pic && p.ko !== item.ko)).slice(0, count - 1);
+    return { item, kind, box, options: shuffle([item, ...others]).map((o) => ({ ...o, right: o === item })) };
   };
   const start = () => {
-    qs = shuffle(pool).slice(0, ROUND).map(makeQ);
-    n = 0; got = 0;
+    qs = pickRound(pool, ROUND).map(makeQ);
+    n = 0; got = 0; learned = [];
     ask();
   };
 
   const ask = () => {
     const { item, kind, options } = qs[n];
     const optIsPic = kind.startsWith('listen');
+    const blank = `<span class="blank" aria-label="빈칸">?</span>${item.en.slice(1)}`;
     const prompt = {
       'listen-ko': { q: bilingual('잘 듣고 그림을 골라요', 'Listen and pick the picture'), show: `<button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`, audio: [ko(item.ko)] },
       'listen-en': { q: bilingual('영어를 듣고 그림을 골라요', 'Listen in English and pick'), show: `<button class="listen listen--en" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`, audio: [en(item.en)] },
@@ -462,43 +501,85 @@ screens.quiz = () => {
       'pic-ko': { q: bilingual('한국어로 뭐예요?', 'What is it in Korean?'), show: pic(item.pic, 'quiz-pic'), audio: [en('What is it in Korean?')] },
       'ko-en': { q: bilingual('같은 뜻의 영어를 골라요', 'Pick the same word in English'), show: `<div class="quiz-word quiz-word--ko" lang="ko">${item.ko}</div>`, audio: [ko(item.ko)] },
       'en-ko': { q: bilingual('같은 뜻의 한국어를 골라요', 'Pick the same word in Korean'), show: `<div class="quiz-word quiz-word--en" lang="en">${item.en}</div>`, audio: [en(item.en)] },
+      'first-letter': { q: bilingual('첫 글자는 뭘까요?', 'What is the first letter?'), show: `<div class="quiz-pair">${pic(item.pic, 'quiz-pic quiz-pic--sm')}<div class="quiz-word quiz-word--en" lang="en">${blank}</div></div>`, audio: [ko(item.ko), ko('첫 글자는 뭘까요?')] },
+    }[kind];
+    // 힌트 1단계: 원인을 짚는 한 가지 단서 (adaptive-hint-sequence-designer: 일반적인 것 → 구체적인 것)
+    const hint = {
+      'listen-ko': { text: bilingual('천천히 다시 들어 봐요', 'Listen again slowly'), audio: [ko(item.ko)] },
+      'listen-en': { text: bilingual('천천히 다시 들어 봐요', 'Listen again slowly'), audio: [en(item.en)] },
+      'pic-en': { text: bilingual(`첫 글자는 ${item.en[0]}예요`, `It starts with ${item.en[0]}`), audio: [en(item.en[0])] },
+      'ko-en': { text: bilingual(`첫 글자는 ${item.en[0]}예요`, `It starts with ${item.en[0]}`), audio: [en(item.en[0])] },
+      'pic-ko': { text: bilingual(`영어로는 ${item.en}이에요`, `In English it is ${item.en}`), audio: [en(item.en)] },
+      'en-ko': { text: `<span class="hint-pic">${pic(item.pic)}</span>`, audio: [en(item.en)] },
+      'first-letter': { text: bilingual('영어 소리를 잘 들어 봐요', 'Listen to the English word'), audio: [en(item.en)] },
     }[kind];
     const label = (o) => {
+      if (kind === 'first-letter') return `<span class="opt-letter" lang="en">${o.letter}</span>`;
       if (optIsPic) return pic(o.pic);
       if (kind === 'pic-en' || kind === 'ko-en') return `<span class="opt-word opt-word--en" lang="en">${o.en}</span>`;
       return `<span class="opt-word opt-word--ko" lang="ko">${o.ko}</span>`;
     };
     body.innerHTML = `
-      <ol class="dots" aria-label="${n + 1} / ${ROUND}">${qs.map((_, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}"></li>`).join('')}</ol>
+      <ol class="dots" aria-label="${ROUND}문제 중 ${n + 1}번째">${qs.map((_, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}"></li>`).join('')}</ol>
       <p class="quiz-q">${prompt.q}</p>
       <div class="quiz-prompt">${prompt.show}</div>
-      <div class="options ${optIsPic ? 'options--pic' : ''}">
-        ${options.map((o, i) => `<button class="opt" data-i="${i}" style="--i:${i}">${label(o)}</button>`).join('')}
-      </div>`;
+      <div class="options ${optIsPic ? 'options--pic' : ''} ${options.length === 4 ? 'options--4' : ''}">
+        ${options.map((o, i) => `<button class="opt" data-i="${i}">${label(o)}</button>`).join('')}
+      </div>
+      <p class="quiz-feedback" aria-live="polite"></p>`;
     say(prompt.audio);
     const rep = $('[data-replay]', body);
     if (rep) rep.onclick = () => say(prompt.audio);
+    const feedback = $('.quiz-feedback', body);
 
+    let misses = 0;
     let locked = false;
+    const markRight = (b, cls) => {
+      b.classList.add(cls);
+      b.insertAdjacentHTML('beforeend', `<span class="opt-mark">${ICON.check}</span>`);
+    };
     $$('.opt', body).forEach((b) => (b.onclick = () => {
       if (locked) return;
-      const pick = options[+b.dataset.i];
-      const right = pick === item;
-      if (right) {
+      const o = options[+b.dataset.i];
+      if (o.right) {
         locked = true;
         got++;
-        b.classList.add('is-right');
-        b.insertAdjacentHTML('beforeend', `<span class="opt-mark">${ICON.check}</span>`);
+        markRight(b, 'is-right');
         sfx.correct();
         store.addStars(1);
-        say([ko(item.ko), en(item.en)]);
-        setTimeout(nextQ, 1700);
-      } else {
-        b.classList.add('is-wrong');
-        b.disabled = true;
-        sfx.wrong();
-        say([ko('다시 해 볼까요?'), en('Try again!')]);
+        const box = record(item, misses ? 'hinted' : 'right');
+        if (box >= MASTERED_BOX) learned.push(item);
+        // 노력과 방법을 칭찬해요 (능력 칭찬 대신: self-efficacy-builder-sequence)
+        const praise = misses
+          ? ['힌트를 잘 활용했어요!', 'You used the hint well!']
+          : optIsPic ? ['끝까지 잘 들었어요!', 'You listened carefully!']
+          : kind.startsWith('pic') ? ['그림을 잘 살펴봤어요!', 'You looked closely!']
+          : ['스스로 기억해 냈어요!', 'You remembered it!'];
+        feedback.innerHTML = bilingual(praise[0], praise[1]);
+        feedback.className = 'quiz-feedback is-good';
+        say([ko(praise[0]), ko(item.ko), en(item.en)]);
+        setTimeout(nextQ, 2300);
+        return;
       }
+      misses++;
+      b.classList.add('is-wrong');
+      b.disabled = true;
+      sfx.wrong();
+      if (misses === 1) {
+        feedback.innerHTML = hint.text;
+        feedback.className = 'quiz-feedback is-hint';
+        say([ko('괜찮아요, 힌트를 줄게요'), ...hint.audio]);
+        return;
+      }
+      // 마지막 단계: 정답을 보여 주고 같이 따라 말하기 (그냥 넘어가지 않기)
+      locked = true;
+      const rightBtn = $$('.opt', body).find((x) => options[+x.dataset.i].right);
+      markRight(rightBtn, 'is-reveal');
+      record(item, 'wrong');
+      feedback.innerHTML = bilingual(`정답은 ${item.ko}, ${item.en}! 같이 말해 봐요`, `It is ${item.en}. Say it with me!`);
+      feedback.className = 'quiz-feedback is-reveal';
+      say([ko(`정답은 ${item.ko}예요. 같이 말해 봐요.`), ko(item.ko), en(item.en)]);
+      setTimeout(nextQ, 3600);
     }));
   };
   const nextQ = () => {
@@ -507,15 +588,22 @@ screens.quiz = () => {
     setTimeout(flushCelebration, 1800);
     sfx.fanfare();
     const d = DINOS[Math.floor(Math.random() * DINOS.length)];
+    const total = pool.length;
+    const done = masteredCount(pool);
     body.innerHTML = `<div class="quiz-end">
       <div class="end-art">${dinoSVG(d.type, d)}</div>
-      <p class="end-title">${bilingual('참 잘했어요!', 'Great job!')}</p>
-      <p class="end-stars">${ICON.star}<b>${got}</b></p>
+      <p class="end-title">${bilingual(`${got}문제를 스스로 해냈어요!`, `You got ${got} by yourself!`)}</p>
+      ${learned.length ? `<div class="end-learned"><p>${bilingual('오늘 잘 익힌 낱말', 'Words you know well')}</p>
+        <ul>${learned.map((w) => `<li>${pic(w.pic)}<span lang="ko">${w.ko}</span><span lang="en">${w.en}</span></li>`).join('')}</ul></div>` : ''}
+      <div class="end-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-label="다 익힌 낱말">
+        <span style="--p:${(done / total) * 100}%"></span>
+      </div>
+      <p class="end-progress-text">${bilingual(`다 익힌 낱말 ${done} / ${total}`, `${done} of ${total} words learned`)}</p>
       <div class="end-actions">
         <button class="btn-pill" data-again>${ICON.again}${bilingual('다시 하기', 'Play again')}</button>
         <a class="btn-pill btn-pill--ghost" href="#/">${ICON.back}${bilingual('처음으로', 'Home')}</a>
       </div></div>`;
-    say([ko(`참 잘했어요! 별 ${got}개!`), en('Great job!')]);
+    say([ko(`${got}문제를 스스로 해냈어요!`), en('Well done!')]);
     $('[data-again]', body).onclick = start;
   };
   start();
@@ -714,6 +802,8 @@ document.addEventListener('pointerdown', (e) => {
 function route() {
   const name = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
   const make = screens[name] || screens.home;
+  const menu = MENU.find((m) => m.id === name);
+  document.title = menu ? `${menu.ko} · 공룡 말놀이` : '공룡 말놀이 · Dino Words';
   const next = make();
   const forward = name !== 'home';
 

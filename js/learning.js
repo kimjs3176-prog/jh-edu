@@ -1,0 +1,67 @@
+// 학습 엔진: 간격 반복(라이트너 상자)과 문제 고르기
+// 근거: 간격 효과(Cepeda et al., 2006), 인출 연습(Roediger & Butler, 2011) —
+// michaelseth/claude-education-skills 의 spaced-practice-scheduler, retrieval-practice-generator 참고
+import { store } from './store.js';
+
+const DAY = 24 * 60 * 60 * 1000;
+// 상자 0~4: 맞힐수록 다시 나오는 간격이 늘어나요 (바로 → 1일 → 2일 → 4일 → 7일)
+export const INTERVALS = [0, 1, 2, 4, 7].map((d) => d * DAY);
+export const MASTERED_BOX = 3;
+
+const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const keyOf = (item) => item.en;
+const mastery = () => store.get().mastery || {};
+
+// result: 'right'(한 번에 맞힘) | 'hinted'(힌트 받고 맞힘) | 'wrong'(정답을 보여 줌)
+export function record(item, result) {
+  const m = { ...mastery() };
+  const cur = m[keyOf(item)] || { box: 0, due: 0, seen: 0 };
+  const box = result === 'right' ? Math.min(4, cur.box + 1) : result === 'hinted' ? cur.box : 0;
+  m[keyOf(item)] = { box, due: Date.now() + INTERVALS[box], seen: cur.seen + 1 };
+  store.set({ mastery: m });
+  return box;
+}
+
+// 아직 본 적 없으면 -1
+export const boxOf = (item) => mastery()[keyOf(item)]?.box ?? -1;
+
+export function masteredCount(pool) {
+  const m = mastery();
+  return pool.filter((p) => (m[keyOf(p)]?.box ?? -1) >= MASTERED_BOX).length;
+}
+
+// 한 판의 문제 고르기:
+// 1) 복습할 때가 된 낱말(틀린 것부터, 최대 size-2개) 2) 새 낱말 3) 남은 자리는 곧 복습할 낱말
+// 첫 문제는 이미 아는 낱말로 시작해 자신감을 줍니다(성공 경험 먼저: Bandura, 1997)
+export function pickRound(pool, size) {
+  const m = mastery();
+  const now = Date.now();
+  const seen = (p) => m[keyOf(p)];
+  const due = shuffle(pool.filter((p) => seen(p) && seen(p).due <= now)).sort((a, b) => seen(a).box - seen(b).box);
+  const fresh = shuffle(pool.filter((p) => !seen(p)));
+  const later = pool.filter((p) => seen(p) && seen(p).due > now).sort((a, b) => seen(a).due - seen(b).due);
+
+  // 복습은 최대 size-2 자리(틀린 낱말이 먼저), 새 낱말은 최소 2개 남겨 둬요
+  const out = due.slice(0, Math.max(1, size - 2));
+  for (const p of [...fresh, ...due.slice(out.length), ...later]) {
+    if (out.length >= size) break;
+    if (!out.includes(p)) out.push(p);
+  }
+  const mixed = shuffle(out);
+  const known = (p) => (seen(p)?.box ?? -1) >= 1;
+  const warm = mixed.findIndex(known);
+  if (warm > 0) mixed.unshift(...mixed.splice(warm, 1));
+  // 아직 복습할 때가 아니어도, 아는 낱말이 하나라도 있으면 첫 문제로 빌려 와요
+  if (warm === -1) {
+    const opener = later.find(known);
+    if (opener) {
+      // 자리를 만들 때는 새 낱말 하나를 빼요 (복습해야 할 낱말은 빼지 않음)
+      if (mixed.length >= size) {
+        const drop = mixed.map((p, i) => (seen(p) ? -1 : i)).filter((i) => i >= 0).pop();
+        if (drop !== undefined) mixed.splice(drop, 1); else mixed.pop();
+      }
+      mixed.unshift(opener);
+    }
+  }
+  return mixed;
+}

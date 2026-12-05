@@ -1,0 +1,13 @@
+# 테스트
+
+앱 전체 동작을 브라우저로 직접 눌러 보며 확인하는 테스트예요 (Playwright).
+
+```bash
+npm install --no-save playwright && npx playwright install chromium   # 처음 한 번
+python3 -m http.server 8123 &                                       # 앱 띄우기
+node tests/e2e.cjs                                                  # 테스트 실행
+```
+
+확인하는 것: 화면 전환·탭 제목·뒤로 가기, 도감 끌기/방향키, 창 초점 가두기와 복귀,
+따라 쓰기 채점, 퀴즈 힌트 사다리와 간격 반복 기록, 스티커 축하, 10칸 상자, 휴대폰 너비 넘침.
+퀴즈는 무작위라 여러 번 돌려 보는 것이 좋아요.
