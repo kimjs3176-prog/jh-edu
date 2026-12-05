@@ -1712,3 +1712,7 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
 .buddy-say { left: 62%; top: -44px; }
 .buddy-say::after { content: ''; position: absolute; left: 18px; bottom: -9px; border: 9px solid transparent; border-top-color: #fff; border-bottom: 0; }
 .hatch-shell { width: 46px; height: 34px; border: 4px solid #C9A35E; box-shadow: inset 0 -5px 0 rgb(0 0 0 / .08), 0 3px 6px rgb(0 0 0 / .12); }
+/* 정답 친구: 바퀴·발이 화면 아래에 잘리지 않게 끝까지 올라와요 */
+@keyframes buddyIn { 0% { transform: translateY(115%); } 15%, 100% { transform: translateY(-4px); } }
+@keyframes buddyOut { from { transform: translateY(-4px); } to { transform: translateY(115%); } }
+@media (prefers-reduced-motion: reduce) { .buddy.is-in { transform: translateY(-4px); } }
