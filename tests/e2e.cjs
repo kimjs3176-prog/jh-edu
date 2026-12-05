@@ -153,7 +153,7 @@ const top = '#app > .screen:last-child';
   check('맞는 먹이를 주면 냠냠', await p.locator('.card-art.is-chomp').count() === 1);
 
   // 아이 잠금: 누르면 켜지고, 3초 꾹 눌러야 풀림
-  await p.goto(U); await p.waitForTimeout(700);
+  await p.goto(U + '#/'); await p.waitForTimeout(700);
   await p.click('[data-lock]'); await p.waitForTimeout(200);
   check('잠금을 켜면 소리 끄기 버튼이 숨음', await p.evaluate(() => document.body.classList.contains('is-locked') && getComputedStyle(document.querySelector('[data-sound]')).display === 'none'));
   await p.click('[data-lock]'); await p.waitForTimeout(200);

@@ -249,6 +249,18 @@ export const VEHICLES = [
   { id: 'roller', ko: '롤러', en: 'Road roller', color: '#8FA6D9', accent: '#F2B84B',
     job: '길을 꾹꾹 눌러 평평하게 해요.', enJob: 'It presses the road flat.', ask: '길을 평평하게 하는 친구는 누구?', enAsk: 'Who makes the road flat?',
     more: [{ ko: '동글동글 큰 롤러로 꾹꾹 눌러요.', en: 'Its big roller presses down.' }, { ko: '길을 반들반들 매끈하게 만들어요.', en: 'It makes the road smooth.' }] },
+  { id: 'pump', ko: '펌프카', en: 'Pump truck', color: '#6FC2B0', accent: '#F2B84B',
+    job: '긴 팔을 쭉 펴서 높은 곳에 시멘트를 보내요.', enJob: 'It stretches its long arm to send cement up high.', ask: '높은 곳에 시멘트를 보내는 친구는 누구?', enAsk: 'Who sends cement up high?',
+    more: [{ ko: '팔이 접었다 폈다 해요.', en: 'Its arm folds and unfolds.' }, { ko: '레미콘이 시멘트를 가져다줘요.', en: 'The cement mixer brings it cement.' }] },
+  { id: 'grader', ko: '그레이더', en: 'Grader', color: '#F2C14E', accent: '#8C97A6',
+    job: '배 밑의 날로 땅을 평평하게 깎아요.', enJob: 'Its blade makes the ground flat and smooth.', ask: '길을 평평하게 깎는 친구는 누구?', enAsk: 'Who makes the road flat?',
+    more: [{ ko: '몸이 아주 길쭉해요.', en: 'It has a very long body.' }, { ko: '새 길을 만들 때 꼭 필요해요.', en: 'It helps build new roads.' }] },
+  { id: 'tow', ko: '견인차', en: 'Tow truck', color: '#A08AD8', accent: '#F2B84B',
+    job: '고장 난 차를 갈고리로 걸어서 끌고 가요.', enJob: 'It hooks broken cars and pulls them away.', ask: '고장 난 차를 끌고 가는 친구는 누구?', enAsk: 'Who pulls broken cars?',
+    more: [{ ko: '도와줄게! 걱정 마!', en: "I'll help! Don't worry!" }, { ko: '뒤에 튼튼한 갈고리가 있어요.', en: 'It has a strong hook in the back.' }] },
+  { id: 'ladder', ko: '사다리차', en: 'Ladder truck', color: '#E9A0B5', accent: '#F7D27A',
+    job: '긴 사다리를 높이 올려 짐을 날라요.', enJob: 'It raises its long ladder to carry things up.', ask: '사다리를 높이 올리는 친구는 누구?', enAsk: 'Who raises a long ladder?',
+    more: [{ ko: '이사하는 날 높은 층에 짐을 올려 줘요.', en: 'It lifts boxes up when people move house.' }, { ko: '사다리 끝에 바구니가 있어요.', en: 'There is a basket at the top.' }] },
 ];
 
 // 먹이 주기 놀이의 먹이
@@ -338,12 +350,55 @@ export const NUMBERS = [
 ];
 
 // 퀴즈 문제 풀: 한국어-영어-그림 삼각 연결
-export function quizPool() {
+// 중장비 테마용 낱말: 공룡이 하나도 안 나오게 공사장 낱말로 바꿔요
+const HANGUL_TRUCK = {
+  'ㄱ': { word: '굴착기', en: 'excavator', pic: 'truck:excavator' },
+  'ㄴ': { word: '너트', en: 'nut', pic: '🔩' },
+  'ㄷ': { word: '덤프트럭', en: 'dump truck', pic: 'truck:dump' },
+  'ㄹ': { word: '롤러', en: 'roller', pic: 'truck:roller' },
+  'ㅁ': { word: '망치', en: 'hammer', pic: '🔨' },
+  'ㅂ': { word: '불도저', en: 'bulldozer', pic: 'truck:bulldozer' },
+  'ㅅ': { word: '사다리차', en: 'ladder truck', pic: 'truck:ladder' },
+  'ㅇ': { word: '안전모', en: 'helmet', pic: '⛑️' },
+  'ㅈ': { word: '지게차', en: 'forklift', pic: 'truck:forklift' },
+  'ㅊ': { word: '체인', en: 'chain', pic: '⛓️' },
+  'ㅋ': { word: '크레인', en: 'crane', pic: 'truck:crane' },
+  'ㅌ': { word: '타이어', en: 'tire', pic: '🛞' },
+  'ㅍ': { word: '펌프카', en: 'pump truck', pic: 'truck:pump' },
+  'ㅎ': { word: '흙', en: 'dirt', pic: '🟫' },
+};
+const ABC_TRUCK = {
+  A: { word: 'Arm', ko: '팔', pic: '💪' },
+  B: { word: 'Bulldozer', ko: '불도저', pic: 'truck:bulldozer' },
+  C: { word: 'Crane', ko: '크레인', pic: 'truck:crane' },
+  D: { word: 'Dump truck', ko: '덤프트럭', pic: 'truck:dump' },
+  E: { word: 'Excavator', ko: '굴착기', pic: 'truck:excavator' },
+  F: { word: 'Forklift', ko: '지게차', pic: 'truck:forklift' },
+  G: { word: 'Grader', ko: '그레이더', pic: 'truck:grader' },
+  H: { word: 'Helmet', ko: '안전모', pic: '⛑️' },
+  J: { word: 'Juice', ko: '주스', pic: '🧃' },
+  K: { word: 'Key', ko: '열쇠', pic: '🔑' },
+  L: { word: 'Loader', ko: '로더', pic: 'truck:loader' },
+  M: { word: 'Mixer', ko: '레미콘', pic: 'truck:mixer' },
+  N: { word: 'Nut', ko: '너트', pic: '🔩' },
+  O: { word: 'Orange', ko: '오렌지', pic: '🍊' },
+  P: { word: 'Pump truck', ko: '펌프카', pic: 'truck:pump' },
+  R: { word: 'Roller', ko: '롤러', pic: 'truck:roller' },
+  S: { word: 'Stop', ko: '멈춰', pic: '🛑' },
+  T: { word: 'Tow truck', ko: '견인차', pic: 'truck:tow' },
+  V: { word: 'Van', ko: '승합차', pic: '🚐' },
+  W: { word: 'Wheel', ko: '바퀴', pic: '🛞' },
+};
+export const hangulFor = (truck) => (truck ? HANGUL.map((h) => ({ ...h, ...HANGUL_TRUCK[h.ch] })) : HANGUL);
+export const abcFor = (truck) => (truck ? ABC.map((a) => ({ ...a, ...ABC_TRUCK[a.ch] })) : ABC);
+
+export function quizPool(truck = false) {
   const pool = [];
   const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
-  DINOS.forEach((d) => pool.push({ ko: d.ko, en: d.en, pic: `dino:${d.id}` }));
-  HANGUL.forEach((h) => pool.push({ ko: h.word, en: cap(h.en), pic: h.pic }));
-  ABC.forEach((a) => {
+  if (truck) VEHICLES.forEach((v) => pool.push({ ko: v.ko, en: v.en, pic: `truck:${v.id}` }));
+  else DINOS.forEach((d) => pool.push({ ko: d.ko, en: d.en, pic: `dino:${d.id}` }));
+  hangulFor(truck).forEach((h) => { if (!pool.some((p) => p.ko === h.word)) pool.push({ ko: h.word, en: cap(h.en), pic: h.pic }); });
+  abcFor(truck).forEach((a) => {
     if (!pool.some((p) => p.ko === a.ko)) pool.push({ ko: a.ko, en: a.word, pic: a.pic });
   });
   return pool;
@@ -359,4 +414,5 @@ export const MENU = [
   { id: 'stickers', ko: '스티커', en: 'Stickers', color: '#7E9FCB', dino: 'brachio' },
   { id: 'baby', ko: '아기 놀이', en: 'Baby play', color: '#E86FA0', dino: 'spino' },
   { id: 'trucks', ko: '중장비', en: 'Trucks', color: '#E9A23B', vehicle: 'excavator' },
+  { id: 'grow', ko: '공룡 키우기', en: 'Raise a dino', color: '#8CC56E', dino: 'brachio' },
 ];

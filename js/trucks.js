@@ -1,7 +1,7 @@
 // 중장비 일러스트(SVG)를 코드로 직접 그립니다. 공룡과 같은 종이 오려 붙이기 스타일(흰 여백 → 외곽선 → 색 조각)이에요.
 // 움직이는 부위(굴착기 팔, 덤프 짐칸, 레미콘 통, 크레인 갈고리, 불도저 삽날, 로더 바가지, 지게차 포크, 바퀴)는
 // pt 축을 달아 CSS가 따로 움직여요.
-// type: excavator | dump | mixer | crane | bulldozer | loader | forklift | roller
+// type: excavator | dump | mixer | crane | bulldozer | loader | forklift | roller | pump | grader | tow | ladder
 
 const shade = (hex, amt) => {
   const n = parseInt(hex.slice(1), 16);
@@ -170,6 +170,80 @@ function body(type, c, a) {
           <g stroke="${shade(a, -30)}" stroke-width="3" stroke-linecap="round"><path d="M150 82 v10 M150 124 v10 M124 108 h10 M166 108 h10"/></g>`)}
         ${wheel(44, 116, 22)}`;
 
+    case 'pump':
+      return `
+        <rect x="10" y="102" width="182" height="12" rx="4" fill="${TIRE}"/>
+        <path d="M18 104 L18 82 Q18 76 24 76 L136 76 L136 104 Z" fill="${dark}"/>
+        <path d="M24 104 L16 120 M120 104 L130 120" stroke="${TIRE}" stroke-width="5" stroke-linecap="round"/>
+        <rect x="46" y="66" width="28" height="14" rx="4" fill="${c}"/>
+        <path d="M142 104 L142 56 Q142 48 150 48 L170 48 Q178 48 182 56 L194 82 L194 104 Z" fill="${c}"/>
+        ${glass('M150 56 L170 56 Q174 56 176 60 L186 82 L150 82 Z')}${shine('M154 60 L162 60 L154 78 Z')}
+        <rect x="186" y="90" width="10" height="6" rx="3" fill="#FFE29A"/>
+        ${beacon(162, 48)}
+        ${pt('vt-boom', 60, 72, `
+          <path d="M54 76 L64 66 L138 14 L146 24 Z" fill="${c}"/>
+          ${sheen('M64 68 L136 18 L139 21 L66 71 Z')}
+          ${pt('vt-arm', 140, 18, `
+            <path d="M142 12 L144 24 L40 26 L38 14 Z" fill="${a}"/>
+            <path d="M40 20 h100" stroke="${shade(a, -30)}" stroke-width="2" opacity=".6"/>
+            <path d="M40 24 Q32 40 40 58" fill="none" stroke="${TIRE}" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="140" cy="18" r="4" fill="${CREAM}"/>`)}
+          <circle cx="60" cy="72" r="4.5" fill="${CREAM}"/>`)}
+        ${wheel(36, 120, 15)}${wheel(70, 120, 15)}${wheel(166, 120, 15)}`;
+
+    case 'grader':
+      return `
+        <path d="M12 112 L12 76 Q12 68 20 68 L64 68 L64 112 Z" fill="${c}"/>
+        <g fill="${dark}" stroke="none"><rect x="20" y="78" width="36" height="4" rx="2"/><rect x="20" y="88" width="36" height="4" rx="2"/></g>
+        <path d="M58 108 L58 36 Q58 28 66 28 L94 28 Q102 28 102 36 L102 108 Z" fill="${c}"/>
+        ${glass('M66 36 L94 36 L94 66 L66 66 Z')}${shine('M69 39 L76 39 L69 62 Z')}
+        <path d="M100 82 Q140 64 184 86 L184 98 Q140 78 100 96 Z" fill="${c}"/>
+        ${sheen('M104 86 Q140 70 180 88 L180 90 Q140 74 104 90 Z')}
+        <rect x="174" y="84" width="16" height="12" rx="3" fill="${c}"/>
+        ${beacon(80, 28)}
+        ${pt('vt-blade', 124, 100, `
+          <path d="M120 90 L128 90 L128 104 L120 104 Z" fill="${dark}"/>
+          <path d="M98 104 Q124 98 152 106 L150 118 Q124 110 100 116 Z" fill="${a}"/>`)}
+        ${wheel(28, 120, 16)}${wheel(60, 120, 16)}${wheel(178, 120, 16)}`;
+
+    case 'tow':
+      return `
+        <rect x="12" y="102" width="178" height="12" rx="4" fill="${TIRE}"/>
+        <path d="M30 104 L30 84 Q30 78 36 78 L138 78 L138 104 Z" fill="${dark}"/>
+        <path d="M44 90 h80" stroke="${shade(c, -60)}" stroke-width="3" opacity=".4"/>
+        <path d="M142 104 L142 56 Q142 48 150 48 L170 48 Q178 48 182 56 L194 82 L194 104 Z" fill="${c}"/>
+        ${glass('M150 56 L170 56 Q174 56 176 60 L186 82 L150 82 Z')}${shine('M154 60 L162 60 L154 78 Z')}
+        <rect x="186" y="90" width="10" height="6" rx="3" fill="#FFE29A"/>
+        ${beacon(162, 48)}
+        ${pt('vt-boom', 62, 80, `
+          <path d="M56 84 L66 76 L24 30 L14 38 Z" fill="${a}"/>
+          ${sheen('M60 78 L24 36 L22 38 L58 80 Z')}
+          ${pt('vt-hook', 18, 34, `
+            <path d="M18 34 L18 72" stroke="#6E7584" stroke-width="2.6" fill="none"/>
+            <path d="M18 72 q0 10 8 10 q6 0 6 -6" fill="none" stroke="${shade(a, -40)}" stroke-width="4" stroke-linecap="round"/>`)}
+          <circle cx="62" cy="80" r="4.5" fill="${CREAM}"/>`)}
+        ${wheel(46, 120, 16)}${wheel(80, 120, 16)}${wheel(166, 120, 16)}`;
+
+    case 'ladder':
+      return `
+        <rect x="10" y="102" width="182" height="12" rx="4" fill="${TIRE}"/>
+        <path d="M16 104 L16 84 Q16 78 22 78 L138 78 L138 104 Z" fill="${dark}"/>
+        <rect x="30" y="70" width="34" height="10" rx="4" fill="${c}"/>
+        <path d="M142 104 L142 56 Q142 48 150 48 L170 48 Q178 48 182 56 L194 82 L194 104 Z" fill="${c}"/>
+        ${glass('M150 56 L170 56 Q174 56 176 60 L186 82 L150 82 Z')}${shine('M154 60 L162 60 L154 78 Z')}
+        <rect x="186" y="90" width="10" height="6" rx="3" fill="#FFE29A"/>
+        ${beacon(162, 48)}
+        ${pt('vt-lift', 46, 72, `
+          <path d="M40 66 L176 32 L180 44 L44 78 Z" fill="${a}"/>
+          <g stroke="${shade(a, -50)}" stroke-width="2.4" opacity=".55">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+            const x = 58 + i * 15, y = 70 - i * 3.75;
+            return `<path d="M${x} ${y - 3} L${x + 2.5} ${y + 7}"/>`;
+          }).join('')}</g>
+          <rect x="170" y="20" width="26" height="18" rx="4" fill="${shade(c, -20)}"/>
+          <path d="M172 26 h22" stroke="${CREAM}" stroke-width="2.5"/>
+          <circle cx="46" cy="72" r="4.5" fill="${CREAM}"/>`)}
+        ${wheel(36, 120, 15)}${wheel(70, 120, 15)}${wheel(166, 120, 15)}`;
+
     default:
       return '';
   }
@@ -183,9 +257,11 @@ const pastel = (hex, t) => {
 };
 
 export function vehicleSVG(type, opts = {}) {
-  const color = pastel(opts.color || '#F2B84B', 0.15);
-  const accent = pastel(opts.accent || '#5B6B7A', 0.1);
-  const inner = body(type, color, accent);
+  const color = opts.silhouette ? '#3C4A57' : pastel(opts.color || '#F2B84B', 0.15);
+  const accent = opts.silhouette ? '#4E5D6B' : pastel(opts.accent || '#5B6B7A', 0.1);
+  let inner = body(type, color, accent);
+  // 아직 못 모은 스티커: 그림자처럼 한 가지 색
+  if (opts.silhouette) inner = inner.replace(/fill="(?!none)[^"]*"/g, 'fill="#3C4A57"').replace(/stroke="(?!none)[^"]*"/g, 'stroke="#3C4A57"');
   const outline = shade(color, -80);
   const label = opts.label ? ` aria-label="${opts.label}"` : ' aria-hidden="true"';
   const flip = opts.flip ? ' transform="translate(200 0) scale(-1 1)"' : '';

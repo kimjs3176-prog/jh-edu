@@ -24,11 +24,24 @@ const pickVoice = (lang) => {
 // 한글 자음 하나만 읽으면 기계가 '그' 처럼 이상하게 읽어서, 이름(기역, 니은…)으로 바꿔 읽어요
 const JAMO = { 'ㄱ': '기역', 'ㄴ': '니은', 'ㄷ': '디귿', 'ㄹ': '리을', 'ㅁ': '미음', 'ㅂ': '비읍', 'ㅅ': '시옷', 'ㅇ': '이응', 'ㅈ': '지읒', 'ㅊ': '치읓', 'ㅋ': '키읔', 'ㅌ': '티읕', 'ㅍ': '피읖', 'ㅎ': '히읗',
   'ㅏ': '아', 'ㅑ': '야', 'ㅓ': '어', 'ㅕ': '여', 'ㅗ': '오', 'ㅛ': '요', 'ㅜ': '우', 'ㅠ': '유', 'ㅡ': '으', 'ㅣ': '이' };
+// 숫자 + 세는 말은 우리말 수로 읽어야 자연스러워요: 2마리 → 두 마리, 하나 마리 → 한 마리
+const NATIVE = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'];
+const TENS = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'];
+const nativeNum = (n) => (n === 20 ? '스무' : `${TENS[Math.floor(n / 10)]}${NATIVE[n % 10]}`);
+const COUNTER = '(마리|대|개|번|명|살|층|칸|장|가지|그루|송이|권|시)';
 const tidyKo = (t) => t
   .replace(/[ㄱ-ㅣ]/g, (c) => JAMO[c] || c)
+  .replace(new RegExp(`(\\d{1,2})\\s*${COUNTER}`, 'g'), (m, d, c) => (+d > 0 && +d < 100 ? `${nativeNum(+d)} ${c}` : m))
+  .replace(new RegExp(`(하나|둘|셋|넷|스물)\\s+${COUNTER}`, 'g'), (m, w, c) => `${{ 하나: '한', 둘: '두', 셋: '세', 넷: '네', 스물: '스무' }[w]} ${c}`)
+  // 그림 문자·기호는 읽지 않아요
+  .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+  .replace(/[~♪★☆→]/g, ' ')
   .replace(/!+/g, '!')
   .replace(/\s*[,·]\s*/g, ', ')
+  .replace(/\s{2,}/g, ' ')
   .trim();
+// 긴 말은 문장마다 나눠 읽으면 억양이 더 자연스러워요
+const sentences = (t) => t.match(/[^.!?]+[.!?]*/g)?.map((x) => x.trim()).filter(Boolean) || [t];
 
 // 여러 문장을 순서대로 읽어 줍니다. items: [{text, lang:'ko'|'en'}]
 export function say(items) {
@@ -45,18 +58,27 @@ export function say(items) {
   speechSynthesis.cancel();
   if (!voices.length) loadVoices();
   all.forEach(({ text, lang }) => {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === 'en' ? 'en-US' : 'ko-KR';
-    const v = pickVoice(u.lang);
-    if (v) u.voice = v;
-    // 어린이에게 또박또박: 조금 느리게, 높이는 자연스럽게(너무 높으면 기계 소리처럼 들려요)
-    u.rate = lang === 'en' ? 0.8 : 0.88;
-    u.pitch = lang === 'en' ? 1.1 : 1.05;
-    speechSynthesis.speak(u);
+    const parts = lang === 'ko' && text.length > 14 ? sentences(text) : [text];
+    parts.forEach((part) => {
+      if (!part) return;
+      const u = new SpeechSynthesisUtterance(part);
+      u.lang = lang === 'en' ? 'en-US' : 'ko-KR';
+      const v = pickVoice(u.lang);
+      if (v) u.voice = v;
+      // 신경망(자연스러운) 목소리는 보통 빠르기·높이가 가장 사람 같아요.
+      // 옛 방식 목소리는 조금 느리게 해야 또박또박 들려요. 낱말 하나는 천천히, 문장은 조금 빠르게.
+      const natural = v && /(Neural|Natural|Online|Google)/i.test(v.name);
+      const short = part.length <= 6;
+      if (lang === 'en') { u.rate = natural ? 0.9 : 0.82; u.pitch = natural ? 1.05 : 1.1; }
+      else { u.rate = (natural ? 0.96 : 0.9) - (short ? 0.08 : 0); u.pitch = natural ? 1.02 : 1.06; }
+      speechSynthesis.speak(u);
+    });
   });
 }
 export const ko = (text) => ({ text, lang: 'ko' });
 export const en = (text) => ({ text, lang: 'en' });
+// 테스트·확인용: 실제로 읽는 한국어 문장
+export const spokenKo = (t) => tidyKo(String(t));
 
 let ctx;
 const audioCtx = () => (ctx = ctx || new (window.AudioContext || window.webkitAudioContext)());
