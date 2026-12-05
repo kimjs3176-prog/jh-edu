@@ -23,7 +23,7 @@ VOICE = {'ko': 'ko-KR-SunHiNeural', 'en': 'en-US-JennyNeural'}
 
 ca = os.environ.get('SSL_CERT_FILE') or os.environ.get('REQUESTS_CA_BUNDLE')
 if ca:
-    communicate._SSL_CTX = ssl.create_default_context(cafile=ca)
+    communicate.SSL_CTX = ssl.create_default_context(cafile=ca)
 
 
 def rate(lang, text):
