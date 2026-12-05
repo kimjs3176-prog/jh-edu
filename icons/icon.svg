@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#E4F2E7"/><path d="M0 380 Q256 320 512 380 V512 H0Z" fill="#9ED3A4"/><g transform="translate(36 70) scale(2.2)">
+    <g class="dino-body">
+        <rect x="52" y="106" width="18" height="30" rx="6" fill="#dd4913"/><rect x="106" y="106" width="18" height="30" rx="6" fill="#dd4913"/>
+        <path d="M40 90 Q16 96 6 112 Q28 106 44 106 Z" fill="#FF6B35"/>
+        <ellipse cx="84" cy="94" rx="52" ry="31" fill="#FF6B35"/>
+        <ellipse cx="86" cy="106" rx="34" ry="13" fill="#ff935d"/>
+        <circle cx="138" cy="70" r="32" fill="#7C5CFF"/>
+        <g fill="#9a7aff"><circle cx="118" cy="48" r="5"/><circle cx="138" cy="40" r="5"/><circle cx="158" cy="48" r="5"/></g>
+        <rect x="70" y="108" width="18" height="28" rx="6" fill="#FF6B35"/><rect x="124" y="108" width="18" height="28" rx="6" fill="#FF6B35"/>
+        <ellipse cx="154" cy="90" rx="28" ry="21" fill="#FF6B35"/>
+        <path d="M150 72 L174 42 L162 76 Z M162 74 L194 54 L172 80 Z" fill="#FFF6DC" stroke="#cd3903" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M176 90 L196 80 L180 98 Z" fill="#FFF6DC" stroke="#cd3903" stroke-width="1.5" stroke-linejoin="round"/>
+        
+  <g class="dino-eye">
+    <circle cx="158" cy="84" r="7" fill="#fff"/>
+    <circle cx="159.5" cy="84" r="3.6" fill="#1F2D3A"/>
+    <circle cx="160.6" cy="82.6" r="1.2" fill="#fff"/>
+  </g><ellipse cx="166" cy="96" rx="5" ry="3" fill="#FF8FA3" opacity=".55"/><path d="M160 100 q5 4.545454545454545 10 0" fill="none" stroke="#1F2D3A" stroke-width="2.4" stroke-linecap="round"/></g></g></svg>
