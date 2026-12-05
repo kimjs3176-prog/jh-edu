@@ -1515,3 +1515,22 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
   /* 키우기: 필요 칩 글자 크게 */
   .need { font-size: clamp(17px, 2.3vw, 21px); }
 }
+
+/* ---------- 가로 화면 다듬기 (2026-12) ---------- */
+@media (orientation: landscape) {
+  /* 키우기·건물 짓기: 오른쪽 판을 넓히고, 글자가 한 글자씩 꺾이지 않게 */
+  .grow-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .grow-egg { width: min(58%, 300px); }
+  .need { flex-wrap: wrap; row-gap: 4px; }
+  .need .bi, .grow-act .bi { white-space: nowrap; }
+  .grow-title, .grow-act .bi-ko { word-break: keep-all; }
+  .grow-act .bi-ko { font-size: clamp(14px, 1.5vw, 18px); }
+  /* 숫자 카드: 위에 몰리지 않고 세로 공간을 채워요 */
+  .tab-body > .number-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); align-content: stretch; max-height: 640px; }
+  .tab-body > .number-grid .number { aspect-ratio: auto; min-height: 0; }
+}
+@media (orientation: landscape) and (min-height: 701px) {
+  .options--pic .opt { height: clamp(150px, 33vh, 320px); }
+  .options--pic { width: min(900px, 100%); }
+  .options--pic .opt .pic--emoji { font-size: clamp(80px, 12vh, 140px); }
+}
