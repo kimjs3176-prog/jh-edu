@@ -57,6 +57,30 @@ const hash = (str) => {
 };
 const clean = ({ text, lang }) => ({ lang, text: lang === 'ko' ? tidyKo(String(text)) : String(text).trim() });
 export const clipKey = (item) => { const c = clean(item); return { ...c, id: hash(`${c.lang}|${c.text}`) }; };
+
+// ---------- 감탄사는 따로, 신나게 ----------
+// "짠! 티라노사우루스!"를 한 번에 읽으면 '짠'이 밋밋하게 묻혀요.
+// 맨 앞 감탄사(짠·와·냠냠·부릉부릉·Yum·Roar…)를 떼어 높고 밝은 목소리로 따로 녹음하고, 나머지는 평소 목소리로 이어 읽어요.
+// 감탄사 뒤에 ! 나 , 가 있을 때만 떼요 (글자 공부의 '와' 같은 낱말은 그대로).
+const INTERJ = {
+  ko: ['우와', '와', '짜잔', '짠', '냠냠', '부릉부릉', '부릉', '꿀꺽꿀꺽', '헤헤', '쿵쿵', '크아앙', '영차', '뚝딱뚝딱', '보글보글', '싹싹', '뿌우', '삐걱삐걱', '야호', '안녕', '맞아요'],
+  en: ['Yum', 'Yummy', 'Yay', 'Wow', 'Hehe', 'Roar', 'Toot', 'Stomp', 'Splash', 'Vroom', 'Shh', 'Hooray'],
+};
+// 더 살아 있게 들리는 소리 모양: 와 → 우와, 짠 → 짜잔
+const LIVELY = { 와: '우와', 짠: '짜잔' };
+const interjRe = (lang) => new RegExp(`^(${INTERJ[lang].join('|')})((?:[,\\s]+\\1)*)\\s*([!,]+)\\s*`, 'i');
+const RE = { ko: interjRe('ko'), en: interjRe('en') };
+// 한 마디를 [감탄사, 나머지]로 나눠요. 감탄사 조각은 fx: true (녹음할 때 높고 밝게)
+export function speechParts(item) {
+  const c = clean(item);
+  const m = RE[c.lang]?.exec(c.text);
+  if (!m) return [clipKey(c)].filter((x) => x.text);
+  const word = LIVELY[m[1]] || m[1];
+  const fxText = `${word}${m[2] || ''}!`;
+  const rest = c.text.slice(m[0].length).trim();
+  const fx = { lang: c.lang, text: fxText, fx: true, id: hash(`fx|${c.lang}|${fxText}`) };
+  return rest ? [fx, clipKey({ lang: c.lang, text: rest })] : [fx];
+}
 const AUDIO_DIR = new URL('../audio/', import.meta.url);
 let clips = null;
 const clipsReady = fetch(new URL('index.json', AUDIO_DIR)).then((r) => (r.ok ? r.json() : [])).then((ids) => { clips = new Set(ids); }).catch(() => { clips = new Set(); });
@@ -69,7 +93,7 @@ const stopAll = () => {
   if (window.speechSynthesis) speechSynthesis.cancel();
 };
 // 기기 음성으로 한 마디(긴 한국어는 문장마다 나눠서)
-function speakDevice(text, lang) {
+function speakDevice(text, lang, fx = false) {
   return new Promise((done) => {
     if (!window.speechSynthesis) return done();
     if (!voices.length) loadVoices();
@@ -87,6 +111,8 @@ function speakDevice(text, lang) {
       const short = part.length <= 6;
       if (lang === 'en') { u.rate = natural ? 0.9 : 0.82; u.pitch = natural ? 1.05 : 1.1; }
       else { u.rate = (natural ? 0.96 : 0.9) - (short ? 0.08 : 0); u.pitch = natural ? 1.02 : 1.06; }
+      // 감탄사는 높고 통통 튀게
+      if (fx) { u.rate = natural ? 1.0 : 0.95; u.pitch = 1.3; }
       u.onend = finish; u.onerror = finish;
       speechSynthesis.speak(u);
     });
@@ -111,7 +137,7 @@ export function say(items) {
   const list0 = (Array.isArray(items) ? items : [items]).filter(Boolean);
   // 모든 나레이션은 영어 → 한국어 순서로 읽어요 (같은 언어끼리는 원래 순서 그대로)
   const ordered = [...list0.filter((x) => x.lang === 'en'), ...list0.filter((x) => x.lang !== 'en')];
-  const all = ordered.map(clipKey).filter((x) => x.text);
+  const all = ordered.flatMap(speechParts);
   music.duck(all.reduce((n, x) => n + x.text.length, 0) * (110) + 600);
   // 안드로이드 앱(APK) 안에서는 앱이 넣어 준 기기 음성(AndroidTTS)으로 읽어요
   if (window.AndroidTTS) { window.AndroidTTS.speak(JSON.stringify(all.map(({ text, lang }) => ({ text, lang })))); return; }
@@ -126,8 +152,9 @@ export function say(items) {
       if (token !== playToken) return;
       const ok = audios[i] && await playClip(audios[i], token);
       if (token !== playToken) return;
-      if (!ok) await speakDevice(all[i].text, all[i].lang);
-      if (i < all.length - 1) await new Promise((r) => setTimeout(r, 140));
+      if (!ok) await speakDevice(all[i].text, all[i].lang, all[i].fx);
+      // 감탄사 다음은 숨 한 번만 쉬고 바로 이어서
+      if (i < all.length - 1) await new Promise((r) => setTimeout(r, all[i].fx ? 70 : 140));
     }
   };
   run();

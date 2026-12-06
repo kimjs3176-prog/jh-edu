@@ -2,7 +2,7 @@
 // 말을 고치거나 새 친구를 넣으면 `node tools/tts/collect.cjs && python3 tools/tts/build.py`로 녹음을 다시 만들어요.
 // 여기 없는 말은 앱에서 기기 음성으로 읽어요(빠진 말이 있어도 소리가 끊기지 않아요).
 import { DINOS, VEHICLES, FOOD, DIET, HANGUL, CHO, JUNG, compose, NUMBERS, MENU, linesOf, jobLines, hangulFor, abcFor, quizPool, VOWELS, SYLLABLE_WORDS } from '../../js/data.js';
-import { clipKey } from '../../js/audio.js';
+import { speechParts } from '../../js/audio.js';
 
 const HANGUL_RE = /[가-힣ㄱ-ㅣ]/;
 const LATIN_RE = /[A-Za-z]/;
@@ -20,8 +20,8 @@ export async function collect() {
     if (!text || text.includes('<') || text.includes('${')) return;
     if (lang === 'ko' && !HANGUL_RE.test(text)) return;
     if (lang === 'en' && !LATIN_RE.test(text)) return;
-    const k = clipKey({ lang, text });
-    if (k.text) out.set(k.id, k);
+    // 앱과 똑같이 감탄사를 떼어 따로 녹음해요
+    for (const k of speechParts({ lang, text })) out.set(k.id, k);
   };
   const ko = (t) => add('ko', t);
   const en = (t) => add('en', t);

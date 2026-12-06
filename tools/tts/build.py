@@ -4,6 +4,7 @@
 - 이미 있는 녹음은 건너뛰어요(말이 바뀌면 파일 이름도 바뀌어서 새로 녹음돼요).
 - lines.json에 없는 옛 녹음은 지워요.
 - 목소리: 한국어 SunHi(따뜻한 여자 목소리), 영어 Jenny(또렷한 미국 영어). 아이용으로 조금 천천히.
+- 맨 앞 감탄사(fx: true)는 따로 녹음: 빠르기 그대로, 목소리를 높여 신나게. 앞뒤 빈소리는 ffmpeg로 잘라요.
 - 프록시 환경이면 SSL_CERT_FILE(또는 REQUESTS_CA_BUNDLE)에 인증서 묶음 경로를 주세요.
 """
 import asyncio
@@ -12,6 +13,9 @@ import os
 import ssl
 import sys
 from pathlib import Path
+
+import shutil
+import subprocess
 
 import edge_tts
 import edge_tts.communicate as communicate
@@ -33,6 +37,27 @@ def rate(lang, text):
     return '-12%' if len(text) <= 6 else '-5%'
 
 
+def voice_opts(item):
+    # 감탄사(짜잔!, 우와!, 냠냠!, Yum!)는 느리게 하지 않고, 목소리를 높여 신나게
+    if item.get('fx'):
+        return {'rate': '+0%', 'pitch': '+28Hz' if item['lang'] == 'ko' else '+22Hz', 'volume': '+10%'}
+    return {'rate': rate(item['lang'], item['text'])}
+
+
+# 녹음 앞뒤의 조용한 부분(뒤쪽 약 1초)을 잘라요. 감탄사 다음 말이 숨 한 번 쉬고 바로 이어지게.
+TRIM = ('silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.04,'
+        'areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse')
+
+
+def trim(path):
+    if not shutil.which('ffmpeg'):
+        return
+    out = path.with_suffix('.trim.mp3')
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(path), '-af', TRIM, '-ac', '1', '-ar', '24000', '-b:a', '48k', str(out)])
+    if r.returncode == 0 and out.exists() and out.stat().st_size > 0:
+        out.replace(path)
+
+
 async def one(sem, item, stats):
     path = OUT / f"{item['id']}.mp3"
     if path.exists() and path.stat().st_size > 0:
@@ -41,9 +66,11 @@ async def one(sem, item, stats):
         for attempt in range(4):
             try:
                 tmp = path.with_suffix('.part')
-                await edge_tts.Communicate(item['text'], VOICE[item['lang']], rate=rate(item['lang'], item['text'])).save(str(tmp))
+                await edge_tts.Communicate(item['text'], VOICE[item['lang']], **voice_opts(item)).save(str(tmp))
                 if tmp.stat().st_size == 0:
                     raise RuntimeError('empty')
+                if item.get('fx'):
+                    trim(tmp)
                 tmp.rename(path)
                 stats['new'] += 1
                 if stats['new'] % 100 == 0:
