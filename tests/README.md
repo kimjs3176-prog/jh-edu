@@ -6,6 +6,7 @@
 npm install --no-save playwright && npx playwright install chromium   # 처음 한 번
 python3 -m http.server 8123 &                                       # 앱 띄우기
 node tests/e2e.cjs                                                  # 테스트 실행
+node tests/book-layout.e2e.cjs                                      # 공룡 그림 크기·목록 선택 검사
 ```
 
 확인하는 것: 화면 전환·탭 제목·뒤로 가기, 도감 끌기/방향키, 창 초점 가두기와 복귀,
