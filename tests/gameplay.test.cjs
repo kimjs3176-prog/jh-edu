@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
+const scenes = () => fs.readFileSync(path.join(__dirname, '../js/grow-scenes.js'), 'utf8').replace(/^export\s+/gm, '');
 const between = (a, b) => {
   const start = source.indexOf(a), end = source.indexOf(b, start + a.length);
   assert.ok(start >= 0 && end > start, `Cannot locate ${a}`);
@@ -29,7 +30,18 @@ function domNode(tag = 'div', attrs = '') {
     click: function () { if (!this.disabled) this.onclick?.({ target: this, currentTarget: this }); },
     focus() { this.focused = true; },
     closest() { return this; },
-    insertAdjacentHTML(_where, html) { this.kids.push(...parse(html).kids); },
+    insertAdjacentHTML(where, html) {
+      const kids = parse(html).kids;
+      if (where === 'afterbegin') this.kids.unshift(...kids);
+      else this.kids.push(...kids);
+    },
+    replaceChild(next, previous) {
+      const i = this.kids.indexOf(previous);
+      if (i < 0) throw new Error('child not found');
+      previous.isConnected = false;
+      this.kids[i] = next;
+      return previous;
+    },
     querySelectorAll(sel) {
       const simple = (n, clause) => {
         const t = clause.match(/^[a-z][\w-]*/i)?.[0];
@@ -131,6 +143,7 @@ function harness(state = {}, fraction = 0, { truck = false, reduced = false } = 
     dinoById: (id) => dinos.find((d) => d.id === id),
   });
   vm.runInContext([
+    scenes(),
     between('const EGG_FRIENDS =', '// 탭이나 화면을 바꾸면'),
     between('const shuffle =', 'const dinoById ='),
     between('const soundChoice =', 'function header('),
@@ -261,7 +274,7 @@ test('work animates the newly rendered worker and double taps cancel stale compl
   assert.ok(second.querySelector('svg[data-kind=mixer]'));
   game.timers.slice(priorTimers.length).forEach((job) => job.run());
   assert.ok(!second.classList.contains('is-work'));
-  assert.ok(second.querySelector('svg[data-kind=dump]'));
+  assert.ok(screen.querySelector('.grow-truck svg[data-kind=dump]'));
   assert.equal(game.data.build.care, 2);
 });
 
@@ -273,4 +286,56 @@ test('reduced motion skips the work animation without changing the build reward'
   assert.ok(!screen.querySelector('.grow-truck').classList.contains('is-work'));
   assert.ok(screen.querySelector('.grow-truck svg[data-kind=dump]'));
   assert.equal(game.data.build.care, 1);
+});
+
+test('돌보기 안내는 지금 부족한 먹이를 안내하고 실제 돌봄 후 표시가 갱신된다', () => {
+  const now = Date.now();
+  const game = harness({ grow: { kind: 'tri', care: 4, start: 0, born: now, t: now,
+    needs: { food: 12, clean: 82, fun: 81, sleep: 86 }, mess: 0 } }, 0, { reduced: true });
+  const screen = game.screens.grow();
+  const actions = screen.querySelector('.grow-actions');
+  assert.equal(screen.querySelector('.grow-guide').dataset.guide, 'care');
+  assert.match(screen.querySelector('.grow-guide-tip').innerHTML, /먹이 버튼/);
+  assert.ok(actions.querySelector('[data-act=feed]').classList.contains('is-suggested'));
+  assert.equal(screen.querySelectorAll('.grow-milestone').length, 5);
+  assert.match(screen.querySelector('.grow-milestones').innerHTML, /aria-current="step"[^<]*><span[^>]*>[^<]*<\/span><span lang="ko">아기<\/span>/);
+  actions.onclick({ target: actions.querySelector('[data-act=feed]') });
+  assert.ok(game.data.grow.needs.food >= 50);
+  assert.equal(game.data.grow.care, 6); // 기존 돌보기 보상은 그대로
+  actions.onclick({ target: actions.querySelector('[data-act=feed]') });
+  assert.equal(screen.querySelector('.grow-guide').dataset.guide, 'healthy');
+  assert.ok(!actions.querySelector('[data-act=feed]').classList.contains('is-suggested'));
+});
+
+test('건물 완공을 한 번만 세며 새 건물을 시작해도 이전 완공 수는 유지된다', () => {
+  const game = harness({ build: { kind: 'dump', care: 30, start: 0, done: 2 } }, 0, { truck: true });
+  const screen = game.screens.grow();
+  assert.match(screen.querySelector('.grow-count').innerHTML, /건물 3채/);
+  assert.equal(game.data.build.done, 2);
+  assert.equal(screen.querySelectorAll('.grow-milestone.is-complete').length, 10);
+  assert.equal(screen.querySelector('.grow-meter').getAttribute('aria-valuenow'), '100');
+  assert.equal(screen.querySelector('.grow-guide').dataset.guide, 'complete');
+  assert.ok(screen.querySelector('.build-roof'));
+  screen.querySelector('[data-new]').click();
+  assert.equal(game.data.build.done, 3);
+  assert.equal(game.data.build.care, 0);
+  const next = game.screens.grow();
+  assert.match(next.querySelector('.grow-count').innerHTML, /건물 3채/);
+  assert.equal(next.querySelectorAll('.grow-milestone.is-complete').length, 0);
+  assert.ok(next.querySelector('.build-blueprint'));
+});
+
+test('연료가 부족하면 연료 보충을 안내하고, 일하기를 눌러도 공정이 앞서가지 않는다', () => {
+  const now = Date.now();
+  const game = harness({ build: { kind: 'dump', care: 3, start: 0, t: now,
+    needs: { fuel: 8, maint: 80, parts: 80 } } }, 0, { truck: true });
+  const screen = game.screens.grow();
+  const actions = screen.querySelector('.grow-actions');
+  assert.equal(screen.querySelector('.grow-guide').dataset.guide, 'held');
+  assert.ok(actions.querySelector('[data-act=fuel]').classList.contains('is-suggested'));
+  const before = screen.querySelector('.build-svg');
+  actions.onclick({ target: actions.querySelector('[data-act=work]') });
+  assert.equal(game.data.build.care, 3);
+  assert.equal(screen.querySelector('.build-svg'), before);
+  assert.equal(screen.querySelectorAll('.grow-milestone.is-complete').length, 1);
 });

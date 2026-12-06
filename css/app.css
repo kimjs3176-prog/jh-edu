@@ -1850,3 +1850,108 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 @media (max-width: 600px) {
   .screen.home .hero, .grow-stage, .screen.book .card-art, .screen.trucks .card-art { border-width: 3px; }
 }
+
+/* 그림책 속 돌봄 장소와 공사 진행 카드 */
+.grow-habitat {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.screen.grow:not(.grow--truck) .grow-stage.is-night::after {
+  background: linear-gradient(rgb(35 36 84 / .64), rgb(38 37 64 / .31));
+}
+.grow .grow-side { min-width: 0; gap: clamp(7px, 1.25vh, 14px); }
+.grow-guide {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.2vw, 14px);
+  margin: 0;
+  padding: 9px 11px;
+  background: #fff8e1 var(--grain);
+  border: 1px solid #d9bc83;
+  border-radius: 13px 18px 18px 16px;
+  box-shadow: 0 2px 0 rgb(109 76 26 / .10);
+}
+.grow-guide-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font-size: 1.22em;
+  line-height: 1;
+  background: #fffdf2;
+  border-radius: 50% 44% 50% 46%;
+}
+.grow-guide-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.grow-guide-title, .grow-guide-tip { margin: 0; }
+.grow-guide-title .bi-ko { font-size: clamp(15px, 1.7vw, 20px); }
+.grow-guide-tip .bi-ko { color: #594d37; font-size: clamp(13px, 1.35vw, 17px); font-weight: 650; }
+.grow-guide .bi-en { font-size: clamp(11px, 1.1vw, 14px); }
+.grow-milestones {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0;
+  margin: 0;
+}
+.grow-milestone {
+  min-width: 0;
+  padding: 5px 1px;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  border: 1px solid #d9cab2;
+  border-radius: 10px;
+  background: #fffaf0 var(--grain);
+  color: var(--ink-soft);
+  text-align: center;
+}
+.grow-milestone .bi-ko { font-size: clamp(11px, 1.25vw, 15px); line-height: 1.12; overflow-wrap: normal; word-break: keep-all; }
+.grow-milestone .bi-en { font-size: clamp(10px, 1vw, 13px); line-height: 1.08; }
+.grow-milestone-icon { font-size: clamp(15px, 2.1vw, 24px); line-height: 1; }
+.grow-milestone.is-complete { background-color: #e5ecd6; border-color: #a4b58a; color: #354a32; }
+.grow-milestone.is-current { border: 2px solid #6b874b; color: var(--ink); background-color: #eef3df; box-shadow: 0 2px 0 #c2d0a1; }
+.grow-milestones--build { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.grow-milestones--build .grow-milestone { border-radius: 7px 7px 4px 4px; }
+.grow-milestones--build .is-current { background-color: #ffe5ab; border-color: #957046; box-shadow: 0 2px 0 #d6af68; }
+.grow-floor-number { font-weight: 850; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .grow-guide { padding: 7px 9px; }
+  .grow-guide-icon { width: 29px; height: 29px; }
+  .grow-milestones--build { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .grow-milestone .bi-ko { word-break: normal; overflow-wrap: anywhere; }
+}
+/* 바닥과 자동차는 별도로 교체하지만 기존 무대 안 위치는 그대로 유지합니다. */
+.grow-build-art, .grow-worker-slot { display: contents; }
+.grow-act.is-suggested {
+  outline: 2px solid #8b7138;
+  outline-offset: -3px;
+  background-color: #fff0c5;
+}
+.grow-act.is-suggested:focus-visible { outline: 4px solid var(--en); outline-offset: 3px; }
+.grow-guide[data-guide="sleep"] { background-color: #f3ecf9; border-color: #c1afd8; }
+.grow-guide[data-guide="held"] { background-color: #fff0d4; border-color: #d3a36c; }
+.grow-guide[data-guide="complete"] { background-color: #eff2d3; border-color: #a5a676; }
+.grow-stage.is-night .grow-dino .dino-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 1 .16;
+  animation: none !important;
+}
+.grow-milestone-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.grow-mess.is-suggested .mess { outline: 2px dashed #745e41; outline-offset: 2px; }

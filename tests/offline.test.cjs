@@ -84,6 +84,7 @@ test('설치가 정해진 하위 경로에만 사전 캐시하고, 배포에 필
   }
   assert(h.ASSETS.includes('./css/scenes/story-forest.webp'));
   assert(h.ASSETS.includes('./css/scenes/story-town.webp'));
+  assert(h.ASSETS.includes('./js/grow-scenes.js'));
   await nested.dispatch('install').done;
   assert(nested.waiting);
   assert.deepEqual([...nested.entries(nested.CACHE).keys()], Array.from(h.ASSETS, (entry) => new URL(entry, 'https://example.test/pilot/jh-edu/').href));
