@@ -2,6 +2,7 @@ import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, hangulFor, abcFor, CHO,
 import { dinoSVG } from './dinos.js';
 import { vehicleSVG } from './trucks.js';
 import { habitatSVG, constructionSVG } from './grow-scenes.js';
+import { ENGLISH_LEVELS, englishLevel, englishPreference, englishChoices } from './english.js';
 import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate } from './update.js';
@@ -284,9 +285,14 @@ screens.home = () => {
         <button class="btn-round btn-lock" data-lock aria-label="${s.locked ? '잠금 풀기: 3초 동안 꾹 누르세요' : '아이 잠금 켜기'}">${s.locked ? ICON.lock : ICON.unlock}</button>
       </div>
     </header>
+    <div class="home-stories">
     <button type="button" class="home-adventure" data-adventure>
       <span aria-hidden="true">${isTruck() ? '🏗️' : '🥚'}</span>${bilingual('오늘의 짧은 모험', 'A little adventure')}${ICON.next}
     </button>
+      <a href="#/english" class="home-adventure home-english">
+        <span aria-hidden="true">📖</span>${bilingual('영어 그림책 · ' + englishLevel(s).age, 'English storybook')}${ICON.next}
+      </a>
+    </div>
     <div class="home-main">
       <div class="hero">
         <svg class="hero-bg" viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -509,7 +515,7 @@ screens.home = () => {
   $$('.theme-switch [data-theme]', el).forEach((b) => b.addEventListener('click', () => {
     const theme = b.dataset.theme;
     if ((theme === 'truck') === isTruck()) return;
-    store.set({ theme });
+    store.set(englishLevel(store.get()).id === 'explore' ? { theme } : englishPreference(store.get(), theme));
     applyTheme();
     if (theme === 'truck') sfx.engine(); else sfx.stomp();
     say(theme === 'truck' ? [ko('부릉부릉! 중장비 친구들이 왔어요.'), en('Trucks!')] : [ko('쿵쿵! 공룡 친구들이 왔어요.'), en('Dinosaurs!')]);
@@ -838,6 +844,148 @@ screens.abc = () => {
     t.dataset.tab === 'cards' ? cards() : find();
   }));
   cards();
+  return el;
+};
+
+// 같은 링크에서 세 모드를 고른다. 별과 기존 학습 기록은 공용이다.
+screens.english = () => {
+  let level = englishLevel(store.get());
+  let tab = 'story', page = 0, practice = 0;
+  const el = h(`<section class="screen english">
+    ${header('영어 그림책', 'English storybook', '#7C5CFF')}
+    <nav class="english-levels" aria-label="영어 놀이 단계">
+      ${ENGLISH_LEVELS.map((l) => `<button type="button" data-level="${l.id}" aria-pressed="${l === level}">
+        <span>${l.age}</span>${bilingual(l.ko, l.en)}</button>`).join('')}
+    </nav>
+    <div class="english-modes" aria-label="영어 놀이 고르기">
+      <button type="button" data-mode="story" aria-pressed="true">${bilingual('동화 읽기', 'Story')}</button>
+      <button type="button" data-mode="words" aria-pressed="false">${bilingual('영단어 카드', 'Word cards')}</button>
+      <button type="button" data-mode="practice" aria-pressed="false">${bilingual('그림 퀴즈', 'Picture quiz')}</button>
+    </div>
+    <div class="english-body"></div>
+  </section>`);
+  const body = $('.english-body', el);
+  const listen = (text) => say([en(text)]);
+  const sayLabel = (text) => bilingual(text, 'Listen in English');
+  const speakKorean = () => `<button type="button" class="btn-pill btn-pill--ghost" data-listen-ko>${ICON.speaker}${bilingual('한글 듣기', 'Listen in Korean')}</button>`;
+  const activateSound = (text) => enableListening(body, () => { render(); listen(text); });
+  const render = (focus = false) => {
+    const isStory = tab === 'story';
+    const isPractice = tab === 'practice';
+    let prompt, choices, answer;
+    if (isStory) {
+      const scene = level.pages[page];
+      const isLast = page === level.pages.length - 1;
+      body.innerHTML = `<article class="english-page">
+        <h2 tabindex="-1">${bilingual(...level.title)}</h2>
+        <div class="english-illustration" aria-hidden="true">${pic(scene.pic)}</div>
+        <p class="english-line" lang="en">${scene.en}</p>
+        <p class="english-translation" lang="ko">${scene.ko}</p>
+        <div class="english-listen-row">
+          ${store.get().sound ? `<button type="button" class="btn-pill" data-story-audio data-replay>${ICON.speaker}${sayLabel('영어 문장 듣기')}</button>${speakKorean()}` : soundChoice()}
+        </div>
+        <div class="english-page-nav">
+          <button type="button" class="btn-pill btn-pill--ghost" data-page="-1"${page ? '' : ' disabled'}>${bilingual('이전', 'Back')}</button>
+          <span>${page + 1} / ${level.pages.length}</span>
+          <button type="button" class="btn-pill" data-page="1">${isLast ? bilingual('그림 퀴즈', 'Picture quiz') : bilingual('다음', 'Next')}</button>
+        </div>
+      </article>`;
+      const speak = $('[data-story-audio]', body);
+      if (speak) {
+        speak.onclick = () => listen(scene.en);
+        $('[data-listen-ko]', body).onclick = () => say([ko(scene.ko)]);
+      } else activateSound(scene.en);
+      $$('[data-page]', body).forEach((button) => {
+        button.onclick = () => {
+          if (+button.dataset.page === 1 && isLast) { selectTab('practice', true); return; }
+          page += +button.dataset.page;
+          render(true);
+        };
+      });
+    } else if (!isPractice) {
+      body.innerHTML = `<article class="english-page">
+        <h2 tabindex="-1">${store.get().sound ? bilingual('그림을 눌러 두 언어를 들어요', 'Tap a picture to hear both languages') :
+          bilingual('그림 아래 두 언어를 읽어요', 'Read both words under the picture')}</h2>
+        ${store.get().sound ? '' : soundChoice()}
+        <div class="english-words">${level.words.map((w, i) => `
+          <button type="button" data-word="${i}">
+            <span aria-hidden="true" class="english-word-pic">${pic(w.pic)}</span>
+            <strong lang="en">${w.en}</strong><small lang="ko">${w.ko}</small>
+          </button>`).join('')}</div>
+      </article>`;
+      $$('[data-word]', body).forEach((button) => (button.onclick = () => {
+        const word = level.words[+button.dataset.word];
+        say([en(word.en), ko(word.ko)]);
+      }));
+      enableListening(body, () => { render(); $('[data-word]', body)?.focus({ preventScroll: true }); });
+    } else {
+      const scene = level.pages[practice];
+      const target = level.words.find((w) => w.en === scene.answer);
+      const visual = level.prompt === 'picture';
+      const reading = level.prompt === 'read';
+      const audio = store.get().sound;
+      choices = englishChoices(level, scene.answer, shuffle);
+      prompt = reading ? bilingual('문장에 나오는 그림을 골라요', 'Read and choose the picture') :
+        visual ? bilingual('같은 그림을 찾아요', 'Find the same picture') :
+        audio ? bilingual('영어를 듣고 그림을 골라요', 'Listen and choose the picture') :
+        bilingual('영단어에 맞는 그림을 골라요', 'Read the word and choose');
+      answer = reading ? scene.en : target.en;
+      body.innerHTML = `<article class="english-page">
+        <h2 tabindex="-1">${prompt}</h2>
+        ${visual ? `<div class="english-quiz-clue" aria-label="${target.ko}">${pic(target.pic)}</div>` :
+          reading || !audio ? `<p class="english-line" lang="en">${answer}</p><p class="english-translation" lang="ko">${reading ? scene.ko : target.ko}</p>` : ''}
+        ${reading ? `<div class="english-question"><strong lang="en">${scene.question}</strong><span lang="ko">${scene.questionKo}</span></div>` : ''}
+        <div class="english-listen-row">
+          ${audio ? `<button type="button" class="btn-pill" data-practice-audio data-replay>${ICON.speaker}${sayLabel('영어 듣기')}</button>${speakKorean()}` : soundChoice()}
+        </div>
+        <div class="english-options">${choices.map((w, i) => `<button type="button" data-answer="${i}" aria-label="${w.ko}, ${w.en}">${pic(w.pic)}<span class="english-option-word" hidden>${bilingual(w.ko, w.en)}</span></button>`).join('')}</div>
+        <p class="english-feedback" aria-live="polite"></p>
+        <button type="button" class="btn-pill" data-next-practice hidden>${bilingual(practice + 1 === level.pages.length ? '처음부터 다시' : '다음 그림', practice + 1 === level.pages.length ? 'Play again' : 'Next')}</button>
+      </article>`;
+      if (audio) {
+        $('[data-practice-audio]', body).onclick = () => say(reading ? [en(answer), en(scene.question)] : [en(answer)]);
+        $('[data-listen-ko]', body).onclick = () => say(reading ? [ko(scene.ko), ko(scene.questionKo)] : [ko(target.ko)]);
+      } else activateSound(answer);
+      const feedback = $('.english-feedback', body);
+      const next = $('[data-next-practice]', body);
+      let solved = false;
+      $$('[data-answer]', body).forEach((button) => (button.onclick = () => {
+        if (solved) return;
+        if (choices[+button.dataset.answer] !== target) {
+          button.classList.add('is-wrong');
+          feedback.innerHTML = bilingual('다른 그림도 살펴봐요.', 'Try another picture.');
+          return;
+        }
+        solved = true;
+        button.classList.remove('is-wrong'); button.classList.add('is-right');
+        feedback.innerHTML = bilingual(`정답은 ${target.ko}!`, `That is ${target.en}!`);
+        $$('.english-option-word', body).forEach((label) => { label.hidden = false; });
+        say([en(target.en), ko(target.ko)]);
+        next.hidden = false;
+      }));
+      next.onclick = () => {
+        practice = (practice + 1) % level.pages.length;
+        render(true);
+      };
+    }
+    if (focus) $('h2', body)?.focus({ preventScroll: true });
+  };
+
+  function selectTab(next, focus = false) {
+    tab = next;
+    $$('[data-mode]', el).forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === tab));
+    render(focus);
+  }
+  $$('[data-level]', el).forEach((button) => (button.onclick = () => {
+    const patch = englishPreference(store.get(), button.dataset.level);
+    if (!patch) return;
+    store.set(patch); applyTheme();
+    level = englishLevel(store.get()); page = 0; practice = 0;
+    $$('[data-level]', el).forEach((b) => b.setAttribute('aria-pressed', b === button));
+    selectTab('story');
+  }));
+  $$('[data-mode]', el).forEach((button) => (button.onclick = () => selectTab(button.dataset.mode)));
+  render();
   return el;
 };
 
@@ -2488,7 +2636,7 @@ function route() {
   const make = screens[name] || screens.home;
   const menu = MENU.find((m) => m.id === name);
   const label = isTruck() && name === 'grow' ? '건물 짓기' : isTruck() && name === 'trucks' ? '중장비 도감' : menu?.ko;
-  document.title = menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
+  document.title = name === 'english' ? '영어 그림책 · English storybook' : menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
   tabGen++;
   const next = make();
   next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
