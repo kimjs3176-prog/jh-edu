@@ -18,7 +18,7 @@ function domNode(tag = 'div', attrs = '') {
     .map(([, k, v]) => [k, v || '']));
   const classes = new Set((props.class || '').split(/\s+/).filter(Boolean));
   const node = {
-    tag, props, kids: [], style: { setProperty() {} }, offsetWidth: 1,
+    tag, props, kids: [], isConnected: true, style: { setProperty() {} }, offsetWidth: 1,
     dataset: Object.fromEntries(Object.keys(props).filter((k) => k.startsWith('data-')).map((k) => [k.slice(5), props[k]])),
     hidden: 'hidden' in props, disabled: 'disabled' in props, focused: false,
     classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c),
@@ -86,17 +86,27 @@ const words = [
   { ko: '돌', en: 'Stone', pic: '🪨' },
 ];
 
-function harness(state = {}, fraction = 0) {
+function harness(state = {}, fraction = 0, { truck = false, reduced = false } = {}) {
   const data = { stars: 0, sound: true, ...state };
-  const timers = [], calls = [], learned = [];
+  const timers = [], calls = [], learned = [], stopped = new Set();
+  let timerSeq = 0;
   const fn = () => {};
+  const vehicles = [
+    { id: 'excavator', ko: '굴착기', en: 'Excavator' }, { id: 'mixer', ko: '레미콘', en: 'Mixer' },
+    { id: 'crane', ko: '크레인', en: 'Crane' }, { id: 'dump', ko: '덤프트럭', en: 'Dump truck' },
+  ];
   const friendly = Object.assign(Object.create(Math), { random: () => fraction });
   const helper = vm.createContext({
     screens: {}, data, dinos, words, Math: friendly, adventurePhase: null,
     location: { hash: '#/' },
     store: { get: () => data, set: (patch) => Object.assign(data, patch), addStars: (n) => { data.stars += n; } },
-    setTimeout: (run, ms) => timers.push({ run, ms }), setInterval: () => 1,
-    clearInterval: fn, clearTimeout: fn,
+    setTimeout: (run, ms) => {
+      const id = ++timerSeq;
+      timers.push({ run: () => { if (!stopped.has(id)) run(); }, ms });
+      return id;
+    },
+    setInterval: () => 1,
+    clearInterval: fn, clearTimeout: (id) => stopped.add(id),
     $: (s, root) => root?.querySelector(s), $$: (s, root) => root?.querySelectorAll(s) || [],
     h: (html) => parse(html).firstElementChild,
     header: () => '<header></header>',
@@ -105,8 +115,8 @@ function harness(state = {}, fraction = 0) {
     sfx: new Proxy({}, { get: () => fn }),
     ICON: { check: '', star: '', again: '', speaker: '', next: '', back: '' },
     isLockedNow: () => !!data.locked,
-    isTruck: () => false, OPEN: () => dinos,
-    DINOS: dinos, VEHICLES: [], HANGUL_T: () => [],
+    isTruck: () => truck, reduced: () => reduced, OPEN: () => truck ? vehicles : dinos,
+    DINOS: dinos, VEHICLES: vehicles, HANGUL_T: () => [],
     openCount: () => dinos.length,
     ABC_T: () => [{ ch: 'A', word: 'Apple', ko: '사과', pic: '🍎' }, { ch: 'B', word: 'Bus', ko: '버스', pic: '🚌' }],
     quizPool: () => words, pickRound: (pool, n) => pool.slice(0, n), masteredCount: () => 0, MASTERED_BOX: 3,
@@ -116,7 +126,7 @@ function harness(state = {}, fraction = 0) {
     current: null, laterTab: (run, ms) => timers.push({ run, ms }), route: fn,
     art: (d) => `<svg data-kind="${d.id}"></svg>`,
     dinoSVG: (_type, opts) => `<svg data-kind="${opts?.id || ''}"></svg>`,
-    vehicleSVG: () => '<svg></svg>', mascotSVG: () => '<svg></svg>',
+    vehicleSVG: (id) => `<svg data-kind="${id}"></svg>`, mascotSVG: () => '<svg></svg>',
     pic: (p) => `<span>${p}</span>`, iga: (w) => `${w}이`, ieyo: (w) => `${w}예요`,
     dinoById: (id) => dinos.find((d) => d.id === id),
   });
@@ -127,6 +137,7 @@ function harness(state = {}, fraction = 0) {
     between('screens.abc =', '// 4-2) 숫자 놀이'),
     between('screens.quiz =', '// 6)'),
     between('screens.baby =', '// 7) 스티커 모으기'),
+    between('const WORK_MS =', 'screens.trucks ='),
     between('const GROW_STAGES =', '// 10)'),
   ].join('\n'), helper);
   return { ...helper, data, timers, calls, learned, setAdventure: () => vm.runInContext("adventurePhase = 'quiz'", helper) };
@@ -223,4 +234,43 @@ test('guided mode shows two questions, waits for an explicit Next, and leads to 
   screen.querySelector('[data-adventure-grow]').click();
   assert.equal(game.location.hash, '#/grow');
   assert.ok(game.screens.grow().querySelector('[data-adventure-finish]'));
+});
+
+
+test('work animates the newly rendered worker and double taps cancel stale completion', () => {
+  const game = harness({ build: { kind: 'dump' } }, 0, { truck:true });
+  const screen = game.screens.grow();
+  const actions = screen.querySelector('.grow-actions');
+  const press = () => actions.onclick({ target:actions.querySelector('[data-act=work]') });
+  assert.ok(screen.querySelector('.grow-truck svg[data-kind=dump]'));
+  const initial = screen.querySelector('.grow-truck');
+  press();
+  const first = screen.querySelector('.grow-truck');
+  assert.notEqual(first, initial);
+  assert.ok(first.classList.contains('is-work'));
+  assert.ok(first.querySelector('svg[data-kind=excavator]'));
+  assert.match(game.calls.flat().join(' '), /땅을 파요/);
+  const priorTimers=game.timers.slice();
+  press();
+  const second=screen.querySelector('.grow-truck');
+  assert.notEqual(second, first);
+  assert.ok(second.classList.contains('is-work'));
+  assert.ok(second.querySelector('svg[data-kind=mixer]'));
+  priorTimers.forEach((job) => job.run());
+  assert.ok(second.classList.contains('is-work'));
+  assert.ok(second.querySelector('svg[data-kind=mixer]'));
+  game.timers.slice(priorTimers.length).forEach((job) => job.run());
+  assert.ok(!second.classList.contains('is-work'));
+  assert.ok(second.querySelector('svg[data-kind=dump]'));
+  assert.equal(game.data.build.care, 2);
+});
+
+test('reduced motion skips the work animation without changing the build reward', () => {
+  const game=harness({ build: { kind: 'dump' } }, 0, { truck:true, reduced:true });
+  const screen=game.screens.grow();
+  const actions=screen.querySelector('.grow-actions');
+  actions.onclick({ target:actions.querySelector('[data-act=work]') });
+  assert.ok(!screen.querySelector('.grow-truck').classList.contains('is-work'));
+  assert.ok(screen.querySelector('.grow-truck svg[data-kind=dump]'));
+  assert.equal(game.data.build.care, 1);
 });

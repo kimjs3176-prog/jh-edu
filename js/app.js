@@ -5,7 +5,7 @@ import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
-import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst } from './fun.js';
+import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst, clearNotes, clearSceneFx } from './fun.js';
 
 // 테마: 공룡(dino) 또는 중장비(truck). 첫 화면에서 아이가 골라요.
 const isTruck = () => store.get().theme === 'truck';
@@ -339,109 +339,170 @@ screens.home = () => {
   };
   const heroBtn = $('.hero-dino', el);
   const bubble = $('.bubble', el);
-  // 공룡마다 대사가 3개: 누를 때마다 다음 대사, 다 들으면 다음 공룡이 걸어 들어와요
-  let heroLine = 0, heroTimer;
+  // 이동·인사·작업은 하나씩. 이동 중 방향을 바꾸면 화면에 보이는 위치에서 이어 가요.
+  const hero = $('.hero', el);
+  const truckHero = isTruck();
+  let heroLine = 0, heroTimer = 0, moveEnd = 0, poseEnd = 0, homeFrame = 0, lastTouch = 0;
+  let positioned = false, parkedX = 0;
   const an = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
   const HEROES = OPEN();
-  const heroLines = (d) => (isTruck()
+  const heroLines = (d) => (truckHero
     ? [{ ko: `부릉부릉! 나는 ${ieyo(d.ko)}.`, en: `Vroom! I am ${an(d.en)} ${d.en.toLowerCase()}.` }, ...jobLines(d)]
     : linesOf(d));
   const setLine = (d) => {
     const l = heroLines(d)[heroLine];
     bubble.innerHTML = `<span lang="ko">${l.ko}</span><span lang="en">${l.en}</span>`;
   };
-  const showHero = (animate) => {
-    const d = HEROES[heroIdx];
-    heroBtn.innerHTML = isTruck() ? vehicleSVG(d.id, { ...d, label: d.ko }) : dinoSVG(d.type, { ...d, label: d.ko });
-    setLine(d);
-    bubble.style.setProperty('--tone', d.color);
-    if (animate) {
-      // 새 공룡이 화면 왼쪽에서 걸어 들어와요
-      heroBtn.classList.remove('is-hop', 'is-walk'); bubble.classList.remove('is-pop');
-      void heroBtn.offsetWidth;
-      heroBtn.classList.add('is-walk'); bubble.classList.add('is-pop');
-    }
+  const bubblePop = () => {
+    if (reduced()) return;
+    bubble.classList.remove('is-pop'); void bubble.offsetWidth; bubble.classList.add('is-pop');
   };
-  showHero(false);
-
-  // 풍경 속을 돌아다니는 친구: 가만히 두면 가끔 산책하고, 풍경을 누르면 그곳으로 걸어가(달려가) 반응해요
-  const hero = $('.hero', el);
-  let heroX = null, moveEnd, lastTouch = 0;
+  const stopPose = () => {
+    clearTimeout(poseEnd);
+    clearNotes(heroBtn);
+    heroBtn.classList.remove('is-hop', 'is-dance', 'is-cheer', 'is-settling', 'is-walk', 'is-first-arrival');
+    stopWork(heroBtn);
+  };
   const bounds = () => {
     const W = hero.clientWidth, A = heroBtn.offsetWidth, m = W * 0.02;
     return [m, Math.max(m, W - A - m)];
   };
-  const moveTo = (target, then) => {
+  const clampX = (x) => {
     const [lo, hi] = bounds();
-    const to = Math.max(lo, Math.min(hi, target));
-    const from = heroX ?? (lo + hi) / 2;
-    const dist = Math.abs(to - from);
-    clearTimeout(moveEnd);
-    if (dist < 10) { heroBtn.classList.remove('is-moving'); then?.(); return; }
-    heroBtn.classList.toggle('face-left', to < from);
-    const dur = reduced() ? 0 : Math.round(Math.min(2600, Math.max(700, (dist / hero.clientWidth) * 3400)));
-    heroBtn.style.transitionDuration = `${dur}ms`;
-    heroBtn.classList.add('is-moving');
-    heroBtn.style.translate = `${Math.round(to)}px 0`;
-    heroX = to;
-    moveEnd = setTimeout(() => {
-      heroBtn.classList.remove('is-moving');
-      // 다 가면 다시 앞(오른쪽)을 봐요
-      heroBtn.classList.remove('face-left');
-      then?.();
-    }, dur);
+    return Math.max(lo, Math.min(hi, x));
   };
-  const react = () => {
-    if (isTruck()) { sfx.engine(); work(heroBtn); return; }
-    sfx.stomp();
-    heroBtn.classList.remove('is-hop', 'is-cheer'); void heroBtn.offsetWidth; heroBtn.classList.add('is-hop', 'is-cheer');
-    setTimeout(() => heroBtn.classList.remove('is-cheer'), 900);
-  };
-  requestAnimationFrame(() => {
+  const midpoint = () => {
     const [lo, hi] = bounds();
-    heroX = (lo + hi) / 2;
+    return (lo + hi) / 2;
+  };
+  const put = (x) => {
+    parkedX = clampX(x);
     heroBtn.style.transitionDuration = '0ms';
-    heroBtn.style.translate = `${Math.round(heroX)}px 0`;
+    heroBtn.style.translate = `${parkedX.toFixed(1)}px 0`;
+    positioned = true;
+  };
+  const moving = () => heroBtn.classList.contains('is-moving');
+  const stopTravel = () => {
+    clearTimeout(moveEnd);
+    if (moving()) {
+      const visibleX = parseFloat(getComputedStyle(heroBtn).translate);
+      put(Number.isFinite(visibleX) ? visibleX : parkedX);
+    }
+    heroBtn.classList.remove('is-moving');
+  };
+  const showHero = (entering) => {
+    stopTravel();
+    stopPose();
+    const d = HEROES[heroIdx];
+    heroBtn.classList.remove('face-left');
+    heroBtn.innerHTML = truckHero ? vehicleSVG(d.id, { ...d, label: d.ko }) : dinoSVG(d.type, { ...d, label: d.ko });
+    setLine(d);
+    bubble.style.setProperty('--tone', d.color);
+    if (entering && !reduced()) {
+      put(midpoint());
+      void heroBtn.offsetWidth;
+      heroBtn.classList.add('is-walk');
+      poseEnd = setTimeout(() => heroBtn.classList.remove('is-walk'), 1080);
+      bubblePop();
+    }
+  };
+  const nextFriend = (entering) => {
+    clearTimeout(heroTimer);
+    heroLine = 0;
+    heroIdx = (heroIdx + 1) % HEROES.length;
+    showHero(entering);
+  };
+  const greet = (withNotes = false) => {
+    stopPose();
+    if (truckHero) { sfx.engine(); work(heroBtn); return; }
+    sfx.stomp();
+    if (reduced()) return;
+    void heroBtn.offsetWidth;
+    heroBtn.classList.add('is-dance', 'is-cheer');
+    poseEnd = setTimeout(() => heroBtn.classList.remove('is-dance', 'is-cheer'), 900);
+    if (withNotes) notes(heroBtn);
+  };
+  const settle = () => {
+    if (reduced()) return;
+    heroBtn.classList.add('is-settling');
+    poseEnd = setTimeout(() => heroBtn.classList.remove('is-settling'), 250);
+  };
+  const moveTo = (target, arrive = settle) => {
+    stopTravel();
+    stopPose();
+    const from = positioned ? parkedX : midpoint(), to = clampX(target);
+    const dist = Math.abs(to - from);
+    put(from);
+    if (reduced() || dist < 7) { put(to); arrive(); return; }
+    heroBtn.classList.toggle('face-left', to < from);
+    // 먼저 발을 딛고 속도를 내고, 도착하면 짧게 무게를 내려놓아요.
+    const duration = Math.round(Math.min(2200, Math.max(480, 340 + dist * (truckHero ? 3.1 : 4.0))));
+    heroBtn.style.setProperty('--gait-cycle', `${Math.round(Math.max(480, Math.min(650, duration / (dist > 150 ? 3.2 : 2))))}ms`);
+    void heroBtn.offsetWidth; // 방향을 바꿀 때 현재 화면 위치까지만 커밋
+    heroBtn.style.transitionDuration = `${duration}ms`;
+    heroBtn.classList.add('is-moving');
+    heroBtn.style.translate = `${to.toFixed(1)}px 0`;
+    parkedX = to;
+    moveEnd = setTimeout(() => {
+      put(to); heroBtn.classList.remove('is-moving'); arrive();
+    }, duration);
+  };
+
+  showHero(false);
+  homeFrame = requestAnimationFrame(() => {
+    if (!el.isConnected || positioned) return;
+    put(midpoint());
+    if (el.classList.contains('enter-first') && !reduced()) {
+      heroBtn.classList.add('is-first-arrival');
+      poseEnd = setTimeout(() => heroBtn.classList.remove('is-first-arrival'), 820);
+    }
   });
+  const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
+    if (!el.isConnected || !positioned) return;
+    stopTravel();
+    put(parkedX);
+  }) : null;
+  resize?.observe(hero);
   hero.addEventListener('click', (e) => {
     if (e.target.closest('.hero-dino, .bubble')) return;
     lastTouch = Date.now();
+    clearTimeout(heroTimer);
     const r = hero.getBoundingClientRect();
+    hero.querySelector('.tap-mark')?.remove();
     const mark = document.createElement('span');
     mark.className = 'tap-mark';
+    mark.setAttribute('aria-hidden', 'true');
     mark.style.left = `${e.clientX - r.left}px`; mark.style.top = `${e.clientY - r.top}px`;
     hero.appendChild(mark);
-    setTimeout(() => mark.remove(), 700);
+    setTimeout(() => mark.remove(), reduced() ? 260 : 510);
     sfx.pop();
-    moveTo(e.clientX - r.left - heroBtn.offsetWidth / 2, react);
+    moveTo(e.clientX - r.left - heroBtn.offsetWidth / 2, greet);
   });
   const roam = setInterval(() => {
-    if (reduced() || document.hidden || !el.isConnected || heroBtn.classList.contains('is-moving')) return;
-    if (Date.now() - lastTouch < 6000) return;
+    if (reduced() || document.hidden || !el.isConnected ||
+      heroBtn.classList.contains('is-work') || heroBtn.classList.contains('is-cheer') || moving()) return;
+    if (Date.now() - lastTouch < 6500) return;
     const [lo, hi] = bounds();
     moveTo(lo + Math.random() * (hi - lo));
-  }, 7000);
-  el._cleanup = () => { clearInterval(roam); clearTimeout(moveEnd); clearTimeout(heroTimer); };
+  }, 8500);
+  el._cleanup = () => {
+    clearInterval(roam); clearTimeout(moveEnd); clearTimeout(heroTimer);
+    cancelAnimationFrame(homeFrame); resize?.disconnect(); stopPose();
+  };
 
   heroBtn.addEventListener('click', () => {
     lastTouch = Date.now();
-    const d = HEROES[heroIdx];
-    const l = heroLines(d)[heroLine];
-    setLine(d); // 말하는 대사와 말풍선을 항상 같게
-    if (isTruck()) { sfx.engine(); work(heroBtn); } else sfx.stomp();
-    say([ko(l.ko), en(l.en)]);
     clearTimeout(heroTimer);
-    heroLine += 1;
-    if (heroLine >= heroLines(d).length) {
-      heroLine = 0;
-      heroIdx = (heroIdx + 1) % HEROES.length;
-      heroTimer = setTimeout(() => showHero(true), 1800);
-    } else {
-      heroTimer = setTimeout(() => { setLine(d); bubble.classList.remove('is-pop'); void bubble.offsetWidth; bubble.classList.add('is-pop'); }, 1800);
-    }
-    heroBtn.classList.remove('is-hop', 'is-dance', 'is-cheer'); void heroBtn.offsetWidth; heroBtn.classList.add('is-dance', 'is-cheer');
-    clearTimeout(heroBtn._dance); heroBtn._dance = setTimeout(() => heroBtn.classList.remove('is-dance', 'is-cheer'), 1300);
-    notes(heroBtn);
+    stopTravel();
+    // 마지막 대사를 다 듣기 전에 또 누르면 새 친구의 그림도 함께 바꿔요.
+    if (heroLine >= heroLines(HEROES[heroIdx]).length) nextFriend(false);
+    const d = HEROES[heroIdx], l = heroLines(d)[heroLine];
+    setLine(d);
+    bubblePop();
+    greet(true);
+    say([ko(l.ko), en(l.en)]);
+    heroLine++;
+    if (heroLine >= heroLines(d).length) heroTimer = setTimeout(() => nextFriend(true), 1800);
   });
 
   $$('.theme-switch [data-theme]', el).forEach((b) => b.addEventListener('click', () => {
@@ -1104,12 +1165,13 @@ screens.quiz = () => {
       say([ko(label[0]), en(label[1])]);
       return;
     }
-    setTimeout(flushCelebration, 1800);
+    const ending = alive;
+    setTimeout(() => ending === alive && flushCelebration(), 1800);
     sfx.fanfare();
     const d = DINOS[Math.floor(Math.random() * openCount())];
     const total = pool.length;
     const done = masteredCount(pool);
-    setTimeout(() => confetti(), 250); body.innerHTML = `<div class="quiz-end">
+    setTimeout(() => ending === alive && confetti(), 250); body.innerHTML = `<div class="quiz-end">
       <div class="end-art">${mascotSVG(d)}</div>
       <p class="end-title">${bilingual(`${got}문제를 맞혔어요! 끝까지 잘했어요`, `You got ${got} right!`)}</p>
       ${learned.length ? `<div class="end-learned"><p>${bilingual('오늘 잘 익힌 낱말', 'Words you know well')}</p>
@@ -1162,7 +1224,7 @@ screens.quiz = () => {
       if (a.k === z.k) {
         found++;
         pair.forEach((x) => { x.classList.add('is-found'); x.disabled = true; });
-        setTimeout(() => { sfx.correct(); say([ko(a.w.ko), en(a.w.en)]); }, 350);
+        setTimeout(() => { if (my === alive) { sfx.correct(); say([ko(a.w.ko), en(a.w.en)]); } }, 350);
         status.innerHTML = bilingual(`찾은 짝 ${found} / ${PAIRS}`, `${found} of ${PAIRS} pairs`);
         if (found === PAIRS) {
           store.addStars(2);
@@ -1170,7 +1232,7 @@ screens.quiz = () => {
             if (my !== alive) return;
             sfx.fanfare();
             const d = DINOS[Math.floor(Math.random() * openCount())];
-            setTimeout(() => confetti(), 250); body.innerHTML = `<div class="quiz-end">
+            setTimeout(() => my === alive && confetti(), 250); body.innerHTML = `<div class="quiz-end">
               <div class="end-art">${mascotSVG(d)}</div>
               <p class="end-title">${bilingual(`${tries}번 만에 짝을 다 찾았어요!`, `All pairs in ${tries} tries!`)}</p>
               <p class="end-progress-text">${bilingual('끝까지 기억해 냈어요. 별 2개!', 'You kept trying. 2 stars!')}</p>
@@ -1200,6 +1262,7 @@ screens.quiz = () => {
     t.dataset.tab === 'match' ? match() : startQuiz();
   }));
   startQuiz();
+  el._cleanup = () => { alive++; };
   return el;
 };
 
@@ -1561,7 +1624,21 @@ screens.baby = () => {
 // 9) 중장비: 보고 듣고(일하는 모습), '누가 할까요?' 고르기
 const ieyo = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '이에요' : '예요'); };
 const WORK_MS = 2400;
-const work = (art) => { art.classList.remove('is-work'); void art.offsetWidth; art.classList.add('is-work'); clearTimeout(art._w); art._w = setTimeout(() => art.classList.remove('is-work'), WORK_MS); };
+const workTimers = new WeakMap();
+const stopWork = (art) => {
+  if (!art) return;
+  clearTimeout(workTimers.get(art));
+  workTimers.delete(art);
+  art.classList.remove('is-work');
+};
+const work = (art) => {
+  if (!art) return;
+  stopWork(art);
+  if (reduced()) return;
+  void art.offsetWidth;
+  art.classList.add('is-work');
+  workTimers.set(art, setTimeout(() => stopWork(art), WORK_MS));
+};
 screens.trucks = () => {
   const el = h(`<section class="screen trucks">
     ${header('중장비 도감', 'Truck Book', '#E9A23B')}
@@ -1585,6 +1662,7 @@ screens.trucks = () => {
     const card = $('.truck-card', body);
     let line = 0;
     const render = () => {
+      stopWork($('.card-art', card));
       const v = VEHICLES[idx];
       saveIdx('trucks', idx);
       const lines = jobLines(v);
@@ -1642,7 +1720,7 @@ screens.trucks = () => {
         if (o === v) {
           locked = true; solved++;
           b.classList.add('is-right'); sfx.engine(); work(b); store.addStars(1);
-          setTimeout(() => sfx.correct(), 500);
+          laterTab(() => sfx.correct(), 500);
           say([ko(`맞아요! ${ieyo(v.ko)}.`), ko(v.job), en(v.en)]);
           laterTab(round, 3400);
         } else {
@@ -1755,7 +1833,14 @@ screens.grow = () => {
       { id: 'play', ico: '⚽', fill: 'fun', gain: 35, ko: '놀아 주기', en: 'Play', say: ['헤헤, 신나요!', 'Hehe, fun!'], full: ['조금 쉬었다 놀래요!', 'Let me rest a bit!'] },
       { id: 'sleep', ico: '🌙', fill: 'sleep', ko: '재우기', en: 'Sleep', full: ['아직 안 졸려요!', 'I am not sleepy!'] }];
   const WORK = [{ v: 'excavator', ko: '영차영차, 땅을 파요!', en: 'Dig, dig!' }, { v: 'mixer', ko: '빙글빙글, 시멘트를 부어요!', en: 'Pour the cement!' }, { v: 'crane', ko: '번쩍! 높이 올려요!', en: 'Lift it up!' }];
-  let workIdx = 0;
+  let workIdx = 0, activeWorker = null, growWorkEnd = 0;
+  const stopGrowWork = () => {
+    clearTimeout(growWorkEnd);
+    const shown = $('.grow-truck', petEl);
+    stopWork(shown);
+    if (activeWorker && shown) shown.innerHTML = vehicleSVG(pet.id, { ...pet, noShadow: true, label: pet.ko });
+    activeWorker = null;
+  };
   // 익룡은 '하늘의 왕', 수장룡은 '바다의 왕' (공룡이 아니에요)
   const inDen = !truck && pet.type === 'mammal'; // 기존 스밀로돈의 저장 기록은 그대로 보존
   const notDino = !truck && ['ptero', 'plesio', 'mammal'].includes(pet.type);
@@ -1822,7 +1907,8 @@ screens.grow = () => {
     if (truck) {
       const floors = Math.min(FLOORS, Math.floor(pts / PER_FLOOR));
       const doneNow = floors >= FLOORS;
-      petEl.innerHTML = `${building(floors, doneNow)}<div class="grow-truck${m === 'sad' ? ' is-sad' : ''}">${vehicleSVG(pet.id, { ...pet, noShadow: true, label: pet.ko })}</div>`;
+      const worker = activeWorker || pet;
+      petEl.innerHTML = `${building(floors, doneNow)}<div class="grow-truck${m === 'sad' ? ' is-sad' : ''}">${vehicleSVG(worker.id, { ...worker, noShadow: true, label: worker.ko })}</div>`;
       titleEl.innerHTML = doneNow ? bilingual(`${pet.ko}와 함께 건물 완성!`, 'Finished!') : (floors ? bilingual(`${pet.ko}랑 ${floors}층까지 지었어요`, `${floors} floor${floors === 1 ? '' : 's'} built`) : bilingual('아직 한 층도 안 지었어요', 'No floors yet'));
       const pct = doneNow ? 100 : Math.round(((pts % PER_FLOOR) / PER_FLOOR) * 100);
       progLabel.innerHTML = bilingual('다음 층까지', 'Next floor');
@@ -1899,7 +1985,10 @@ screens.grow = () => {
 
   // 돌봐 주면 눈으로 보이는 반응: 먹이가 입으로 쏙, 연료가 콸콸, 렌치가 뚝딱, 타이어가 데굴데굴
   const careFx = (a, btn) => {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = reduced();
+    const chip = a.fill && $(`.need[data-need="${a.fill}"]`, needList);
+    if (chip) { chip.classList.remove('is-up'); void chip.offsetWidth; chip.classList.add('is-up'); }
+    if (reduce) return; // 돌봄·게이지 피드백은 남기고 이동 효과만 건너뛰어요.
     const target = $('.grow-dino, .grow-truck', petEl);
     if (!target) return;
     stageEl.querySelectorAll('.care-fx').forEach((x) => x.remove());
@@ -2007,15 +2096,13 @@ screens.grow = () => {
       anim(target, [{ transform: 'none' }, { transform: 'translateY(-18px)' }, { transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], 900, 250, 'ease-in-out');
       hearts(...px(.5, .05), 900);
     }
-    // 채워진 게이지 칸이 반짝
-    const chip = a.fill && $(`.need[data-need="${a.fill}"]`, needList);
-    if (chip) { chip.classList.remove('is-up'); void chip.offsetWidth; chip.classList.add('is-up'); }
   };
 
   actions.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const a = ACT.find((x) => x.id === b.dataset.act);
+    if (truck) stopGrowWork(); // 새 동작과 이전 작업 포즈를 겹치지 않아요.
     hop(b);
     const pts0 = growPoints(g);
     const before = truck ? Math.floor(pts0 / PER_FLOOR) : stageOf(pts0);
@@ -2028,8 +2115,9 @@ screens.grow = () => {
     if (a.id === 'work') {
       const tiredNeed = NEED.find((n) => g.needs[n.id] < 15);
       if (tiredNeed) { sfx.wrong(); say([ko(tiredNeed.call[0]), en(tiredNeed.call[1])]); render(false); return; }
-      sfx.engine(); work($('.grow-truck', petEl) || b);
+      sfx.engine();
       const w = WORK[workIdx];
+      activeWorker = reduced() ? null : VEHICLES.find((v) => v.id === w.v);
       g.needs.fuel = clamp(g.needs.fuel - 10); g.needs.maint = clamp(g.needs.maint - 8); g.needs.parts = clamp(g.needs.parts - 6);
       // 일을 잘할 수 있을 때(필요한 게 다 괜찮을 때) 한 일만 층이 올라가요
       g.care += NEED.every((n) => g.needs[n.id] >= LOW) ? 1 : 0.5;
@@ -2037,6 +2125,15 @@ screens.grow = () => {
       if (!levelUp(before)) say([ko(w.ko), en(w.en)]);
       workIdx = (workIdx + 1) % WORK.length;
       renderActions(); render(true);
+      // 렌더가 기존 SVG를 교체하므로 새 장비에 작업 동작을 붙여요.
+      const workerEl = $('.grow-truck', petEl);
+      if (activeWorker && workerEl) {
+        work(workerEl);
+        growWorkEnd = setTimeout(() => {
+          activeWorker = null;
+          if (workerEl.isConnected) workerEl.innerHTML = vehicleSVG(pet.id, { ...pet, noShadow: true, label: pet.ko });
+        }, WORK_MS);
+      }
       return;
     }
     if (!hatched() && a.id !== 'play') {
@@ -2051,7 +2148,7 @@ screens.grow = () => {
     }
     const v = g.needs[a.fill];
     if (v >= 90) { sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); hop($('.grow-dino, .grow-truck', petEl) || b); return; }
-    if (truck) { sfx.engine(); work($('.grow-truck', petEl) || b); } else sfx.pop();
+    if (truck) sfx.engine(); else sfx.pop();
     g.needs[a.fill] = clamp(v + a.gain);
     // 정말 필요했을 때 돌봐 주면 더 많이 자라요
     g.care += v < LOW ? 2 : v < 70 ? 1 : 0;
@@ -2078,7 +2175,7 @@ screens.grow = () => {
     a && hop(a);
     const low = lowest();
     if (low && hatched()) say([ko(low.call[0]), en(low.call[1])]);
-    else if (truck) say([ko(`부릉부릉! 나는 ${ieyo(pet.ko)}.`), en(pet.en)]);
+    else if (truck) { const worker = activeWorker || pet; say([ko(`부릉부릉! 나는 ${ieyo(worker.ko)}.`), en(worker.en)]); }
     else say(growPoints(g) < GROW_STAGES[1].at ? restingWords() : [ko(`안녕! 나는 ${pet.ko}!`), en(pet.en)]);
   });
   // 화면을 보고 있는 동안에도 조금씩 시간이 흘러요
@@ -2088,7 +2185,7 @@ screens.grow = () => {
     NEED.forEach((n) => { g.needs[n.id] = clamp(g.needs[n.id] - n.decay * hrs); });
     save(); needList.innerHTML = needsHTML();
   }, 30000);
-  el._cleanup = () => { clearInterval(live); clearInterval(sleepTimer); };
+  el._cleanup = () => { clearInterval(live); clearInterval(sleepTimer); stopGrowWork(); };
   renderActions();
   render(false);
   if (g.sleeping) { sleepNow(true); renderActions(); render(false); }
@@ -2275,6 +2372,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 function route() {
+  clearSceneFx();
   stampHistory();
   let name = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
   // 다른 테마의 도감은 숨겨요: 주소로 들어와도 지금 테마 도감을 보여 줘요
