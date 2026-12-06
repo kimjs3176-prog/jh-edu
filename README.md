@@ -220,6 +220,6 @@ LICENSES.md           저작권과 사용한 재료 안내
 
 홈의 **영어 그림책**에서 1–3세 공룡, 4–6세 중장비, 7세+ 공룡·중장비 탐험 중에서 골라요.
 나이 표시는 권장 범위이고 언제든 바꿀 수 있어요. 단계는 기기에 기억하고, 별과 기존 학습 기록은 그대로 유지합니다.
-짧은 그림 동화 3편, 단계별 그림 영단어 카드, 무음으로도 풀 수 있는 그림 퀴즈를 제공합니다.
+짧은 그림 동화 3편, 단계별 그림 영단어 카드, 무음으로도 풀 수 있는 그림 퀴즈를 제공합니다. 영어와 한글은 함께 표시하고, 동화 문장과 퀴즈 단서는 두 언어로 각각 들을 수 있습니다.
 
 구성 참고: [Brown Bear, Brown Bear, What Do You See? (Macmillan)](https://us.macmillan.com/books/9780805047905/brownbearbrownbearwhatdoyousee/)의 반복 문형, [Go, Dog. Go! (Random House)](https://www.penguinrandomhouse.com/books/44576/go-dog-go-by-pd-eastman/)의 짧은 문장과 그림 단서, [Pete the Cat: I Love My White Shoes (HarperCollins)](https://www.petethecatbooks.com/books/9780061906220/pete-the-cat-i-love-my-white-shoes/)의 참여 질문. 이야기·문장과 게임 속 그림 구성은 별도로 제작했습니다.

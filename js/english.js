@@ -1,7 +1,7 @@
 // 영어 그림책에서 참고한 건 반복 문형·그림 단서·읽는 중 질문이다.
 // 아래 이야기, 순서, 문장, 그림 조합은 이 게임을 위해 새로 구성했다.
 const words = (entries) => entries.map(([en, ko, pic]) => ({ en, ko, pic }));
-const pages = (entries) => entries.map(([en, ko, pic, answer, question]) => ({ en, ko, pic, answer, question }));
+const pages = (entries) => entries.map(([en, ko, pic, answer, question, questionKo]) => ({ en, ko, pic, answer, question, questionKo }));
 
 export const ENGLISH_LEVELS = [
   {
@@ -48,11 +48,11 @@ export const ENGLISH_LEVELS = [
       ['dinosaur', '공룡', 'dino:tri'], ['rainbow', '무지개', '🌈'],
     ]),
     pages: pages([
-      ['Rain stops, and a rainbow comes out. Pip the dinosaur wants to go home.', '비가 그치고 무지개가 떠요. 공룡 핍은 집에 가고 싶어요.', '🌈', 'rainbow', 'What comes out after the rain?'],
-      ['First, Pip follows a footprint in the mud.', '먼저 핍은 진흙 속 발자국을 따라가요.', '🐾', 'footprint', 'What does Pip follow?'],
-      ['Then a puddle covers the path. Pip cannot cross.', '그런데 물웅덩이가 길을 덮어요. 핍은 건널 수 없어요.', '💦', 'puddle', 'What covers the path?'],
-      ['A crane brings a little bridge, so Pip can cross.', '크레인이 작은 다리를 가져와서 핍이 건널 수 있어요.', '🌉', 'bridge', 'What does the crane bring?'],
-      ['Finally, Pip puts a seed beside the nest. “A flower for my new friend!”', '마지막으로 핍이 둥지 옆에 씨앗을 놓아요. “새 친구에게 줄 꽃이야!”', '🪺', 'nest', 'Where does Pip put the seed?'],
+      ['Rain stops, and a rainbow comes out. Pip the dinosaur wants to go home.', '비가 그치고 무지개가 떠요. 공룡 핍은 집에 가고 싶어요.', '🌈', 'rainbow', 'What comes out after the rain?', '비가 그친 뒤에 무엇이 나타났나요?'],
+      ['First, Pip follows a footprint in the mud.', '먼저 핍은 진흙 속 발자국을 따라가요.', '🐾', 'footprint', 'What does Pip follow?', '핍은 무엇을 따라갔나요?'],
+      ['Then a puddle covers the path. Pip cannot cross.', '그런데 물웅덩이가 길을 덮어요. 핍은 건널 수 없어요.', '💦', 'puddle', 'What covers the path?', '무엇이 길을 덮었나요?'],
+      ['A crane brings a little bridge, so Pip can cross.', '크레인이 작은 다리를 가져와서 핍이 건널 수 있어요.', '🌉', 'bridge', 'What does the crane bring?', '크레인이 무엇을 가져왔나요?'],
+      ['Finally, Pip puts a seed beside the nest. “A flower for my new friend!”', '마지막으로 핍이 둥지 옆에 씨앗을 놓아요. “새 친구에게 줄 꽃이야!”', '🪺', 'nest', 'Where does Pip put the seed?', '핍은 어디에 씨앗을 놓았나요?'],
     ]),
   },
 ];

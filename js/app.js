@@ -866,7 +866,8 @@ screens.english = () => {
   </section>`);
   const body = $('.english-body', el);
   const listen = (text) => say([en(text)]);
-  const sayLabel = (text) => bilingual(text, 'Listen');
+  const sayLabel = (text) => bilingual(text, 'Listen in English');
+  const speakKorean = () => `<button type="button" class="btn-pill btn-pill--ghost" data-listen-ko>${ICON.speaker}${bilingual('한글 듣기', 'Listen in Korean')}</button>`;
   const activateSound = (text) => enableListening(body, () => { render(); listen(text); });
   const render = (focus = false) => {
     const isStory = tab === 'story';
@@ -880,7 +881,9 @@ screens.english = () => {
         <div class="english-illustration" aria-hidden="true">${pic(scene.pic)}</div>
         <p class="english-line" lang="en">${scene.en}</p>
         <p class="english-translation" lang="ko">${scene.ko}</p>
-        ${store.get().sound ? `<button type="button" class="btn-pill" data-story-audio data-replay>${ICON.speaker}${sayLabel('영어 문장 듣기')}</button>` : soundChoice()}
+        <div class="english-listen-row">
+          ${store.get().sound ? `<button type="button" class="btn-pill" data-story-audio data-replay>${ICON.speaker}${sayLabel('영어 문장 듣기')}</button>${speakKorean()}` : soundChoice()}
+        </div>
         <div class="english-page-nav">
           <button type="button" class="btn-pill btn-pill--ghost" data-page="-1"${page ? '' : ' disabled'}>${bilingual('이전', 'Back')}</button>
           <span>${page + 1} / ${level.pages.length}</span>
@@ -888,8 +891,10 @@ screens.english = () => {
         </div>
       </article>`;
       const speak = $('[data-story-audio]', body);
-      if (speak) speak.onclick = () => listen(scene.en);
-      else activateSound(scene.en);
+      if (speak) {
+        speak.onclick = () => listen(scene.en);
+        $('[data-listen-ko]', body).onclick = () => say([ko(scene.ko)]);
+      } else activateSound(scene.en);
       $$('[data-page]', body).forEach((button) => {
         button.onclick = () => {
           if (+button.dataset.page === 1 && isLast) { selectTab('practice', true); return; }
@@ -899,14 +904,20 @@ screens.english = () => {
       });
     } else if (!isPractice) {
       body.innerHTML = `<article class="english-page">
-        <h2 tabindex="-1">${bilingual('그림을 눌러 영단어를 만나요', 'Tap a picture to hear the word')}</h2>
+        <h2 tabindex="-1">${store.get().sound ? bilingual('그림을 눌러 두 언어를 들어요', 'Tap a picture to hear both languages') :
+          bilingual('그림 아래 두 언어를 읽어요', 'Read both words under the picture')}</h2>
+        ${store.get().sound ? '' : soundChoice()}
         <div class="english-words">${level.words.map((w, i) => `
           <button type="button" data-word="${i}">
             <span aria-hidden="true" class="english-word-pic">${pic(w.pic)}</span>
             <strong lang="en">${w.en}</strong><small lang="ko">${w.ko}</small>
           </button>`).join('')}</div>
       </article>`;
-      $$('[data-word]', body).forEach((button) => (button.onclick = () => listen(level.words[+button.dataset.word].en)));
+      $$('[data-word]', body).forEach((button) => (button.onclick = () => {
+        const word = level.words[+button.dataset.word];
+        say([en(word.en), ko(word.ko)]);
+      }));
+      enableListening(body, () => { render(); $('[data-word]', body)?.focus({ preventScroll: true }); });
     } else {
       const scene = level.pages[practice];
       const target = level.words.find((w) => w.en === scene.answer);
@@ -922,15 +933,19 @@ screens.english = () => {
       body.innerHTML = `<article class="english-page">
         <h2 tabindex="-1">${prompt}</h2>
         ${visual ? `<div class="english-quiz-clue" aria-label="${target.ko}">${pic(target.pic)}</div>` :
-          reading || !audio ? `<p class="english-line" lang="en">${answer}</p>` : ''}
-        ${reading ? `<p class="english-question" lang="en">${scene.question}</p>` : ''}
-        ${audio ? `<button type="button" class="btn-pill" data-practice-audio data-replay>${ICON.speaker}${sayLabel('영어 듣기')}</button>` : soundChoice()}
-        <div class="english-options">${choices.map((w, i) => `<button type="button" data-answer="${i}" aria-label="${w.ko}">${pic(w.pic)}</button>`).join('')}</div>
+          reading || !audio ? `<p class="english-line" lang="en">${answer}</p><p class="english-translation" lang="ko">${reading ? scene.ko : target.ko}</p>` : ''}
+        ${reading ? `<div class="english-question"><strong lang="en">${scene.question}</strong><span lang="ko">${scene.questionKo}</span></div>` : ''}
+        <div class="english-listen-row">
+          ${audio ? `<button type="button" class="btn-pill" data-practice-audio data-replay>${ICON.speaker}${sayLabel('영어 듣기')}</button>${speakKorean()}` : soundChoice()}
+        </div>
+        <div class="english-options">${choices.map((w, i) => `<button type="button" data-answer="${i}" aria-label="${w.ko}, ${w.en}">${pic(w.pic)}<span class="english-option-word" hidden>${bilingual(w.ko, w.en)}</span></button>`).join('')}</div>
         <p class="english-feedback" aria-live="polite"></p>
         <button type="button" class="btn-pill" data-next-practice hidden>${bilingual(practice + 1 === level.pages.length ? '처음부터 다시' : '다음 그림', practice + 1 === level.pages.length ? 'Play again' : 'Next')}</button>
       </article>`;
-      if (audio) $('[data-practice-audio]', body).onclick = () => say(reading ? [en(answer), en(scene.question)] : [en(answer)]);
-      else activateSound(answer);
+      if (audio) {
+        $('[data-practice-audio]', body).onclick = () => say(reading ? [en(answer), en(scene.question)] : [en(answer)]);
+        $('[data-listen-ko]', body).onclick = () => say(reading ? [ko(scene.ko), ko(scene.questionKo)] : [ko(target.ko)]);
+      } else activateSound(answer);
       const feedback = $('.english-feedback', body);
       const next = $('[data-next-practice]', body);
       let solved = false;
@@ -938,13 +953,14 @@ screens.english = () => {
         if (solved) return;
         if (choices[+button.dataset.answer] !== target) {
           button.classList.add('is-wrong');
-          feedback.textContent = '다른 그림도 살펴봐요.';
+          feedback.innerHTML = bilingual('다른 그림도 살펴봐요.', 'Try another picture.');
           return;
         }
         solved = true;
         button.classList.remove('is-wrong'); button.classList.add('is-right');
-        feedback.textContent = `${target.en} · ${target.ko}`;
-        listen(answer);
+        feedback.innerHTML = bilingual(`정답은 ${target.ko}!`, `That is ${target.en}!`);
+        $$('.english-option-word', body).forEach((label) => { label.hidden = false; });
+        say([en(target.en), ko(target.ko)]);
         next.hidden = false;
       }));
       next.onclick = () => {

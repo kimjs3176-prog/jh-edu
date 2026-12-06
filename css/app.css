@@ -2027,3 +2027,8 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
   .english-levels .bi, .english-modes .bi { font-size: 13px; }
   .english-page-nav .btn-pill { padding-inline: 10px; }
 }
+.english-listen-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.english-listen-row:empty { display: none; }
+.english-question { display: grid; gap: 4px; }
+.english-question span, .english-option-word { color: var(--ink-soft); }
+.english-option-word { font-size: .82em; }

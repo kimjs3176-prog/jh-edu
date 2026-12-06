@@ -18,7 +18,7 @@ test('세 영어 단계의 그림과 문장, 퀴즈 정답이 일치한다', asy
       const choices = englishChoices(level, scene.answer, (items) => [...items].reverse());
       assert.equal(choices.length, level.choices);
       assert.equal(choices.filter((w) => w.en === scene.answer && w.pic === scene.pic).length, 1);
-      if (level.prompt === 'read') assert.ok(scene.question.endsWith('?'));
+      if (level.prompt === 'read') assert.ok(scene.question.endsWith('?') && scene.questionKo.endsWith('?'));
     }
   }
   assert.ok(fs.readFileSync('sw.js', 'utf8').includes("'./js/english.js'"));
