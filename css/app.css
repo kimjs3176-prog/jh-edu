@@ -2032,3 +2032,78 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 .english-question { display: grid; gap: 4px; }
 .english-question span, .english-option-word { color: var(--ink-soft); }
 .english-option-word { font-size: .82em; }
+
+/* 실제 동화책처럼 펼친 종이, 책등, 겹친 가장자리와 넘기는 한 장 */
+.english-book {
+  background: #dec5a7 var(--grain); padding: clamp(7px, 1.5vw, 16px);
+  gap: 10px; border: 1px solid #c9a381; border-radius: 16px 20px 20px 16px;
+  box-shadow: 0 5px 0 #b18b6d, 0 8px 0 #f4e3cb, 0 13px 24px #65452a42;
+  margin-bottom: 12px;
+}
+.english-book-frame { position: relative; width: 100%; perspective: 1500px; isolation: isolate; }
+.english-spread {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  width: 100%; align-items: stretch; border-radius: 12px 16px 16px 12px;
+  border: 1px solid #d8bc9b; background: #fffaee; overflow: hidden;
+  touch-action: pan-y;
+}
+.english-spread::before {
+  position: absolute; inset: 0 auto 0 calc(57.45% - 5px); width: 16px; content: '';
+  pointer-events: none; z-index: 1;
+  background: linear-gradient(90deg, transparent, #855a3a2d 45%, #fff9ef90 60%, transparent);
+}
+.english-spread::after {
+  position: absolute; right: 0; bottom: 0; width: 43px; height: 43px; content: '';
+  pointer-events: none; z-index: 2; opacity: var(--turn-corner, .34);
+  background: linear-gradient(135deg, transparent 49%, #cbae8a 51%, #fff7e6 73%);
+}
+.english-book .english-illustration {
+  margin: 0; border: 0; border-radius: 0; background: #e5dfba; min-height: 0;
+  display: grid; align-items: stretch; aspect-ratio: var(--art-ratio, 1); overflow: hidden;
+}
+.english-spread[data-illustration="dino"] { --art-ratio: 1.5; }
+.english-scene { width: 100%; height: 100%; display: block; object-fit: cover; }
+.english-paper {
+  display: grid; align-content: center; gap: clamp(8px, 1.4vw, 14px);
+  padding: clamp(15px, 2.8vw, 32px); text-align: left; min-width: 0;
+  background: var(--grain), linear-gradient(90deg,#f8efde,#fffbf2 12%,#fff8eb);
+}
+.english-paper h2 { font-size: clamp(18px, 2.6vw, 27px); }
+.english-paper h2 .bi-en, .english-folio { color: #695448; }
+.english-paper .english-line { font-size: clamp(17px, 2.1vw, 25px); text-wrap: pretty; }
+.english-paper .english-translation { font-size: clamp(14px, 1.7vw, 18px); text-wrap: pretty; }
+.english-folio { letter-spacing: .13em; font-size: .76em; font-weight: 700; }
+.english-tap-hint { font-size: .73em; color: #513b2d; }
+.english-book .english-page-nav { width: 100%; justify-content: space-between; }
+.english-turn { position: absolute; inset: 0; z-index: 3; pointer-events: none; backface-visibility: hidden; }
+.english-turn.turn-forward { transform-origin: left center; animation: englishTurnForward 540ms cubic-bezier(.3,.2,.3,1) both; }
+.english-turn.turn-back { transform-origin: right center; animation: englishTurnBack 540ms cubic-bezier(.3,.2,.3,1) both; }
+@keyframes englishTurnForward {
+  0% { transform: translateZ(1px) rotateY(0deg); }
+  58% { transform: translateZ(6px) rotateY(-51deg); filter: brightness(.9); opacity: .96; }
+  100% { transform: translateZ(8px) rotateY(-91deg); filter: brightness(.8); opacity: 0; }
+}
+@keyframes englishTurnBack {
+  0% { transform: translateZ(1px) rotateY(0deg); }
+  58% { transform: translateZ(6px) rotateY(51deg); filter: brightness(.9); opacity: .96; }
+  100% { transform: translateZ(8px) rotateY(91deg); filter: brightness(.8); opacity: 0; }
+}
+@media(max-width: 670px) {
+  .english-spread { grid-template-columns: 1fr; }
+  .english-spread::before {
+    inset: auto 0 auto; top: calc((100cqw / var(--art-ratio, 1)) - 4px); width: auto; height: 8px;
+    background: linear-gradient(transparent, #663b2426 40%, transparent);
+  }
+  .english-book-frame { container-type: inline-size; }
+  .english-paper { gap: 7px; }
+}
+@media(max-width: 410px) { .english-book .english-page-nav { gap: 5px; } .english-tap-hint { font-size: .68em; } }
+@media(prefers-reduced-motion: reduce) { .english-turn { animation: none !important; display: none; } }
+.screen.english { gap: clamp(10px, 1.5vh, 16px); }
+.english-book .btn-pill { min-height: 46px; padding-block: 6px; }
+@media (min-width: 671px) and (max-height: 900px) {
+  .english-book .english-illustration {
+    max-height: max(220px, calc(100vh - 394px)); aspect-ratio: auto;
+  }
+  .english-book .english-scene { object-fit: contain; background: #eee2ca var(--grain); }
+}
