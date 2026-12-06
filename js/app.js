@@ -22,6 +22,8 @@ const art = (x, opts = {}) => (x.type ? dinoSVG(x.type, { ...x, ...opts }) : veh
 const openCount = () => CAST().length;
 const stickerCount = (stars = store.get().stars) => Math.min(CAST().length, Math.floor(stars / STARS_PER_STICKER));
 const OPEN = () => CAST().slice(0, openCount());
+// 포유류는 도감에서 만날 수 있지만 새 알의 후보는 아니에요.
+const EGG_FRIENDS = () => OPEN().filter((d) => d.type !== 'mammal');
 // 탭이나 화면을 바꾸면 그전 놀이가 예약한 '다음 문제'는 취소해요 (새 탭을 덮어쓰지 않게)
 let tabGen = 0;
 document.addEventListener('click', (e) => { if (e.target.closest('.seg [role=tab]')) tabGen++; }, true);
@@ -79,6 +81,19 @@ function pic(p, cls = '') {
 
 const bilingual = (koText, enText, tag = 'span') =>
   `<${tag} class="bi"><span class="bi-ko" lang="ko">${koText}</span><span class="bi-en" lang="en">${enText}</span></${tag}>`;
+
+// 무음 상태에서도 화면 단서로 놀 수 있어요. 소리 설정은 잠금 중에는 보호해요.
+const soundChoice = () => isLockedNow() ? '' :
+  `<button type="button" class="btn-pill btn-pill--ghost listen-mode-switch" data-enable-sound>${ICON.speaker}${bilingual('소리 켜고 듣기', 'Turn on sound')}</button>`;
+const enableListening = (body, replay) => {
+  const b = $('[data-enable-sound]', body);
+  if (b) b.onclick = () => {
+    store.set({ sound: true });
+    // 배경음악은 새로 켜지 않고, 아이가 선택한 문제의 나레이션만 재생해요.
+    replay();
+    $('[data-replay]', body)?.focus();
+  };
+};
 
 function header(koTitle, enTitle, color) {
   return `<header class="bar" style="--tone:${color}">
@@ -241,6 +256,8 @@ function openSheet(inner, onOpen) {
 
 /* ---------- 화면들 ---------- */
 const screens = {};
+// 선택한 동안에만 이어지는 짧은 두 단계 놀이. 날짜·연속기록·시간 제한은 없어요.
+let adventurePhase = null;
 
 // 1) 대시보드(인트로)
 screens.home = () => {
@@ -266,6 +283,9 @@ screens.home = () => {
         <button class="btn-round btn-lock" data-lock aria-label="${s.locked ? '잠금 풀기: 3초 동안 꾹 누르세요' : '아이 잠금 켜기'}">${s.locked ? ICON.lock : ICON.unlock}</button>
       </div>
     </header>
+    <button type="button" class="home-adventure" data-adventure>
+      <span aria-hidden="true">${isTruck() ? '🏗️' : '🥚'}</span>${bilingual('오늘의 짧은 모험', 'A little adventure')}${ICON.next}
+    </button>
     <div class="home-main">
       <div class="hero">
         <svg class="hero-bg" viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -313,6 +333,10 @@ screens.home = () => {
       : bilingual(`별 ${next}개를 더 모으면 새 스티커!`, `${next} more stars for a new sticker!`)}</p>
   </section>`);
 
+  $('[data-adventure]', el).onclick = () => {
+    adventurePhase = 'quiz';
+    location.hash = '#/quiz';
+  };
   const heroBtn = $('.hero-dino', el);
   const bubble = $('.bubble', el);
   // 공룡마다 대사가 3개: 누를 때마다 다음 대사, 다 들으면 다음 공룡이 걸어 들어와요
@@ -694,28 +718,34 @@ screens.abc = () => {
   // 틀리면 그 글자 이름을 알려 주고, 정답 낱말 그림을 단서로 보여 줘요.
   const find = () => {
     let solved = 0, last = null;
-    const round = () => {
-      let x; do { x = ABC_T()[Math.floor(Math.random() * ABC_T().length)]; } while (x === last);
+    const round = (again) => {
+      let x = again;
+      if (!x) { do { x = ABC_T()[Math.floor(Math.random() * ABC_T().length)]; } while (x === last); }
       last = x;
+      const visual = !store.get().sound;
       const n = solved >= 5 ? 3 : 2;
       const opts = shuffle([x, ...shuffle(ABC_T().filter((o) => o !== x)).slice(0, n - 1)]);
       body.innerHTML = `
         <div class="who-body">
-          <p class="quiz-q">${bilingual('잘 듣고 글자를 찾아요', 'Listen and find the letter')}</p>
-          <button class="listen listen--en" data-replay aria-label="다시 듣기">${ICON.speaker}</button>
+          <p class="quiz-q">${visual ? bilingual('짝이 되는 큰 글자를 찾아요', 'Find the matching capital letter') : bilingual('잘 듣고 글자를 찾아요', 'Listen and find the letter')}</p>
+          ${visual
+            ? `<div class="listen-visual-clue"><span class="letter-ch" lang="en">${x.ch.toLowerCase()}</span>${soundChoice()}</div>`
+            : `<button class="listen listen--en" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`}
           <div class="abc-find options--${n}">${opts.map((o, i) => `<button class="letter abc-opt" data-i="${i}" aria-label="${o.ch}"><span class="letter-ch" lang="en">${o.ch}<small>${o.ch.toLowerCase()}</small></span></button>`).join('')}</div>
           <div class="abc-hint" aria-live="polite"></div>
           <p class="count-solved">${ICON.star}${bilingual(`맞힌 문제 ${solved}개`, `${solved} correct`)}</p>
         </div>`;
       const ask = () => say([en(x.ch), en(`${x.ch} is for ${x.word}`)]);
-      ask();
-      $('[data-replay]', body).onclick = ask;
+      if (!visual) { ask(); $('[data-replay]', body).onclick = ask; }
+      else enableListening(body, () => round(x));
       let locked = false;
       $$('.abc-opt', body).forEach((b) => (b.onclick = () => {
         if (locked) return;
         const o = opts[+b.dataset.i];
         if (o === x) {
           locked = true; solved++;
+          const enable = $('[data-enable-sound]', body);
+          if (enable) enable.disabled = true;
           b.classList.add('is-right'); sfx.correct(); store.addStars(1);
           $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}${bilingual(x.ko, x.word)}`;
           say([en(`${x.ch}! ${x.word}`), ko(x.ko)]);
@@ -723,7 +753,7 @@ screens.abc = () => {
         } else {
           b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
           $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}<span class="bi"><span class="bi-en" lang="en">${x.word}</span></span>`;
-          say([ko(`이건 ${o.ch}${'LMNR'.includes(o.ch) ? '이에요' : '예요'}.`), ko('다시 들어 봐요.'), en(x.ch)]);
+          if (!visual) say([ko(`이건 ${o.ch}${'LMNR'.includes(o.ch) ? '이에요' : '예요'}.`), ko('다시 들어 봐요.'), en(x.ch)]);
         }
       }));
     };
@@ -934,12 +964,14 @@ screens.numbers = () => {
 
 // 5) 퀴즈 (듣고 고르기 · 그림 보고 고르기 · 번역 고르기)
 screens.quiz = () => {
-  const ROUND = 5; // 만 4세: 한 판은 짧게(5문제)
+  const guided = adventurePhase === 'quiz';
+  const ROUND = guided ? 2 : 5; // 모험은 두 낱말만, 자유 놀이는 한 판 다섯 문제
   const pool = quizPool(isTruck(), OPEN().map((x) => x.id));
   let qs, n, got, learned;
   const el = h(`<section class="screen quiz">
-    ${header('퀴즈', 'Quiz', '#F2A516')}
-    <div class="seg" role="tablist">
+    ${header(guided ? '짧은 모험' : '퀴즈', guided ? 'Little adventure' : 'Quiz', '#F2A516')}
+    ${guided ? `<p class="adventure-progress">${bilingual('1 / 2 · 그림 두 개 찾기', '1 / 2 · Find two pictures')}</p>` : ''}
+    <div class="seg" role="tablist"${guided ? ' hidden' : ''}>
       <button role="tab" aria-selected="true" data-tab="quiz">${bilingual('낱말 퀴즈', 'Word quiz')}</button>
       <button role="tab" aria-selected="false" data-tab="match">${bilingual('짝 맞추기', 'Match pairs')}</button>
     </div>
@@ -948,74 +980,59 @@ screens.quiz = () => {
   const body = $('.quiz-body', el);
   let alive = 0; // 탭을 바꾸면 이전 놀이의 예약된 동작은 취소
 
-  // 익힘 단계에 따라 문제 종류와 보기 수를 바꿔요.
-  // 새 낱말: 알아보기(3개 중 고르기) → 익숙해지면 보기 4개 → 많이 익히면 첫 글자 떠올리기(단서 회상)
   const makeQ = (item) => {
     const box = boxOf(item);
-    // 만 4세는 아직 글을 읽지 못해요: 소리를 듣고 그림을 고르는 문제만 내요.
-    // 처음엔 한국어로 듣고, 익숙해지면(상자 1 이상) 영어로도 들어요.
     const kinds = box >= 1 ? ['listen-ko', 'listen-en', 'listen-en'] : ['listen-ko', 'listen-ko', 'listen-en'];
-    let kind = kinds[Math.floor(Math.random() * kinds.length)];
-    if (kind === 'first-letter' && !/^[A-Za-z]/.test(item.en)) kind = 'pic-en';
-    const count = box >= 2 ? 3 : 2; // 보기는 2개부터, 잘 알면 3개
-    if (kind === 'first-letter') {
-      const right = item.en[0].toUpperCase();
-      const letters = shuffle(ABC_T().map((a) => a.ch).filter((c) => c !== right)).slice(0, count - 1);
-      return { item, kind, box, options: shuffle([right, ...letters]).map((c) => ({ letter: c, right: c === right })) };
-    }
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    const count = box >= 2 ? 3 : 2; // 만 4세는 2장부터, 익숙해지면 3장으로
     const others = shuffle(pool.filter((p) => p.en !== item.en && p.pic !== item.pic && p.ko !== item.ko)).slice(0, count - 1);
-    return { item, kind, box, options: shuffle([item, ...others]).map((o) => ({ ...o, right: o === item })) };
+    return { item, kind, options: shuffle([item, ...others]).map((o) => ({ ...o, right: o === item })) };
   };
   const start = () => {
-    qs = pickRound(pool, ROUND).map(makeQ);
+    if (guided) {
+      const warm = pool.find((item) => boxOf(item) >= 1) || (isTruck() ? pool[0] : pool.find((item) => item.pic === 'dino:trex')) || pool[0];
+      const fresh = pickRound(pool.filter((item) => boxOf(item) < 0 && item !== warm), 1)[0] ||
+        pickRound(pool.filter((item) => item !== warm), 1)[0];
+      qs = [warm, fresh].map(makeQ);
+    } else qs = pickRound(pool, ROUND).map(makeQ);
     n = 0; got = 0; learned = [];
     ask();
   };
 
   const ask = () => {
     const { item, kind, options } = qs[n];
-    const optIsPic = kind.startsWith('listen');
-    const blank = `<span class="blank" aria-label="빈칸">?</span>${item.en.slice(1)}`;
-    const prompt = {
-      'listen-ko': { q: bilingual('잘 듣고 그림을 골라요', 'Listen and pick the picture'), show: `<button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`, audio: [ko(item.ko)] },
-      'listen-en': { q: bilingual('영어를 듣고 그림을 골라요', 'Listen in English and pick'), show: `<button class="listen listen--en" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`, audio: [en(item.en)] },
-      'pic-en': { q: bilingual('영어로 뭐예요?', 'What is it in English?'), show: pic(item.pic, 'quiz-pic'), audio: [ko('영어로 뭐예요?')] },
-      'pic-ko': { q: bilingual('한국어로 뭐예요?', 'What is it in Korean?'), show: pic(item.pic, 'quiz-pic'), audio: [en('What is it in Korean?')] },
-      'ko-en': { q: bilingual('같은 뜻의 영어를 골라요', 'Pick the same word in English'), show: `<div class="quiz-word quiz-word--ko" lang="ko">${item.ko}</div>`, audio: [ko(item.ko)] },
-      'en-ko': { q: bilingual('같은 뜻의 한국어를 골라요', 'Pick the same word in Korean'), show: `<div class="quiz-word quiz-word--en" lang="en">${item.en}</div>`, audio: [en(item.en)] },
-      'first-letter': { q: bilingual('첫 글자는 뭘까요?', 'What is the first letter?'), show: `<div class="quiz-pair">${pic(item.pic, 'quiz-pic quiz-pic--sm')}<div class="quiz-word quiz-word--en" lang="en">${blank}</div></div>`, audio: [ko(item.ko), ko('첫 글자는 뭘까요?')] },
-    }[kind];
-    // 힌트 1단계: 원인을 짚는 한 가지 단서 (adaptive-hint-sequence-designer: 일반적인 것 → 구체적인 것)
-    const hint = {
-      'listen-ko': { text: bilingual('천천히 다시 들어 봐요', 'Listen again slowly'), audio: [ko(item.ko)] },
-      'listen-en': { text: bilingual('천천히 다시 들어 봐요', 'Listen again slowly'), audio: [en(item.en)] },
-      'pic-en': { text: bilingual(`첫 글자는 ${item.en[0]}예요`, `It starts with ${item.en[0]}`), audio: [en(item.en[0])] },
-      'ko-en': { text: bilingual(`첫 글자는 ${item.en[0]}예요`, `It starts with ${item.en[0]}`), audio: [en(item.en[0])] },
-      'pic-ko': { text: bilingual(`영어로는 ${item.en}이에요`, `In English it is ${item.en}`), audio: [en(item.en)] },
-      'en-ko': { text: `<span class="hint-pic">${pic(item.pic)}</span>`, audio: [en(item.en)] },
-      'first-letter': { text: bilingual('영어 소리를 잘 들어 봐요', 'Listen to the English word'), audio: [en(item.en)] },
-    }[kind];
-    const label = (o) => {
-      if (kind === 'first-letter') return `<span class="opt-letter" lang="en">${o.letter}</span>`;
-      if (optIsPic) return pic(o.pic);
-      if (kind === 'pic-en' || kind === 'ko-en') return `<span class="opt-word opt-word--en" lang="en">${o.en}</span>`;
-      return `<span class="opt-word opt-word--ko" lang="ko">${o.ko}</span>`;
-    };
+    const visual = !store.get().sound;
+    const audio = kind === 'listen-en' ? [en(item.en)] : [ko(item.ko)];
+    const question = visual ? bilingual('같은 그림을 찾아요', 'Find the same picture') :
+      kind === 'listen-en' ? bilingual('영어를 듣고 그림을 골라요', 'Listen in English and pick') :
+        bilingual('잘 듣고 그림을 골라요', 'Listen and pick the picture');
     body.innerHTML = `
       <ol class="dots" aria-label="${ROUND}문제 중 ${n + 1}번째">${qs.map((_, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}"></li>`).join('')}</ol>
-      <p class="quiz-q">${prompt.q}</p>
-      <div class="quiz-prompt">${prompt.show}</div>
-      <div class="options ${optIsPic ? 'options--pic' : ''} ${options.length === 4 ? 'options--4' : ''} ${options.length === 2 ? 'options--2' : ''}">
-        ${options.map((o, i) => `<button class="opt" data-i="${i}">${label(o)}</button>`).join('')}
+      <p class="quiz-q">${question}</p>
+      <div class="quiz-prompt">${visual
+        ? `<div class="listen-visual-clue"><span role="img" aria-label="${item.ko}">${pic(item.pic, 'quiz-pic quiz-pic--sm')}</span>${soundChoice()}</div>`
+        : `<button class="listen ${kind === 'listen-en' ? 'listen--en' : ''}" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`}</div>
+      <div class="options options--pic ${options.length === 2 ? 'options--2' : ''}">
+        ${options.map((o, i) => `<button class="opt" data-i="${i}" aria-label="${o.ko}">${pic(o.pic)}</button>`).join('')}
       </div>
       <p class="quiz-feedback" aria-live="polite"></p>`;
-    say(prompt.audio);
-    const rep = $('[data-replay]', body);
-    if (rep) rep.onclick = () => say(prompt.audio);
+    if (!visual) { say(audio); $('[data-replay]', body).onclick = () => say(audio); }
+    else enableListening(body, ask);
     const feedback = $('.quiz-feedback', body);
 
     let misses = 0;
     let locked = false;
+    const advance = (ms) => {
+      const my = alive;
+      if (!guided) { setTimeout(() => my === alive && nextQ(), ms); return; }
+      // 모험은 안내를 읽은 뒤 아이가 다음을 눌러요. 빨리 해야 할 이유가 없어요.
+      body.insertAdjacentHTML('beforeend', `<div class="adventure-actions"><button type="button" class="btn-pill" data-adventure-advance>
+        ${bilingual(n + 1 < ROUND ? '다음 그림' : '계속 놀기', n + 1 < ROUND ? 'Next picture' : 'Keep playing')}${ICON.next}
+      </button></div>`);
+      const next = $('[data-adventure-advance]', body);
+      next.onclick = () => { if (my !== alive || next.disabled) return; next.disabled = true; nextQ(); };
+      next.focus();
+    };
     const markRight = (b, cls) => {
       b.classList.add(cls);
       b.insertAdjacentHTML('beforeend', `<span class="opt-mark">${ICON.check}</span>`);
@@ -1025,22 +1042,25 @@ screens.quiz = () => {
       const o = options[+b.dataset.i];
       if (o.right) {
         locked = true;
+        const enable = $('[data-enable-sound]', body);
+        if (enable) enable.disabled = true;
         got++;
         markRight(b, 'is-right');
         sfx.correct();
         store.addStars(1);
-        const box = record(item, misses ? 'hinted' : 'right');
-        if (box >= MASTERED_BOX) learned.push(item);
+        if (!visual) {
+          const box = record(item, misses ? 'hinted' : 'right');
+          if (box >= MASTERED_BOX) learned.push(item);
+        }
         // 노력과 방법을 칭찬해요 (능력 칭찬 대신: self-efficacy-builder-sequence)
         const praise = misses
           ? ['힌트를 잘 활용했어요!', 'You used the hint well!']
-          : optIsPic ? ['끝까지 잘 들었어요!', 'You listened carefully!']
-          : kind.startsWith('pic') ? ['그림을 잘 살펴봤어요!', 'You looked closely!']
-          : ['스스로 기억해 냈어요!', 'You remembered it!'];
+          : visual ? ['그림을 잘 살펴봤어요!', 'You looked closely!']
+          : ['끝까지 잘 들었어요!', 'You listened carefully!'];
         feedback.innerHTML = bilingual(praise[0], praise[1]);
         feedback.className = 'quiz-feedback is-good';
         say([ko(praise[0]), ko(item.ko), en(item.en)]);
-        { const my = alive; setTimeout(() => my === alive && nextQ(), 2300); }
+        advance(2300);
         return;
       }
       misses++;
@@ -1048,25 +1068,42 @@ screens.quiz = () => {
       b.disabled = true;
       sfx.wrong();
       if (misses === 1) {
-        feedback.innerHTML = hint.text;
+        feedback.innerHTML = visual ? bilingual('그림을 한 번 더 살펴봐요', 'Look at the picture again') :
+          bilingual('다시 들어 봐요', 'Listen again');
         feedback.className = 'quiz-feedback is-hint';
-        say([ko('괜찮아요, 힌트를 줄게요'), ...hint.audio]);
+        if (!visual) say([ko('괜찮아요, 힌트를 줄게요'), ...audio]);
         return;
       }
       // 마지막 단계: 정답을 보여 주고 같이 따라 말하기 (그냥 넘어가지 않기)
       locked = true;
+      const enable = $('[data-enable-sound]', body);
+      if (enable) enable.disabled = true;
       const rightBtn = $$('.opt', body).find((x) => options[+x.dataset.i].right);
       markRight(rightBtn, 'is-reveal');
-      record(item, 'wrong');
+      if (!visual) record(item, 'wrong');
       feedback.innerHTML = bilingual(`정답은 ${item.ko}, ${item.en}! 같이 말해 봐요`, `It is ${item.en}. Say it with me!`);
       feedback.className = 'quiz-feedback is-reveal';
       say([ko(`정답은 ${ieyo(item.ko)}. 같이 말해 봐요.`), ko(item.ko), en(item.en)]);
-      { const my = alive; setTimeout(() => my === alive && nextQ(), 3600); }
+      advance(3600);
     }));
   };
   const nextQ = () => {
     n++;
     if (n < ROUND) return ask();
+    if (guided) {
+      const friend = OPEN()[0];
+      const label = isTruck() ? ['중장비와 일하러 가요', 'Work with a truck'] : ['친구를 돌보러 가요', 'Care for a friend'];
+      body.innerHTML = `<div class="quiz-end"><div class="end-art">${art(friend, { label: friend.ko })}</div>
+        <p class="end-title">${bilingual('그림 놀이를 마쳤어요!', 'Picture play is done!')}</p>
+        <div class="adventure-actions"><button type="button" class="btn-pill" data-adventure-grow>${bilingual(...label)}${ICON.next}</button>
+        <a class="btn-pill btn-pill--ghost" href="#/">${bilingual('오늘은 여기까지', 'Done for now')}</a></div>
+      </div>`;
+      const next = $('[data-adventure-grow]', body);
+      next.onclick = () => { adventurePhase = 'grow'; location.hash = '#/grow'; };
+      next.focus();
+      say([ko(label[0]), en(label[1])]);
+      return;
+    }
     setTimeout(flushCelebration, 1800);
     sfx.fanfare();
     const d = DINOS[Math.floor(Math.random() * openCount())];
@@ -1339,7 +1376,8 @@ screens.baby = () => {
   const egg = () => {
     alive++;
     let taps = 0;
-    const d = OPEN()[Math.floor(Math.random() * OPEN().length)];
+    const friends = EGG_FRIENDS();
+    const d = friends[Math.floor(Math.random() * friends.length)];
     body.innerHTML = `
       <div class="egg-stage">
         <button class="egg${isTruck() ? ' egg--box' : ''}" aria-label="${isTruck() ? '상자를 콕 눌러요 (Tap the box)' : '알을 콕 눌러요 (Tap the egg)'}">
@@ -1398,51 +1436,79 @@ screens.baby = () => {
     { ko: '하양', en: 'white', hex: '#F4F1EA', type: 'plesio', truck: 'crane' },
   ];
   const eunK = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '은' : '는'); };
-  // 색깔: 처음엔 마음대로 눌러 보고, 세 번 누르면 "○○은 어디 있지?" 하고 물어봐요
+  // 첫 질문은 아이가 직접 눌러 본 두 색만. 새 색을 배우면 보기가 세 개까지 넓어져요.
   const color = () => {
     alive++;
     const gen = alive;
-    let taps = 0, ask = null;
+    const tried = new Set();
+    let ask = null, phase = 'explore', previous = null;
     body.innerHTML = `
-      <div class="color-show" aria-live="polite"><p class="color-hint">${bilingual('색깔을 눌러 봐요', 'Tap a color')}</p></div>
+      <div class="color-show" aria-live="polite"><p class="color-hint">${bilingual('두 가지 색을 눌러 봐요', 'Tap two different colors')}</p></div>
       <div class="color-row">${COLORS.map((c, i) => `<button class="color-dot" data-i="${i}" style="--c:${c.hex}" aria-label="${c.ko}, ${c.en}"></button>`).join('')}</div>`;
-    say([ko('색깔을 눌러 봐요'), en('Tap a color!')]);
+    say([ko('두 가지 색을 눌러 봐요'), en('Tap two different colors!')]);
     const show = $('.color-show', body);
-    const artOf = (c) => `<div class="color-dino">${isTruck() ? vehicleSVG(c.truck, { color: c.hex, accent: '#FFF3D6', label: `${c.ko} 중장비` }) : dinoSVG(c.type, { color: c.hex, accent: '#FFF3D6', label: `${c.ko} 공룡` })}</div>`;
+    const buttons = $$('.color-dot', body);
+    const artOf = (c) => `<div class="color-dino">${isTruck() ? vehicleSVG(c.truck, { color: c.hex, accent: '#FFF3D6', label: `${c.ko} 중장비` }) : dinoSVG(c.type, { color: c.hex, accent: '#FFF3D6', label: c.ko })}</div>`;
     const askSay = () => say([ko(`${eunK(ask.ko)} 어디 있지?`), en(`Where is ${ask.en}?`)]);
+    const explore = () => {
+      if (gen !== alive) return;
+      phase = 'explore';
+      ask = null;
+      buttons.forEach((b) => {
+        b.hidden = false; b.disabled = false;
+        b.classList.remove('is-on', 'is-wrong');
+      });
+      show.innerHTML = `<p class="color-hint">${bilingual('다른 색깔도 눌러 봐요', 'Try another color')}</p>`;
+    };
     const question = () => {
       if (gen !== alive) return;
-      const pool = COLORS.filter((c) => c !== ask);
-      ask = pool[Math.floor(Math.random() * pool.length)];
-      $$('.color-dot', body).forEach((x) => x.classList.remove('is-on', 'is-wrong'));
-      show.innerHTML = `<p class="color-ask">${bilingual(`${eunK(ask.ko)} 어디 있지?`, `Where is ${ask.en}?`)}</p>
-        <button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`;
-      $('[data-replay]', show).onclick = askSay;
-      askSay();
+      phase = 'question';
+      const candidates = shuffle([...tried].filter((c) => c !== previous));
+      ask = candidates[0];
+      previous = ask;
+      const choices = [ask, ...shuffle([...tried].filter((c) => c !== ask)).slice(0, 2)];
+      buttons.forEach((b, i) => {
+        b.hidden = !choices.includes(COLORS[i]); b.disabled = false;
+        b.classList.remove('is-on', 'is-wrong');
+      });
+      const visual = !store.get().sound;
+      show.innerHTML = `<p class="color-ask">${visual ? bilingual('같은 색깔을 찾아요', 'Find the same color') :
+        bilingual(`${eunK(ask.ko)} 어디 있지?`, `Where is ${ask.en}?`)}</p>
+        ${visual ? artOf(ask) : `<button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`}
+        <button type="button" class="btn-pill btn-pill--ghost color-explore" data-color-explore>${bilingual('다른 색깔 보기', 'Explore more colors')}</button>`;
+      $('[data-color-explore]', show).onclick = explore;
+      if (!visual) { $('[data-replay]', show).onclick = askSay; askSay(); }
     };
-    $$('.color-dot', body).forEach((b) => (b.onclick = () => {
-      const c = COLORS[+b.dataset.i];
-      if (ask) {
-        if (c === ask) {
-          sfx.correct(); store.addStars(1);
-          b.classList.add('is-on');
-          show.innerHTML = `${artOf(c)}<p class="baby-name" style="--c:${c.hex}">${bilingual(`맞아요! ${c.ko}`, `Yes! ${c.en}`)}</p>`;
-          hop($('.color-dino', show));
-          say([ko(`맞아요! ${c.ko}!`), en(c.en)]);
-          laterTab(question, 2400);
-        } else {
+    buttons.forEach((b, i) => (b.onclick = () => {
+      const c = COLORS[i];
+      if (phase === 'feedback' || b.hidden) return;
+      if (phase === 'question') {
+        if (c !== ask) {
           sfx.wrong(); b.classList.add('is-wrong'); hop(b);
           say([ko(`이건 ${ieyo(c.ko)}.`), en(c.en)]);
+          return;
         }
+        phase = 'feedback';
+        buttons.forEach((x) => { x.disabled = true; });
+        sfx.correct(); store.addStars(1);
+        b.classList.add('is-on');
+        show.innerHTML = `${artOf(c)}<p class="baby-name" style="--c:${c.hex}">${bilingual(`맞아요! ${c.ko}`, `Yes! ${c.en}`)}</p>`;
+        hop($('.color-dino', show));
+        say([ko(`맞아요! ${c.ko}!`), en(c.en)]);
+        laterTab(question, 2400);
         return;
       }
-      taps++;
-      $$('.color-dot', body).forEach((x) => x.classList.toggle('is-on', x === b));
+      tried.add(c);
+      buttons.forEach((x) => x.classList.toggle('is-on', x === b));
       sfx.pop();
       show.innerHTML = `${artOf(c)}<p class="baby-name" style="--c:${c.hex}">${bilingual(c.ko, c.en)}</p>`;
       hop($('.color-dino', show));
       say([ko(c.ko), en(c.en)]);
-      if (taps === 3) laterTab(question, 2200);
+      if (tried.size >= 2) {
+        phase = 'feedback';
+        buttons.forEach((x) => { x.disabled = true; });
+        laterTab(question, 1700);
+      }
     }));
   };
 
@@ -1646,12 +1712,13 @@ const growState = (key, truck) => {
 const growPoints = (g) => g.care + Math.max(0, store.get().stars - g.start);
 
 screens.grow = () => {
+  const guided = adventurePhase === 'grow';
   const truck = isTruck();
   const key = truck ? 'build' : 'grow';
   const NEED = NEEDS[truck ? 'truck' : 'dino'];
   let g = growState(key, truck);
   if (!g.kind) {
-    const pool = truck ? VEHICLES.filter((v) => ['excavator', 'mixer', 'crane', 'dump', 'loader', 'bulldozer'].includes(v.id)) : OPEN();
+    const pool = truck ? VEHICLES.filter((v) => ['excavator', 'mixer', 'crane', 'dump', 'loader', 'bulldozer'].includes(v.id)) : EGG_FRIENDS();
     g.kind = pool[Math.floor(Math.random() * pool.length)].id;
   }
   if (truck && !VEHICLES.some((v) => v.id === g.kind)) g.kind = 'excavator';
@@ -1660,6 +1727,8 @@ screens.grow = () => {
   const pet = truck ? VEHICLES.find((v) => v.id === g.kind) : dinoById(g.kind);
   const el = h(`<section class="screen grow${truck ? ' grow--truck' : ''}">
     ${truck ? header('건물 짓기', 'Build', '#E9A23B') : header('공룡 키우기', 'Raise a dino', '#6BB38A')}
+    ${guided ? `<div class="adventure-progress adventure-actions">${bilingual(truck ? '2 / 2 · 중장비랑 일해 봐요' : '2 / 2 · 친구를 한 번 돌봐요', truck ? '2 / 2 · Work with your truck' : '2 / 2 · Care for your friend')}
+      <a class="btn-pill btn-pill--ghost" href="#/" data-adventure-finish>${bilingual('오늘은 여기까지', 'Done for now')}${ICON.check}</a></div>` : ''}
     <div class="grow-body">
       <div class="grow-stage" aria-live="polite"><div class="grow-pet"></div><p class="grow-bubble" hidden></p><div class="grow-mess"></div></div>
       <div class="grow-side">
@@ -1688,10 +1757,14 @@ screens.grow = () => {
   const WORK = [{ v: 'excavator', ko: '영차영차, 땅을 파요!', en: 'Dig, dig!' }, { v: 'mixer', ko: '빙글빙글, 시멘트를 부어요!', en: 'Pour the cement!' }, { v: 'crane', ko: '번쩍! 높이 올려요!', en: 'Lift it up!' }];
   let workIdx = 0;
   // 익룡은 '하늘의 왕', 수장룡은 '바다의 왕' (공룡이 아니에요)
+  const inDen = !truck && pet.type === 'mammal'; // 기존 스밀로돈의 저장 기록은 그대로 보존
   const notDino = !truck && ['ptero', 'plesio', 'mammal'].includes(pet.type);
+  const restingWords = () => inDen ? [ko('아기가 굴에서 쉬고 있어요!'), en('The cub is resting in its den!')] :
+    [ko('알이 꿈틀꿈틀!'), en('The egg is wiggling!')];
   const stageLabel = (i) => {
     const x = GROW_STAGES[i];
     if (!notDino) return x;
+    if (inDen && i === 0) return { ...x, ko: '굴 속 아기', en: 'Cub in the den' };
     if (i === 4) return pet.type === 'ptero' ? { ...x, ko: '하늘의 왕', en: 'Sky king' } : pet.type === 'mammal' ? { ...x, ko: '얼음 시대의 왕', en: 'Ice Age king' } : { ...x, ko: '바다의 왕', en: 'Sea king' };
     return i > 0 ? { ...x, ko: x.ko.replace(' 공룡', '') } : x;
   };
@@ -1765,14 +1838,22 @@ screens.grow = () => {
     const k = stageOf(pts);
     const st = stageLabel(k), nx = k < 4 ? stageLabel(k + 1) : null;
     stageEl.style.setProperty('--size', st.size);
-    petEl.innerHTML = k === 0
+    petEl.innerHTML = k === 0 && inDen
+      ? `<svg class="grow-egg grow-den" viewBox="0 0 200 240" aria-label="스밀로돈의 굴">
+          <path d="M15 212Q18 73 100 54Q183 74 185 212Z" fill="#967C69" stroke="#7B6554" stroke-width="5"/>
+          <path d="M52 212Q53 112 100 110Q148 112 148 212Z" fill="#57443C"/>
+          <path d="M41 213Q99 193 159 213" fill="none" stroke="#DFC395" stroke-width="8" stroke-linecap="round"/>
+        </svg>`
+      : k === 0
       ? `<svg class="grow-egg" viewBox="0 0 200 240" aria-label="알"><ellipse cx="100" cy="226" rx="66" ry="9" fill="#1F2D3A" opacity=".12"/>
           <path d="M100 14 C150 14 182 96 182 148 C182 196 146 224 100 224 C54 224 18 196 18 148 C18 96 50 14 100 14 Z" fill="#FFF3D6" stroke="#E2C98F" stroke-width="5"/>
           <g fill="${pet.color}" opacity=".55"><ellipse cx="70" cy="110" rx="14" ry="10"/><ellipse cx="128" cy="86" rx="10" ry="8"/><ellipse cx="132" cy="168" rx="16" ry="11"/></g>
           ${pts >= 2 ? '<path d="M96 40 l10 18 l-12 14 l12 16" fill="none" stroke="#8C6A57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`
       : `<div class="grow-dino">${k === 4 ? '<span class="grow-crown" aria-hidden="true">👑</span>' : ''}${dinoSVG(pet.type, { ...pet, label: pet.ko })}</div>`;
     const days = Math.max(1, Math.floor((Date.now() - (g.born || Date.now())) / (24 * HOUR)) + 1);
-    titleEl.innerHTML = bilingual(k === 0 ? `${iga(pet.ko)} 알 속에 있어요` : `${pet.ko} · ${st.ko}`, k === 0 ? `${pet.en} is in the egg` : `${pet.en} · ${st.en}`)
+    titleEl.innerHTML = bilingual(
+      k === 0 ? `${iga(pet.ko)} ${inDen ? '굴에서 쉬고 있어요' : '알 속에 있어요'}` : `${pet.ko} · ${st.ko}`,
+      k === 0 ? `${pet.en} is ${inDen ? 'resting in the den' : 'in the egg'}` : `${pet.en} · ${st.en}`)
       + `<span class="grow-age">${bilingual(`${days}일째`, `Day ${days}`)}</span>`;
     const pct = nx ? Math.round(((pts - st.at) / (nx.at - st.at)) * 100) : 100;
     progLabel.innerHTML = nx ? bilingual(`${iga(nx.ko)} 되기까지`, `To ${nx.en.toLowerCase()}`) : bilingual('다 컸어요!', 'All grown up!');
@@ -1780,7 +1861,7 @@ screens.grow = () => {
     countEl.innerHTML = g.done ? bilingual(`내가 키운 공룡 ${g.done}마리`, `${g.done} dinos raised`) : '';
     if (!nx && !$('[data-new]', el)) {
       actions.insertAdjacentHTML('beforeend', `<button class="btn-pill grow-new" data-new>${ICON.again}${bilingual('새 알 키우기', 'Raise a new egg')}</button>`);
-      $('[data-new]', el).onclick = () => { const pool = OPEN(); g = { ...g, care: 0, start: store.get().stars, done: g.done + 1, kind: pool[Math.floor(Math.random() * pool.length)].id, born: Date.now(), needs: freshNeeds(false), mess: 0 }; save(); sfx.pop(); route(); };
+      $('[data-new]', el).onclick = () => { const pool = EGG_FRIENDS(); g = { ...g, care: 0, start: store.get().stars, done: g.done + 1, kind: pool[Math.floor(Math.random() * pool.length)].id, born: Date.now(), needs: freshNeeds(false), mess: 0 }; save(); sfx.pop(); route(); };
     }
     if (bump) { const a = $('.grow-dino, .grow-egg', petEl); a?.classList.add('is-hop'); }
   };
@@ -1791,7 +1872,7 @@ screens.grow = () => {
     const after = truck ? Math.floor(pts / PER_FLOOR) : stageOf(pts);
     if (after <= before) return false;
     sfx.fanfare();
-    if (!truck && before === 0) hatchBurst(stageEl, 'dino'); else confetti(60);
+    if (!truck && before === 0 && !inDen) hatchBurst(stageEl, 'dino'); else confetti(60);
     if (truck) say(after >= FLOORS ? [ko('와! 건물이 다 지어졌어요!'), en('The building is finished!')] : [ko(`${after}층 완성!`), en(`Floor ${after}!`)]);
     else say([ko(`와! ${iga(stageLabel(after).ko)} 됐어요!`), en(`Now a ${stageLabel(after).en.toLowerCase()}!`)]);
     return true;
@@ -1961,7 +2042,7 @@ screens.grow = () => {
     if (!hatched() && a.id !== 'play') {
       // 알일 때: 따뜻하게 품어 주는 것도 돌보기예요
       sfx.pop(); g.care += 1; save();
-      if (!levelUp(before)) say([ko('알이 꿈틀꿈틀!'), en('The egg is wiggling!')]);
+      if (!levelUp(before)) say(restingWords());
       render(true); return;
     }
     if (a.id === 'sleep' || a.id === 'rest') {
@@ -1998,7 +2079,7 @@ screens.grow = () => {
     const low = lowest();
     if (low && hatched()) say([ko(low.call[0]), en(low.call[1])]);
     else if (truck) say([ko(`부릉부릉! 나는 ${ieyo(pet.ko)}.`), en(pet.en)]);
-    else say([ko(growPoints(g) < GROW_STAGES[1].at ? '알이 꿈틀꿈틀!' : `안녕! 나는 ${pet.ko}!`), en(growPoints(g) < GROW_STAGES[1].at ? 'The egg is wiggling!' : pet.en)]);
+    else say(growPoints(g) < GROW_STAGES[1].at ? restingWords() : [ko(`안녕! 나는 ${pet.ko}!`), en(pet.en)]);
   });
   // 화면을 보고 있는 동안에도 조금씩 시간이 흘러요
   const live = setInterval(() => {
@@ -2199,6 +2280,7 @@ function route() {
   // 다른 테마의 도감은 숨겨요: 주소로 들어와도 지금 테마 도감을 보여 줘요
   if (isTruck() && name === 'book') name = 'trucks';
   if (!isTruck() && name === 'trucks') name = 'book';
+  if (adventurePhase !== name) adventurePhase = null;
   const make = screens[name] || screens.home;
   const menu = MENU.find((m) => m.id === name);
   const label = isTruck() && name === 'grow' ? '건물 짓기' : isTruck() && name === 'trucks' ? '중장비 도감' : menu?.ko;
@@ -2230,7 +2312,7 @@ function route() {
   root.appendChild(next);
   // 이어 하기: 지난번에 고른 탭으로 열고, 탭을 바꾸면 기억해요
   if (resume().route !== name) saveResume({ route: name });
-  const tab = resume().tabs?.[name];
+  const tab = adventurePhase ? null : resume().tabs?.[name];
   const tabBtn = tab && next.querySelector(`.seg [data-tab="${tab}"]`);
   if (tabBtn && tabBtn.getAttribute('aria-selected') !== 'true') tabBtn.click();
   next.addEventListener('click', (e) => {
@@ -2250,7 +2332,7 @@ function route() {
 let lastStickers = Math.floor(store.get().stars / STARS_PER_STICKER);
 let pendingSticker = null;
 function flushCelebration() {
-  if (!pendingSticker) return;
+  if (!pendingSticker || adventurePhase) return;
   const d = pendingSticker;
   pendingSticker = null;
   sfx.fanfare();

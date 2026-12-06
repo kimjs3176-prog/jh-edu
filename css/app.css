@@ -1759,3 +1759,59 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
 .letter-grid--abc .letter-foot { min-width: 0; max-width: 100%; }
 .letter-grid--abc .letter-sub { max-width: 100%; }
 .grow-age { display: flex; }
+
+/* 그림책 무대: 새 손그림 배경을 깔고 기존 종이 캐릭터·동작·목소리는 그대로 둔다. */
+:root { --story-stage: url("scenes/story-forest.webp"); --story-mat: #d9dfb9; }
+html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story-mat: #efd2a8; }
+.screen.home .hero,
+.grow-stage,
+.screen.book .card-art,
+.screen.trucks .card-art {
+  background: var(--story-stage) center 62% / cover no-repeat, var(--story-mat);
+  border: 4px solid #fff9eb;
+  box-shadow: 0 1px 0 rgb(91 61 44 / .18), 0 8px 18px rgb(91 61 44 / .12);
+}
+.screen.home .hero .hero-bg { display: none; }
+.screen.home .hero .bubble {
+  background: #fffaf0 var(--grain);
+  border-width: 3px;
+  box-shadow: 0 3px 0 rgb(70 48 31 / .12), var(--shadow);
+}
+.screen.book .card-art, .screen.trucks .card-art {
+  border-radius: var(--r-lg);
+  background-image: linear-gradient(rgb(255 251 241 / .31), transparent 75%), var(--story-stage);
+}
+.grow-stage::before { display: none; }
+.grow-stage::after { inset: 0; height: auto; background: none; }
+.grow-stage.is-night {
+  background: var(--story-stage) center 62% / cover no-repeat, var(--story-mat);
+}
+.grow-stage.is-night::after {
+  background: radial-gradient(circle at 81% 19%, #fff0bc 0 3%, rgb(255 236 178 / .25) 3.2% 8%, transparent 8.6%),
+    linear-gradient(180deg, rgb(35 36 84 / .64), rgb(38 37 64 / .31));
+}
+.home-adventure, .adventure-progress {
+  color: var(--ink);
+  background: #fff8df var(--grain);
+  border: 1px solid #e8c474;
+  border-radius: 18px 24px 21px 17px;
+  box-shadow: 0 3px 0 rgb(109 76 26 / .12);
+}
+.home-adventure {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  align-self: flex-start; flex: none;
+  min-height: 46px; padding: .35rem .9rem;
+}
+.home-adventure > svg { width: 20px; height: 20px; flex: none; }
+.home-adventure:hover { background-color: #fff0bf; }
+.adventure-progress { margin: 0; padding: .5rem .8rem; text-align: center; }
+.adventure-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.listen-visual-clue {
+  display: grid; place-items: center;
+  min-width: min(5rem, 35vw); min-height: 4rem;
+  font-family: var(--font-display); font-size: clamp(2rem, 9vw, 4.3rem); line-height: 1;
+}
+.listen-mode-switch { min-height: 44px; padding: .4rem .9rem; border-radius: 999px; background: var(--paper) var(--grain); }
+@media (max-width: 600px) {
+  .screen.home .hero, .grow-stage, .screen.book .card-art, .screen.trucks .card-art { border-width: 3px; }
+}
