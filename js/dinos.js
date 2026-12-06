@@ -12,17 +12,26 @@ const shade = (hex, amt) => {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 };
 
-const INK = '#1F2D3A';
+const INK = '#283039';
 const CREAM = '#FFF3D6';
+const PAPER_EDGE = '#FFF7E7';
 
-// 반짝이는 큰 눈 (dino-eye: 첫 화면에서 눈 깜빡임 애니메이션에 쓰여요)
+// 눈동자는 짙게, 눈 가장자리는 따뜻한 종이색으로. 작은 낱말 그림에서도 표정이 보여요.
+// dino-eye / dino-pupil은 기존 깜빡임과 시선 움직임에 쓰여요.
 const eye = (x, y, r = 7.5) => `
   <g class="dino-eye">
-    <ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.08}" fill="#fff"/>
-    <g class="dino-pupil"><circle cx="${x + r * 0.22}" cy="${y + r * 0.08}" r="${r * 0.55}" fill="${INK}" stroke="none"/>
-    <circle cx="${x + r * 0.42}" cy="${y - r * 0.2}" r="${r * 0.2}" fill="#fff" stroke="none"/></g>
+    <ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.08}" fill="#FFF9EC"/>
+    <g class="dino-pupil" stroke="none">
+      <ellipse cx="${x + r * 0.17}" cy="${y + r * 0.09}" rx="${r * 0.66}" ry="${r * 0.72}" fill="#895547"/>
+      <ellipse cx="${x + r * 0.24}" cy="${y + r * 0.06}" rx="${r * 0.49}" ry="${r * 0.58}" fill="${INK}"/>
+      <circle cx="${x + r * 0.06}" cy="${y - r * 0.27}" r="${r * 0.22}" fill="#fff"/>
+      <circle cx="${x + r * 0.54}" cy="${y + r * 0.33}" r="${r * 0.09}" fill="#FFDC9F"/>
+    </g>
   </g>`;
-const cheek = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="5.5" ry="3.2" fill="#FF8FA3" opacity=".5" stroke="none"/>`;
+const cheek = (x, y) => `<g stroke="none">
+    <ellipse cx="${x}" cy="${y}" rx="5.5" ry="3.2" fill="#EF8D81" opacity=".58"/>
+    <path d="M${x - 2.9} ${y - .4} q2.7 -1.7 5.6 -.2 q-2 1.5 -5.6 .2Z" fill="#FFBAA0" opacity=".55"/>
+  </g>`;
 const line = (d, w = 2.4) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const nostril = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="1.6" ry="1.2" fill="${INK}" opacity=".6" stroke="none"/>`;
 // 발가락 3개
@@ -37,7 +46,7 @@ const leg = (x, top, w, h, fill) => {
 // 움직이는 부위: 축(x, y)을 기준으로 CSS가 돌려요 (pt-rock 몸 흔들기, pt-la/pt-lb 다리 앞뒤 박자, pt-arm 팔, pt-head 머리, pt-tail 꼬리, pt-wf/pt-wb 날개, pt-fa/pt-fb 지느러미)
 const pt = (cls, x, y, s) => `<g class="pt ${cls}" style="transform-origin:${x}px ${y}px">${s}</g>`;
 // 등의 하이라이트(입체감)
-const sheen = (d) => `<path d="${d}" fill="#fff" opacity=".22" stroke="none"/>`;
+const sheen = (d) => `<path d="${d}" fill="#FFF2C9" opacity=".32" stroke="none"/>`;
 
 function body(type, c, a, o) {
   const dark = shade(c, -36);
@@ -364,29 +373,37 @@ const pastel = (hex, t) => {
   const ch = [n >> 16, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v + (w[i] - v) * t));
   return `#${((ch[0] << 16) | (ch[1] << 8) | ch[2]).toString(16).padStart(6, '0')}`;
 };
+let paintedSprites = 0;
 
 export function dinoSVG(type, opts = {}) {
   const color = opts.silhouette ? '#3C4A57' : pastel(opts.color || '#7BC67E', 0.2);
   const accent = opts.silhouette ? '#4E5D6B' : pastel(opts.accent || '#FFD23F', 0.14);
   let inner = body(type === 'theropod' && ['raptor', 'galli', 'ovi'].includes(opts.variant) ? 'raptor' : type, color, accent, opts);
   if (opts.silhouette) {
-    inner = inner.replace(/fill="#fff"/g, 'fill="#4E5D6B"').replaceAll(CREAM, '#4E5D6B')
-      .replace(/#FF8FA3/g, '#3C4A57').replaceAll(INK, '#2E3A45');
+    // 못 모은 스티커에는 채색이나 표정을 먼저 보여 주지 않아요.
+    inner = inner.replace(/fill="(?!none")[^"]*"/g, 'fill="#3C4A57"')
+      .replace(/stroke="(?!none")[^"]*"/g, 'stroke="#3C4A57"');
   }
+  // 몸통의 칠만 위에서 아래로 번지게 해요. 외곽선·무늬·관절의 모양은 그대로입니다.
+  const wash = opts.silhouette ? '' : `jh-dino-wash-${++paintedSprites}`;
+  const paint = wash ? inner.replaceAll(`fill="${color}"`, `fill="url(#${wash})"`) : inner;
   const flip = opts.flip ? ' transform="translate(200 0) scale(-1 1)"' : '';
-  const outline = opts.silhouette ? '#2E3A45' : shade(color, -72);
+  const outline = opts.silhouette ? '#2E3A45' : shade(color, -68);
   const ground = type === 'ptero'
     ? '<ellipse cx="100" cy="144" rx="34" ry="4" fill="#1F2D3A" opacity=".1"/>'
     : '<ellipse cx="96" cy="141" rx="76" ry="6" fill="#1F2D3A" opacity=".14"/>';
   const label = opts.label ? ` aria-label="${opts.label}"` : ' aria-hidden="true"';
-  // 2단계 그리기: 전체를 두꺼운 선으로 한 번(외곽선) → 그 위에 색 조각을 얹어요.
+  // 종이 여백 → 외곽선 → 채색한 색 조각을 차례로 얹어요.
   // 색 조각마다 종이 그림자(#paper-cut, index.html)가 붙어 종이를 오려 붙인 느낌이 나요.
   // 맨 아래 흰 테두리(dino-cutout)는 가위로 오려 낸 종이 인형의 여백이에요.
   return `<svg class="dino dino--${type}${opts.silhouette ? ' dino--locked' : ''}" viewBox="-4 0 206 150"${opts.par ? ` preserveAspectRatio="${opts.par}"` : ''} role="img"${label}>
+    ${wash ? `<defs><linearGradient id="${wash}" x1="24%" y1="3%" x2="76%" y2="100%">
+      <stop offset="0" stop-color="${shade(color, 23)}"/><stop offset=".57" stop-color="${color}"/><stop offset="1" stop-color="${shade(color, -18)}"/>
+    </linearGradient></defs>` : ''}
     <g${flip}>${opts.noShadow ? '' : ground}
     <g class="dino-body">
-      ${opts.silhouette ? '' : `<g class="dino-cutout" stroke="#fff" fill="#fff" stroke-width="13" stroke-linejoin="round" aria-hidden="true">${inner.replace(/fill="[^"]*"/g, 'fill="#fff"').replace(/stroke="(?!none)[^"]*"/g, 'stroke="#fff"')}</g>`}
+      ${opts.silhouette ? '' : `<g class="dino-cutout" stroke="${PAPER_EDGE}" fill="${PAPER_EDGE}" stroke-width="13" stroke-linejoin="round" aria-hidden="true">${inner.replace(/fill="[^"]*"/g, `fill="${PAPER_EDGE}"`).replace(/stroke="(?!none)[^"]*"/g, `stroke="${PAPER_EDGE}"`)}</g>`}
       <g stroke="${outline}" stroke-width="4" stroke-linejoin="round" aria-hidden="true">${inner}</g>
-      <g class="dino-paper">${inner}</g>
+      <g class="dino-paper">${paint}</g>
     </g></g></svg>`;
 }
