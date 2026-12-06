@@ -672,7 +672,7 @@ screens.abc = () => {
   const body = $('.tab-body', el);
   const cards = () => {
   body.innerHTML = `<div class="letter-grid letter-grid--abc">${ABC_T().map((x, i) =>
-      `<button class="letter" data-i="${i}" style="--i:${i}" aria-label="${x.ch}, ${x.word}"><span class="letter-ch" lang="en">${x.ch}<small>${x.ch.toLowerCase()}</small></span><span class="letter-foot">${x.pic ? pic(x.pic, 'letter-pic') : ''}<span class="letter-sub" lang="en">${x.word}</span></span></button>`).join('')}</div>`;
+      `<button class="letter" data-i="${i}" style="--i:${i}" aria-label="${x.ch}, ${x.word}"><span class="letter-ch" lang="en">${x.ch}<small>${x.ch.toLowerCase()}</small></span><span class="letter-foot">${x.pic ? pic(x.pic, 'letter-pic') : ''}<span class="letter-sub${x.word.length > 7 ? ' is-long' : ''}" lang="en">${x.word}</span></span></button>`).join('')}</div>`;
   $$('.letter', body).forEach((b) => (b.onclick = () => {
     const x = ABC_T()[+b.dataset.i];
     sfx.pop();

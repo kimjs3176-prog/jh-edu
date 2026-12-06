@@ -1716,3 +1716,46 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
 @keyframes buddyIn { 0% { transform: translateY(115%); } 15%, 100% { transform: translateY(-4px); } }
 @keyframes buddyOut { from { transform: translateY(-4px); } to { transform: translateY(115%); } }
 @media (prefers-reduced-motion: reduce) { .buddy.is-in { transform: translateY(-4px); } }
+
+/* ---------- 태블릿 다듬기 (2026-12) ---------- */
+/* 키우기 '1일째' 배지: 제목 안에서 두 번 작아져(6px) 안 보이던 것을 또렷한 배지로 */
+.grow-age { display: inline-flex; align-items: baseline; gap: 6px; width: fit-content; margin-top: 8px; padding: 4px 12px; border-radius: 999px; background: #fff; box-shadow: var(--shadow); font-size: clamp(14px, 1.5vw, 17px); color: var(--ink); }
+.grow-age .bi { display: inline-flex; flex-direction: row; align-items: baseline; gap: 6px; }
+.grow-age .bi-en { font-size: .85em; }
+/* 키우기 무대: 빈 판 대신 풀밭 언덕 위에서 자라요 */
+.grow-stage { overflow: hidden; isolation: isolate; }
+.grow-stage::before {
+  content: ''; position: absolute; inset: auto -10% -18% -10%; height: 42%; z-index: -1; border-radius: 50% 50% 0 0 / 38% 38% 0 0;
+  background: radial-gradient(ellipse 30% 18% at 22% 30%, rgb(255 255 255 / .35), transparent 70%), linear-gradient(#BFE3A4, #9CD07E);
+}
+.grow-stage::after {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 60%; z-index: -2; pointer-events: none;
+  background: radial-gradient(circle at 82% 26%, #FFE9A8 0 7%, rgb(255 233 168 / .35) 7.5% 13%, transparent 13.5%), linear-gradient(#E6F3FF, rgb(255 250 242 / 0));
+}
+.grow-stage.is-night::before { background: linear-gradient(#6F8F78, #56745F); }
+.grow-stage.is-night::after { background: radial-gradient(circle at 82% 26%, #FFF6C8 0 6%, transparent 6.5%), linear-gradient(#3E4372, rgb(92 96 140 / 0)); }
+.grow-progress-label .bi-en { font-size: .85em; }
+
+/* 세로 태블릿: 영어 보조 글씨가 12px 아래로 작아지지 않게 */
+@media (orientation: portrait) and (min-width: 600px) {
+  .bi-en, .seg [role=tab] .bi-en { font-size: max(14px, .78em); }
+  .bar-title { font-size: clamp(32px, 4.6vw, 44px); }
+  .bar-title .bi-en { font-size: max(15px, .45em); }
+  .letter-grid--abc .letter-sub { font-size: clamp(14px, 1.9vw, 17px); }
+  .grow-title .bi-en, .sb-empty .bi-en { font-size: max(15px, .5em); }
+  .grow-body { grid-template-rows: minmax(260px, 1fr) auto; gap: 18px; }
+  .grow-egg { width: min(52%, 320px); }
+  .grow-act .bi-ko { font-size: clamp(17px, 2.3vw, 20px); }
+  .grow-meter { height: 26px; }
+  .sb-scene .bi-en, .grow-progress-label .bi-en, .sb-more .bi-en { font-size: 14px; }
+}
+/* 긴 영어 낱말(Ankylosaurus 등)은 글자 중간에서 끊지 않고 조금 작게 한 줄로 */
+.letter-grid--abc .letter-sub.is-long { overflow-wrap: normal; word-break: keep-all; font-size: .88em; letter-spacing: -.02em; }
+/* 좁은 가로 태블릿(9칸): 그림을 낱말 위로 올려 낱말이 한 줄에 들어가게 */
+@media (orientation: landscape) and (min-width: 821px) and (max-width: 1200px) {
+  .letter-grid--abc .letter-foot { flex-direction: column; gap: 2px; }
+  .letter-grid--abc .letter-sub, .letter-grid--abc .letter-sub.is-long { font-size: clamp(13px, 1.35vw, 15px); }
+}
+.letter-grid--abc .letter-foot { min-width: 0; max-width: 100%; }
+.letter-grid--abc .letter-sub { max-width: 100%; }
+.grow-age { display: flex; }
