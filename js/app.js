@@ -560,6 +560,7 @@ screens.book = () => {
     </div>
   </section>`);
   const card = $('.dino-card', el);
+  const strip = $('.book-strip', el);
 
   let lineIdx = 0;
   const render = (dir = 0) => {
@@ -589,7 +590,16 @@ screens.book = () => {
       </div>`;
     if (dir) { card.classList.remove('slide-l', 'slide-r'); void card.offsetWidth; card.classList.add(dir > 0 ? 'slide-l' : 'slide-r'); }
     $$('.strip-item', el).forEach((b, i) => b.setAttribute('aria-selected', i === idx));
-    $(`.strip-item[data-i="${idx}"]`, el)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // 카드 목록만 좌우로 움직인다. 화면을 목록까지 아래로 끌고 가지 않는다.
+    requestAnimationFrame(() => {
+      const selected = $('.strip-item[aria-selected=true]', strip);
+      if (!selected || strip.scrollWidth <= strip.clientWidth) return;
+      const bounds = strip.getBoundingClientRect();
+      const item = selected.getBoundingClientRect();
+      if (item.left < bounds.left) strip.scrollLeft += item.left - bounds.left;
+      else if (item.right > bounds.right) strip.scrollLeft += item.right - bounds.right;
+    });
+    if (dir && el.scrollTop > 0) el.scrollTop = 0;
     $('.card-art', card).onclick = () => {
       sfx.stomp();
       const art = $('.card-art', card); art.classList.remove('is-hop'); void art.offsetWidth; art.classList.add('is-hop');
