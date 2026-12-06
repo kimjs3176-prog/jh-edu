@@ -876,17 +876,26 @@ screens.english = () => {
     if (isStory) {
       const scene = level.pages[page];
       const isLast = page === level.pages.length - 1;
-      body.innerHTML = `<article class="english-page">
-        <h2 tabindex="-1">${bilingual(...level.title)}</h2>
-        <div class="english-illustration" aria-hidden="true">${pic(scene.pic)}</div>
-        <p class="english-line" lang="en">${scene.en}</p>
-        <p class="english-translation" lang="ko">${scene.ko}</p>
+      body.innerHTML = `<article class="english-page english-book">
+        <div class="english-book-frame">
+          <div class="english-spread" data-illustration="${level.id}" aria-roledescription="그림책 페이지" aria-label="${page + 1}쪽 / Page ${page + 1}">
+            <figure class="english-illustration" aria-hidden="true">
+              <img class="english-scene" src="./css/storybook/${level.id}-${page + 1}.webp" alt="" draggable="false">
+            </figure>
+            <div class="english-paper">
+              <span class="english-folio">${page + 1} / ${level.pages.length}</span>
+              <h2 tabindex="-1">${bilingual(...level.title)}</h2>
+              <p class="english-line" lang="en">${scene.en}</p>
+              <p class="english-translation" lang="ko">${scene.ko}</p>
+            </div>
+          </div>
+        </div>
         <div class="english-listen-row">
           ${store.get().sound ? `<button type="button" class="btn-pill" data-story-audio data-replay>${ICON.speaker}${sayLabel('영어 문장 듣기')}</button>${speakKorean()}` : soundChoice()}
         </div>
         <div class="english-page-nav">
           <button type="button" class="btn-pill btn-pill--ghost" data-page="-1"${page ? '' : ' disabled'}>${bilingual('이전', 'Back')}</button>
-          <span>${page + 1} / ${level.pages.length}</span>
+          <span class="english-tap-hint">${bilingual('옆으로 밀어 넘겨요', 'Swipe to turn')}</span>
           <button type="button" class="btn-pill" data-page="1">${isLast ? bilingual('그림 퀴즈', 'Picture quiz') : bilingual('다음', 'Next')}</button>
         </div>
       </article>`;
@@ -895,13 +904,14 @@ screens.english = () => {
         speak.onclick = () => listen(scene.en);
         $('[data-listen-ko]', body).onclick = () => say([ko(scene.ko)]);
       } else activateSound(scene.en);
-      $$('[data-page]', body).forEach((button) => {
-        button.onclick = () => {
-          if (+button.dataset.page === 1 && isLast) { selectTab('practice', true); return; }
-          page += +button.dataset.page;
-          render(true);
-        };
-      });
+      const illustration = $('.english-illustration', body);
+      $('.english-scene', illustration).onerror = () => { illustration.innerHTML = pic(scene.pic); };
+      if (!isLast) {
+        const preload = new Image();
+        preload.src = `./css/storybook/${level.id}-${page + 2}.webp`;
+      }
+      $$('[data-page]', body).forEach((button) => (button.onclick = () => turnPage(+button.dataset.page, true)));
+      addSwipe($('.english-spread', body));
     } else if (!isPractice) {
       body.innerHTML = `<article class="english-page">
         <h2 tabindex="-1">${store.get().sound ? bilingual('그림을 눌러 두 언어를 들어요', 'Tap a picture to hear both languages') :
@@ -970,6 +980,62 @@ screens.english = () => {
     }
     if (focus) $('h2', body)?.focus({ preventScroll: true });
   };
+
+  function turnPage(dir, allowQuiz = false) {
+    if (tab !== 'story' || (dir !== -1 && dir !== 1)) return;
+    const next = page + dir;
+    if (next < 0 || next >= level.pages.length) {
+      if (allowQuiz && dir === 1) selectTab('practice', true);
+      return;
+    }
+    const sheet = reduced() ? null : $('.english-spread', body)?.cloneNode(true);
+    if (sheet) sheet.style.removeProperty('--turn-corner');
+    page = next;
+    render(true);
+    if (sheet) {
+      sheet.classList.add('english-turn', dir > 0 ? 'turn-forward' : 'turn-back');
+      sheet.setAttribute('aria-hidden', 'true');
+      sheet.inert = true;
+      $('.english-book-frame', body).append(sheet);
+      sheet.addEventListener('animationend', () => sheet.remove(), { once: true });
+      setTimeout(() => sheet.remove(), 680);
+    }
+  }
+
+  function addSwipe(surface) {
+    let start = null;
+    surface.onpointerdown = (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      start = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: '' };
+      surface.setPointerCapture?.(event.pointerId);
+    };
+    surface.onpointermove = (event) => {
+      if (!start || start.id !== event.pointerId) return;
+      const dx = event.clientX - start.x, dy = event.clientY - start.y;
+      if (!start.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 12) {
+        start.axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y';
+      }
+      if (start.axis === 'x' && !reduced()) surface.style.setProperty('--turn-corner', Math.min(Math.abs(dx) / 110, .85));
+    };
+    const end = (event) => {
+      if (!start || start.id !== event.pointerId) return;
+      const from = start; start = null;
+      surface.style.removeProperty('--turn-corner');
+      const dx = event.clientX - from.x, dy = event.clientY - from.y;
+      if (event.type === 'pointerup' && from.axis !== 'y' && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        turnPage(dx < 0 ? 1 : -1);
+      }
+    };
+    surface.onpointerup = surface.onpointercancel = surface.onlostpointercapture = end;
+  }
+
+  el.addEventListener('keydown', (event) => {
+    if (tab !== 'story' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      turnPage(event.key === 'ArrowRight' ? 1 : -1);
+    }
+  });
 
   function selectTab(next, focus = false) {
     tab = next;
