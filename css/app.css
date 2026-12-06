@@ -1970,3 +1970,60 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
   .screen.book .book-strip { display: flex; overflow-x: auto; scroll-snap-type: x proximity; }
   .screen.book .strip-item { flex: 0 0 68px; height: 48px; scroll-snap-align: center; }
 }
+
+/* 연령별 영어 그림책: 그림, 한 줄, 듣기, 다음 장 순서로 읽는다. */
+.home-stories { display: flex; flex: none; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.home-stories > .home-adventure { align-self: stretch; }
+.home-english { text-decoration: none; background-color: #edf1df; border-color: #a7b885; }
+.screen.english { --scene: var(--story-stage); }
+.english-levels, .english-modes {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  width: min(100%, 860px); margin-inline: auto; flex: none;
+}
+.english-levels button, .english-modes button {
+  display: grid; place-items: center; align-content: center; min-height: 48px;
+  padding: 8px 4px; border-radius: 16px; background: var(--paper) var(--grain);
+  border: 2px solid transparent; box-shadow: var(--shadow);
+}
+.english-levels button { gap: 4px; }
+.english-levels button > span:first-child { font-size: .82em; color: var(--ink-soft); }
+.english-levels button[aria-pressed=true], .english-modes button[aria-pressed=true] {
+  border-color: #5d589b; background-color: #eee8ff;
+}
+.english-body { width: min(100%, 860px); margin-inline: auto; }
+.english-page {
+  display: grid; justify-items: center; gap: 12px; padding: clamp(12px, 3vw, 28px);
+  border-radius: var(--r-lg); background: var(--paper) var(--grain); box-shadow: var(--shadow); text-align: center;
+}
+.english-page h2, .english-page p { margin: 0; }
+.english-page h2 { font-size: clamp(20px, 4vw, 30px); }
+.english-illustration {
+  display: grid; place-items: center; width: 100%; min-height: clamp(138px, 26vh, 265px);
+  border: 3px solid var(--paper); border-radius: var(--r-md);
+  background: linear-gradient(rgb(255 250 237 / .16), rgb(255 250 237 / .45)), var(--story-stage) center 62% / cover no-repeat, var(--story-mat);
+}
+.english-illustration .dino { width: clamp(135px, 30vw, 290px); }
+.english-illustration .pic--emoji { font-size: clamp(70px, 15vw, 130px); filter: drop-shadow(0 4px 4px #58473870); }
+.english-line { font-weight: 800; color: var(--en-text); font-size: clamp(20px, 4.1vw, 29px); }
+.english-translation { color: var(--ink-soft); }
+.english-page-nav, .english-options { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.english-page-nav button:disabled { opacity: .4; cursor: default; }
+.english-words { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%),1fr)); gap: 10px; width: 100%; }
+.english-words button, .english-options button {
+  display: grid; min-width: 0; min-height: 64px; place-items: center; gap: 6px;
+  padding: 9px 6px; border-radius: 16px; border: 2px solid #ded4ef;
+  background: #f7f3ff; overflow-wrap: anywhere;
+}
+.english-words button strong { color: var(--en-text); }
+.english-words button small { color: var(--ink-soft); }
+.english-words .dino, .english-options .dino, .english-quiz-clue .dino { width: clamp(52px, 15vw, 96px); }
+.english-words .pic--emoji, .english-options .pic--emoji, .english-quiz-clue .pic--emoji { font-size: clamp(38px, 10vw, 64px); }
+.english-options button { width: clamp(69px, 18vw, 130px); }
+.english-options button.is-right { border-color: #3d8153; background: #d8efdb; }
+.english-options button.is-wrong { border-color: #c28f28; background: #fff1c8; }
+.english-feedback:empty { display: none; }
+@media (max-width: 540px) {
+  .home-stories > .home-adventure { flex: 1 1 140px; }
+  .english-levels .bi, .english-modes .bi { font-size: 13px; }
+  .english-page-nav .btn-pill { padding-inline: 10px; }
+}

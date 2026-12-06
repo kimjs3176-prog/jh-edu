@@ -1,6 +1,6 @@
 // 오프라인 캐시 + 자동 업데이트. 배포할 때 VERSION을 올려 주세요.
 // 같은 도메인에 사는 다른 GitHub Pages 앱/테스트 설치의 캐시와 섞이지 않도록 설치 경로별로 나눠요.
-const VERSION = 45;
+const VERSION = 46;
 const SCOPE = new URL(self.registration.scope);
 const INDEX = new URL('index.html', SCOPE).href;
 const PREFIX = `jh-edu:${SCOPE.pathname}:`;
@@ -12,7 +12,7 @@ const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './css/scenes/volcano.svg', './css/scenes/forest.svg', './css/scenes/lagoon.svg', './css/scenes/construction.svg',
   './css/scenes/story-forest.webp', './css/scenes/story-town.webp',
   ...['jungle', 'nest', 'canyon', 'river', 'dusk', 'city', 'quarry', 'harbor', 'firetown', 'warehouse', 'roadworks', 'bridge', 'tower'].map((n) => `./css/scenes/${n}.svg`),
-  './js/app.js', './js/grow-scenes.js', './js/data.js', './js/dinos.js', './js/trucks.js', './js/audio.js', './js/store.js', './js/learning.js', './js/update.js', './js/fun.js', './audio/index.json',
+  './js/app.js', './js/grow-scenes.js', './js/english.js', './js/data.js', './js/dinos.js', './js/trucks.js', './js/audio.js', './js/store.js', './js/learning.js', './js/update.js', './js/fun.js', './audio/index.json',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
 ];
 
