@@ -14,11 +14,14 @@ const mastery = () => store.get().mastery || {};
 
 // result: 'right'(한 번에 맞힘) | 'hinted'(힌트 받고 맞힘) | 'wrong'(정답을 보여 줌)
 export function record(item, result) {
-  const m = { ...mastery() };
-  const cur = m[keyOf(item)] || { box: 0, due: 0, seen: 0 };
-  const box = result === 'right' ? Math.min(4, cur.box + 1) : result === 'hinted' ? cur.box : 0;
-  m[keyOf(item)] = { box, due: Date.now() + INTERVALS[box], seen: cur.seen + 1 };
-  store.set({ mastery: m });
+  const key = keyOf(item);
+  let box;
+  store.update((s) => {
+    const m = s.mastery || {};
+    const cur = m[key] || { box: 0, seen: 0 };
+    box = result === 'right' ? Math.min(4, cur.box + 1) : result === 'hinted' ? cur.box : 0;
+    return { mastery: { ...m, [key]: { box, due: Date.now() + INTERVALS[box], seen: cur.seen + 1 } } };
+  });
   return box;
 }
 
