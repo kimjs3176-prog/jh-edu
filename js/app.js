@@ -32,8 +32,8 @@ document.addEventListener('click', (e) => { if (e.target.closest('.seg [role=tab
 const laterTab = (fn, ms) => { const g = tabGen; setTimeout(() => { if (g === tabGen) fn(); }, ms); };
 // 이어 하기: 마지막 화면·탭·도감 위치를 기기에 기억해요
 const resume = () => store.get().resume || {};
-const saveResume = (patch) => store.set({ resume: { ...resume(), ...patch } });
-const saveIdx = (key, i) => saveResume({ idx: { ...(resume().idx || {}), [key]: i } });
+const saveResume = (patch) => store.update((s) => ({ resume: { ...s.resume, ...patch } }));
+const saveIdx = (key, i) => store.update((s) => ({ resume: { ...s.resume, idx: { ...s.resume?.idx, [key]: i } } }));
 const BRAND = () => (isTruck() ? { ko: '중장비 말놀이', en: 'Truck Words' } : { ko: '공룡 말놀이', en: 'Dino Words' });
 // 공룡 자리에 들어갈 중장비: 공룡 순서대로 8종을 돌려 써요
 const vehicleFor = (dinoId) => VEHICLES[Math.max(0, DINOS.findIndex((x) => x.id === dinoId)) % VEHICLES.length];
@@ -523,8 +523,8 @@ screens.home = () => {
   }));
 
   $('[data-music]', el).addEventListener('click', (e) => {
-    const on = store.get().music === false;
-    store.set({ music: on });
+    store.update((s) => ({ music: s.music === false }));
+    const on = store.get().music;
     e.currentTarget.innerHTML = on ? ICON.music : ICON.musicOff;
     e.currentTarget.setAttribute('aria-pressed', on);
     music.sync();
@@ -533,7 +533,7 @@ screens.home = () => {
   lockButton($('[data-lock]', el));
 
   $('[data-sound]', el).addEventListener('click', (e) => {
-    store.set({ sound: !store.get().sound });
+    store.update((s) => ({ sound: !s.sound }));
     e.currentTarget.innerHTML = store.get().sound ? ICON.speaker : ICON.mute;
     music.sync();
     sfx.pop();
@@ -622,7 +622,7 @@ screens.book = () => {
         art.classList.add('is-chomp');
         b.classList.add('is-right');
         sfx.correct();
-        if (!store.get().fed?.includes(d.id)) { store.set({ fed: [...(store.get().fed || []), d.id] }); store.addStars(1); }
+        store.addUnique('fed', d.id, 1);
         say([ko(`냠냠! ${f.ko} 맛있어요!`), en(`Yum! I love ${f.en}!`)]);
       } else {
         art.classList.add('is-nope');
@@ -1615,9 +1615,7 @@ screens.trace = () => {
     if (coverage > 0.35 && precision > 0.45) { // 만 4세 손힘에 맞춰 너그럽게
       sfx.correct();
       const ch = sets[set][cur];
-      const first = !store.get().traced.includes(ch);
-      store.addUnique('traced', ch);
-      if (first) store.addStars(1);
+      store.addUnique('traced', ch, 1);
       msg.innerHTML = bilingual('와, 멋지게 썼어요!', 'Wow, well done!');
       msg.className = 'trace-msg is-show is-good';
       say([ko('와, 멋지게 썼어요!'), en('Well done!')]);
@@ -2806,12 +2804,21 @@ const starFly = (n) => {
     a.onfinish = () => { st.style.visibility = 'hidden'; bump(); };
   }
 };
-store.subscribe((s) => {
+store.subscribe((s, { external }) => {
   $$('[data-stars]').forEach((b) => (b.textContent = s.stars));
-  if (s.stars > lastStars) starFly(s.stars - lastStars);
+  if (external) {
+    // 다른 탭의 별은 표시만 하고 새 스티커 축하는 그 탭에서만 해요.
+    $$('[data-sound]').forEach((b) => { b.innerHTML = s.sound ? ICON.speaker : ICON.mute; });
+    $$('[data-music]').forEach((b) => {
+      b.innerHTML = s.music !== false ? ICON.music : ICON.musicOff;
+      b.setAttribute('aria-pressed', s.music !== false);
+    });
+    music.sync();
+  }
+  if (!external && s.stars > lastStars) starFly(s.stars - lastStars);
   lastStars = s.stars;
   const k = Math.floor(s.stars / STARS_PER_STICKER);
-  if (k > lastStickers && k <= CAST().length) {
+  if (!external && k > lastStickers && k <= CAST().length) {
     pendingSticker = CAST()[k - 1];
     // 퀴즈를 푸는 중이면 라운드가 끝날 때 보여 주고, 아니면 칭찬 소리가 끝난 뒤 보여 줘요
     if (current?.classList.contains('home') || current?.classList.contains('stickers') || current?.querySelector('.quiz-end')) setTimeout(flushCelebration, 1900);
