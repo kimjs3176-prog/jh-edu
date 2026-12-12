@@ -3,7 +3,7 @@
 // - 글꼴 같은 외부 파일: 캐시 우선.
 // - 새 버전을 배포할 때 VERSION 만 올리면, 앱이 알아서 새 버전으로 바뀌어요.
 
-const VERSION = 41;
+const VERSION = 42;
 const CACHE = `dino-words-v${VERSION}`;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './css/scenes/volcano.svg', './css/scenes/forest.svg', './css/scenes/lagoon.svg', './css/scenes/construction.svg',
@@ -19,9 +19,19 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== VOICE_CACHE).map((k) => caches.delete(k))))
+      .then(pruneVoices)
       .then(() => self.clients.claim()),
   );
 });
+
+// 다시 녹음해서 더 안 쓰는 목소리 파일은 보관함에서 지워요(저장 공간이 계속 늘지 않게)
+const pruneVoices = () => caches.match('./audio/index.json').then((r) => (r ? r.json() : null)).then((ids) => {
+  if (!Array.isArray(ids) || !ids.length) return;
+  const keep = new Set(ids);
+  return caches.open(VOICE_CACHE).then((c) => c.keys().then((reqs) => Promise.all(reqs
+    .filter((q) => { const m = /\/audio\/([^/]+)\.mp3$/.exec(new URL(q.url).pathname); return m && !keep.has(m[1]); })
+    .map((q) => c.delete(q)))));
+}).catch(() => {});
 
 // 미리 녹음한 목소리(audio/*.mp3)는 파일 이름이 말의 해시라서 바뀌지 않아요:
 // 한 번 들은 말은 따로 오래 보관하고(앱이 업데이트돼도 남아요) 인터넷 없이도 들려요.

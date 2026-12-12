@@ -3,6 +3,8 @@
 const CHECK_EVERY = 30 * 60 * 1000; // 30분마다 새 버전 확인
 
 const onHome = () => !location.hash || location.hash === '#/' || location.hash === '#';
+// 업데이트로 새로 고칠 때는 아이 잠금의 '나가기 막기' 창을 띄우지 않아요
+export const updating = { now: false };
 const busy = () => !!document.querySelector('.sheet-wrap, .celebrate');
 
 export function initAutoUpdate() {
@@ -15,6 +17,7 @@ export function initAutoUpdate() {
     if (!pending || !onHome() || busy()) return;
     pending = false;
     sessionStorage.setItem('dino-updated', '1');
+    updating.now = true;
     location.reload();
   };
 

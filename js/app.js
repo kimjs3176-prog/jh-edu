@@ -3,7 +3,7 @@ import { dinoSVG } from './dinos.js';
 import { vehicleSVG } from './trucks.js';
 import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
-import { initAutoUpdate } from './update.js';
+import { initAutoUpdate, updating } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
 import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst } from './fun.js';
 
@@ -152,7 +152,7 @@ document.addEventListener('keydown', (e) => {
   if (!isLockedNow()) return;
   if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && /^[rwtnl]$/i.test(e.key)) || (e.altKey && /Arrow(Left|Right)/.test(e.key))) e.preventDefault();
 });
-window.addEventListener('beforeunload', (e) => { if (isLockedNow() && !window.AndroidApp) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', (e) => { if (isLockedNow() && !window.AndroidApp && !updating.now) { e.preventDefault(); e.returnValue = ''; } });
 
 function applyLock(locked) {
   document.body.classList.toggle('is-locked', locked);

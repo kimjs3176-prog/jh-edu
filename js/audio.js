@@ -64,7 +64,7 @@ export const clipKey = (item) => { const c = clean(item); return { ...c, id: has
 // 감탄사 뒤에 ! 나 , 가 있을 때만 떼요 (글자 공부의 '와' 같은 낱말은 그대로).
 const INTERJ = {
   ko: ['우와', '와', '짜잔', '짠', '냠냠', '부릉부릉', '부릉', '꿀꺽꿀꺽', '헤헤', '쿵쿵', '크아앙', '영차', '뚝딱뚝딱', '보글보글', '싹싹', '뿌우', '삐걱삐걱', '야호', '안녕', '맞아요'],
-  en: ['Yum', 'Yummy', 'Yay', 'Wow', 'Hehe', 'Roar', 'Toot', 'Stomp', 'Splash', 'Vroom', 'Shh', 'Hooray'],
+  en: ['Yum', 'Yummy', 'Yay', 'Wow', 'Hehe', 'Roar', 'Toot', 'Stomp', 'Splash', 'Vroom', 'Hooray'],
 };
 // 더 살아 있게 들리는 소리 모양: 와 → 우와, 짠 → 짜잔
 const LIVELY = { 와: '우와', 짠: '짜잔' };
