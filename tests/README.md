@@ -10,6 +10,7 @@ node tests/book-layout.e2e.cjs                                      # 공룡 그
 node tests/english.e2e.cjs                                          # 단계, 그림책, 단어, 무음 퀴즈
 node tests/english-turn.e2e.cjs                                     # 삽화 14장과 책장 넘김
 node tests/band.e2e.cjs                                             # 연주·별 보상·짝 힌트
+node tests/grow.e2e.cjs                                             # 나비·장비 찾기, 성장·완공, 오프라인 이어 하기
 ```
 
 확인하는 것: 화면 전환·탭 제목·뒤로 가기, 도감 끌기/방향키, 창 초점 가두기와 복귀,

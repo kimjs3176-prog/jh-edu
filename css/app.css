@@ -2242,3 +2242,106 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
   .band-controls { flex-wrap:wrap; gap:6px }
   .band-controls .btn-pill { padding:4px 8px; font-size:15px; min-height:44px }
 }
+
+/* 성장 무대와 작은 탐험 */
+.grow .grow-body { flex:1 0 auto; grid-template-rows:auto; align-items:center }
+.grow .grow-stage { min-height:310px; padding-top:68px; cursor:default; container-type:inline-size }
+.grow .grow-pet { min-width:0; max-width:100% }
+.grow .grow-truck { bottom:5%; right:0; width:32% }
+.grow .build-svg { overflow:visible; filter:drop-shadow(0 4px 2px #57362024) }
+.grow .grow-egg { max-height:32vh; filter:drop-shadow(0 7px 3px #673a2926) }
+.grow .grow-dino { scale:calc(.25 + var(--size) * .75) }
+.grow .grow-dino .dino { max-height:52vh }
+.grow .grow-bubble { top:10px; right:10px; max-width:52%; font-size:clamp(14px,4cqw,20px); padding:7px }
+.grow .grow-bubble[hidden], .grow-stage button[hidden], .grow-game:not([open]) { display:none }
+.grow-quest,.town-switch {
+  position:absolute; left:10px; top:10px; z-index:2; min-height:48px; display:flex; gap:5px;
+  align-items:center; padding:5px 12px; background:#fff9e9; border:2px solid white;
+  box-shadow:0 3px #9f7755,0 6px 10px #52453726; border-radius:18px; font-size:15px
+}
+.grow-quest > span:first-child { font-size:23px }
+.grow-quest:active,.town-switch:active { translate:0 2px }
+.forest-visitor { position:absolute; width:13%; right:17%; top:30%; pointer-events:none }
+.is-night .forest-visitor,.grow-stage:has(.grow-bubble:not([hidden])) .forest-visitor { display:none }
+.grow-stage.town-night {
+  background:radial-gradient(circle at 80% 16%,#fff9cc 0 4%,#ffe4813a 4.2% 7%,transparent 7.3%),
+    linear-gradient(#15234bea,#37347198 60%,#512c4866),var(--story-stage) center/cover
+}
+.town-night .build-pane { fill:#ffeb9e; transition:fill .4s var(--delay) }
+.town-night .floor-light { fill:#ffbc58 }
+.town-night .build-svg { filter:drop-shadow(0 0 10px #fff0ac66) }
+.grow-game {
+  width:min(660px,94vw); max-height:94dvh; padding:clamp(12px,3vw,26px); margin:auto;
+  border:4px solid #fff9ec; border-radius:26px; background:#fff7e7 var(--grain); color:var(--ink);
+  box-shadow:0 16px 50px #28233e52; text-align:center
+}
+.grow-game::backdrop { background:#27223580; backdrop-filter:blur(5px) }
+.quest-head,.quest-picks,.grow-game h2,.quest-reply { display:flex; align-items:center; justify-content:center; gap:10px }
+.quest-head { justify-content:space-between; color:#5a5149 }
+.quest-head button { width:46px; height:46px; border-radius:50%; background:white; font-size:28px }
+.grow-game h2 { margin:4px 0 18px; font-size:clamp(17px,4vw,26px) }
+.grow-game h2 svg { width:56px; flex:none }
+.quest-picks { align-items:stretch }
+.quest-picks button { flex:1; display:grid; justify-items:center; align-content:center; min-width:0; padding:10px 4px; border-radius:18px; background:white; box-shadow:0 4px #e2cfb1; font-size:clamp(14px,3vw,20px); overflow-wrap:anywhere }
+.quest-picks svg { width:94%; height:clamp(60px,20vh,136px) }
+.quest-picks .quest-clue { outline:4px dashed #497a63 }
+.quest-picks .quest-right { outline:4px solid #497a63; background:#d5f3cc; opacity:1 }
+.quest-reply { min-height:64px; margin-top:16px }
+.quest-reply button { font-size:clamp(16px,3vw,21px) }
+@media (orientation:portrait) {
+  .grow .grow-body { grid-template-columns:minmax(0,1fr) }
+  .grow .grow-stage { height:clamp(305px,38vh,510px); padding-bottom:10px }
+  .grow .grow-pet { height:100%; min-height:0; align-self:stretch; grid-template-rows:minmax(0,1fr); align-items:end }
+  .grow .grow-egg,.grow .grow-dino,.grow .build-svg { max-height:100% }
+  .grow .grow-dino .dino { max-height:clamp(195px,25vh,340px) }
+  .grow .grow-truck { max-width:30%; max-height:38%; bottom:10% }
+  .grow .grow-truck svg { max-height:100% }
+}
+@media (orientation:landscape) and (max-height:560px) {
+  .grow .grow-body { align-items:start }
+  .grow .grow-stage { position:sticky; top:0; height:calc(100dvh - 26px); min-height:280px }
+  .grow .grow-side { gap:6px }
+  .grow .grow-guide { padding:6px }
+  .grow-game { padding-block:6px }
+  .grow-game h2 { margin:0 0 6px }
+  .quest-reply { margin-top:6px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .forest-visitor { animation:meander 9s ease-in-out infinite alternate }
+  .wing { animation:wings .65s ease-in-out infinite alternate }
+  .prize-bloom { transform-origin:bottom; transform-box:fill-box; animation:bloom-in .65s ease-out, nod 4s ease-in-out .65s infinite alternate }
+  .grow-egg:not(.grow-den) { transform-origin:50% 95%; animation:rock-egg 4s ease-in-out infinite }
+  .grow-egg.is-hop { animation:hop 520ms var(--ease-out) }
+  .crane-trolley { animation:convey .95s ease-in-out both }
+  .crane-lamp,.habitat-firefly { animation:beacon 1.8s ease-in-out infinite alternate }
+  .build-flag { transform-origin:bottom; transform-box:fill-box; animation:nod 2s ease-in-out infinite alternate }
+  .quest-right svg { animation:band-hop .55s ease-out }
+}
+@keyframes rock-egg { 0%,65%,100% { rotate:0deg } 73%,88% { rotate:4deg } 81%,94% { rotate:-4deg } }
+@keyframes convey { from { transform:translateX(calc(var(--travel) + 28px)) } to { transform:translateX(var(--travel)) } }
+@keyframes beacon { to { opacity:.32 } }
+@keyframes wings { to { transform:scaleX(.42) } }
+@keyframes meander { 0% { translate:0 0 } 38% { translate:-135% 50% } 73% { translate:-265% -10% } 100% { translate:-390% 60% } }
+@keyframes bloom-in { from { transform:scale(0) } 70% { transform:scale(1.15) } }
+@keyframes nod { from { rotate:-5deg } to { rotate:5deg } }
+.egg-signal { position:absolute; pointer-events:none; font-size:36px; left:55% }
+.site-lights { position:absolute; right:3%; top:14px; display:flex; gap:clamp(1px,1cqw,8px); pointer-events:none }
+.site-lights i { display:block; border-top:4px solid #985932; margin-top:var(--drop); width:clamp(8px,3cqw,17px); aspect-ratio:4/5; border-radius:40% 40% 55% 55%; background:#ffd966; box-shadow:0 0 0 1px #a36138,0 0 10px 3px #ffef92 }
+.site-lights i:nth-child(even) { background:#ff9770 }
+.grow-stage:has(.grow-bubble:not([hidden])) .site-lights { visibility:hidden }
+.grow-stage.town-night::before {
+  content:""; display:block; position:absolute; inset:0; pointer-events:none; z-index:-1;
+  background:radial-gradient(1.5px 1.5px at 13% 21%,#fff9c7 95%,transparent),
+    radial-gradient(1px 1px at 83% 48%,white 95%,transparent),radial-gradient(2px 2px at 42% 74%,#fff9c7 95%,transparent);
+  background-size:97px 85px; mask-image:linear-gradient(black,transparent 65%)
+}
+@media (max-width:420px) {
+  .grow .grow-actions { gap:6px }
+  .grow .grow-act { font-size:14px; padding:8px 3px }
+  .grow .grow-act-ico .dino { width:60px }
+  .grow .need { padding:7px; gap:4px; flex-wrap:wrap }
+  .grow .need-pips { gap:2px }
+  .grow .need-pips i { width:9px; height:9px }
+  .grow .grow-quest { padding:4px 7px; font-size:14px }
+}
+.crane-trolley { transform:translateX(var(--travel)) }

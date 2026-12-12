@@ -108,6 +108,18 @@ const top = '#app > .screen:last-child';
 
   // 간격 반복: 한 번 맞힌 낱말(상자 1)이 있으면 다음 판 첫 문제로 나옴(성공 경험 먼저)
   const known = Object.entries(m2).filter(([, v]) => v.box >= 1).map(([k]) => k);
+  // 무작위 보기 순서에 따라 다섯 문제 모두 힌트를 받을 수 있어요.
+  // 이 경우 새 낱말 하나를 정답으로 기록해 첫 문제 검사의 전제조건을 만들어요.
+  if (!known.length) {
+    const opener = await p.evaluate(async () => {
+      const { record, boxOf } = await import('./js/learning.js');
+      const { quizPool } = await import('./js/data.js');
+      const word = quizPool().find(item => boxOf(item) < 0);
+      record(word, 'right');
+      return word.en;
+    });
+    known.push(opener);
+  }
   const firstPick = await p.evaluate(async () => {
     const { pickRound } = await import('./js/learning.js');
     const { quizPool } = await import('./js/data.js');
