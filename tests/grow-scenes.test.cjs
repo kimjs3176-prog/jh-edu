@@ -53,3 +53,16 @@ test('둥지와 기존 포유류의 굴을 구분하고 수면 중에는 밤 장
   assert.match(night, /\bhabitat-moon\b/);
   assert.match(night, /\bhabitat-firefly\b/);
 });
+
+test('성장 단계 보상 꽃과 공사 중 자재 위치가 달라진다', async () => {
+  const { habitatSVG, constructionSVG } = await scenes;
+  assert.equal((habitatSVG({flowers:4}).match(/class="prize-bloom"/g) || []).length,4);
+  assert.equal((habitatSVG({flowers:100}).match(/class="prize-bloom"/g) || []).length,5);
+  const stages = [0,1,2].map(step => constructionSVG({ floors:9, step }));
+  assert.equal(new Set(stages).size,3);
+  for (const svg of stages) {
+    assert.match(svg,/tower-crane/);
+    assert.equal(floorsIn(svg),9);
+  }
+  assert.doesNotMatch(constructionSVG({floors:10,done:true}),/tower-crane/);
+});
