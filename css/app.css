@@ -2107,3 +2107,68 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
   }
   .english-book .english-scene { object-fit: contain; background: #eee2ca var(--grain); }
 }
+
+/* ---------- 영어 그림책: 태블릿에서 화면을 넉넉히 (2026-12) ---------- */
+@media (min-width: 600px) and (min-height: 700px) {
+  .english-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; width: min(100%, 1060px); }
+  .english-body > .english-page { width: 100%; }
+  /* 영단어 카드: 4칸, 그림과 낱말을 크게 */
+  .english-words { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .english-words button { min-height: clamp(130px, 16vh, 180px); gap: 8px; border-radius: 20px; }
+  .english-words .pic--emoji { font-size: clamp(56px, 7vw, 84px); }
+  .english-words .dino { width: clamp(90px, 12vw, 140px); }
+  .english-words button strong { font-size: clamp(20px, 2.4vw, 26px); }
+  .english-words button small { font-size: clamp(14px, 1.6vw, 17px); }
+  /* 그림 퀴즈: 단서 그림과 보기 버튼을 아이 손에 맞게 */
+  .english-quiz-clue .pic--emoji { font-size: clamp(72px, 9vw, 110px); }
+  .english-quiz-clue .dino { width: clamp(120px, 16vw, 190px); }
+  .english-options { gap: 16px; }
+  .english-options button { width: clamp(140px, 20vw, 210px); min-height: clamp(130px, 16vh, 190px); border-radius: 22px; }
+  .english-options .pic--emoji { font-size: clamp(64px, 8vw, 96px); }
+  .english-options .dino { width: clamp(100px, 13vw, 160px); }
+  .english-page h2 { font-size: clamp(24px, 3vw, 34px); }
+}
+/* 세로 태블릿 그림책: 그림을 위에 크게, 글은 아래에 (빈 아래쪽을 채워요) */
+@media (orientation: portrait) and (min-width: 600px) {
+  .english-spread { grid-template-columns: 1fr; }
+  .english-book-frame { container-type: inline-size; }
+  .english-spread::before {
+    inset: auto 0 auto; top: calc((100cqw / var(--art-ratio, 1)) - 4px); width: auto; height: 8px;
+    background: linear-gradient(transparent, #663b2426 40%, transparent);
+  }
+  .english-book .english-illustration { max-height: 46vh; }
+  .english-paper { gap: 10px; }
+  .english-paper h2 { font-size: clamp(24px, 3.6vw, 32px); }
+  .english-paper .english-line { font-size: clamp(24px, 3.6vw, 32px); }
+  .english-paper .english-translation { font-size: clamp(17px, 2.4vw, 21px); }
+  .english-levels .bi-en, .english-modes .bi-en { font-size: 14px; }
+}
+/* 내용이 길면 가운데 정렬 대신 위에서부터 (위 단계·놀이 버튼을 덮지 않게) */
+@media (min-width: 600px) and (min-height: 700px) {
+  .english-body { justify-content: safe center; overflow-y: auto; }
+  .english-levels, .english-modes { width: min(100%, 1060px); }
+}
+@media (orientation: landscape) and (min-width: 600px) and (min-height: 700px) {
+  .english-words button { min-height: clamp(104px, 14vh, 160px); }
+  .english-options button { min-height: clamp(110px, 15vh, 170px); }
+  .english-page { gap: 8px; }
+}
+@media (orientation: portrait) and (min-width: 600px) {
+  .english-words button { min-height: clamp(160px, 16vh, 220px); }
+  .english-options button { width: clamp(170px, 30vw, 260px); min-height: clamp(170px, 20vh, 260px); }
+}
+/* 그림책 이야기: 넓은 화면에서도 한 화면에 쏙 (아래 넘김 버튼이 잘리지 않게) */
+@media (orientation: landscape) and (min-width: 600px) and (min-height: 700px) {
+  .english-body > .english-book { width: min(100%, 920px); margin-inline: auto; }
+  .english-book .english-illustration { max-height: max(220px, calc(100dvh - 495px)); aspect-ratio: auto; }
+  .english-book .english-scene { object-fit: contain; background: #eee2ca var(--grain); }
+}
+@media (orientation: portrait) and (min-width: 600px) {
+  .english-book .english-illustration { max-height: max(240px, min(46vh, calc(100dvh - 640px))); }
+}
+@media (orientation: landscape) and (min-width: 600px) and (min-height: 700px) {
+  .english-words button { min-height: clamp(96px, 12.5vh, 150px); }
+  .english-words .pic--emoji { font-size: clamp(44px, 7vh, 72px); }
+  .english-words .dino { width: clamp(80px, 11vh, 120px); }
+  .english-words button { padding-block: 6px; gap: 4px; }
+}
