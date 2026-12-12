@@ -1,3 +1,4 @@
+import { landscape, balloon, emblem, startFlight } from './valley.js';
 import { mountBand } from './band.js';
 import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, hangulFor, abcFor, CHO, JUNG, compose, NUMBERS, quizPool, MENU, VOWELS, SYLLABLE_WORDS } from './data.js';
 import { dinoSVG } from './dinos.js';
@@ -262,6 +263,29 @@ const screens = {};
 // 선택한 동안에만 이어지는 짧은 두 단계 놀이. 날짜·연속기록·시간 제한은 없어요.
 let adventurePhase = null;
 
+screens.flight = () => {
+  const el = h(`<section class="screen flight">
+    ${header('하늘 여행', 'Sky ride', '#1e6575')}
+    <div class="flight-field">
+      ${landscape(isTruck())}
+      <div class="air-route" aria-label="여행 순서"></div>
+      <button class="flight-guide" aria-live="polite"></button>
+      <button class="ship" aria-label="열기구 · Balloon"></button>
+      <div class="docks"></div>
+      <div class="flight-album" hidden></div>
+      <div class="air-info" role="status"></div>
+    </div>
+  </section>`);
+  const crew = OPEN();
+  const friend = crew[Math.floor(Math.random() * crew.length)];
+  el._cleanup = startFlight(el, {
+    store, shuffle, bi:bilingual, pilot:art(friend), sfx, reduced,
+    speak:([k,e])=>say([ko(k),en(e)]),
+    celebrate:()=>{ confetti(); sfx.fanfare(); flushCelebration(); },
+  });
+  return el;
+};
+
 // 1) 대시보드(인트로)
 screens.home = () => {
   const s = store.get();
@@ -286,38 +310,22 @@ screens.home = () => {
         <button class="btn-round btn-lock" data-lock aria-label="${s.locked ? '잠금 풀기: 3초 동안 꾹 누르세요' : '아이 잠금 켜기'}">${s.locked ? ICON.lock : ICON.unlock}</button>
       </div>
     </header>
-    <div class="home-stories">
-    <button type="button" class="home-adventure" data-adventure>
-      <span aria-hidden="true">${isTruck() ? '🏗️' : '🥚'}</span>${bilingual('오늘의 짧은 모험', 'A little adventure')}${ICON.next}
-    </button>
-      <a href="#/english" class="home-adventure home-english">
-        <span aria-hidden="true">📖</span>${bilingual('영어 그림책 · ' + englishLevel(s).age, 'English storybook')}${ICON.next}
-      </a>
-    </div>
     <div class="home-main">
+      <div class="home-left">
       <div class="hero">
-        <svg class="hero-bg" viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <circle cx="326" cy="62" r="54" fill="#FFF0C4" opacity=".55"/>
-          <circle cx="326" cy="62" r="34" fill="#FFE09C"/>
-          <g fill="#fff"><path d="M40 70 a16 16 0 0 1 30 -6 a12 12 0 0 1 20 10 h-56 a10 10 0 0 1 6 -4z"/><path d="M250 120 a12 12 0 0 1 22 -4 a9 9 0 0 1 15 8 h-42 a8 8 0 0 1 5 -4z" opacity=".85"/></g>
-          <g fill="#F4EDF2"><circle cx="232" cy="78" r="16"/><circle cx="248" cy="60" r="20"/><circle cx="270" cy="44" r="15"/></g>
-          <path d="M-10 236 L60 160 L110 210 L170 150 L240 226 Z" fill="#D6E6EF"/>
-          <path d="M150 232 L212 100 Q228 86 244 100 L312 232 Z" fill="#DCC3CA"/>
-          <path d="M212 100 Q228 86 244 100 L262 140 Q246 128 238 142 Q228 126 216 140 Q206 128 196 136 Z" fill="#F7B39C"/>
-          <path d="M196 136 Q206 128 216 140 Q228 126 238 142 Q246 128 262 140 L270 156 Q250 150 240 160 Q228 148 214 158 Q200 150 190 152 Z" fill="#CDAEB7"/>
-          <path d="M0 250 Q90 196 200 236 T400 220 V320 H0 Z" fill="#CBE7CE"/>
-          <g transform="translate(330 150)"><path d="M10 0 q-6 40 4 96" stroke="#CDB09C" stroke-width="8" fill="none" stroke-linecap="round"/>
-            <g fill="#9DCAA5"><path d="M10 0 q-30 -6 -44 18 q22 -14 44 -18z"/><path d="M10 0 q30 -10 46 12 q-24 -10 -46 -12z"/><path d="M10 0 q-14 -26 -40 -24 q24 6 40 24z"/><path d="M10 0 q18 -24 42 -18 q-24 2 -42 18z"/></g></g>
-          <path d="M0 280 Q110 246 230 274 T400 266 V320 H0 Z" fill="#B4DCBA"/>
-          <g fill="#9DCAA5"><path d="M30 284 q-4 -34 -24 -46 q24 6 30 46z"/><path d="M40 284 q6 -36 28 -44 q-20 14 -22 44z"/><path d="M36 284 q0 -40 4 -56 q6 20 2 56z"/>
-            <path d="M372 290 q-6 -26 -22 -34 q20 4 26 34z"/><path d="M380 290 q6 -28 22 -34 q-16 12 -16 34z"/></g>
-          <g transform="translate(88 292)"><ellipse cx="0" cy="8" rx="26" ry="7" fill="#DCC6A8"/>
-            <ellipse cx="-10" cy="0" rx="8" ry="10" fill="#FFF6DC" stroke="#E6D6B8" stroke-width="1.5"/><ellipse cx="8" cy="-1" rx="8" ry="10" fill="#FFF6DC" stroke="#E6D6B8" stroke-width="1.5"/>
-            <circle cx="6" cy="-4" r="1.8" fill="#CBE7CE"/><circle cx="-12" cy="2" r="1.5" fill="#CBE7CE"/>
-            <path d="M-26 6 q8 -6 14 2 q6 -8 12 0 q6 -8 12 0 q6 -6 14 -2" fill="none" stroke="#BEA07E" stroke-width="3" stroke-linecap="round"/></g>
-        </svg>
+        ${landscape(isTruck())}
+        <a href="#/flight" class="trip-go">${balloon}${s.skyTrip ? bilingual('이어 가기','Sky ride') : bilingual('하늘 여행','Sky ride')}</a>
         <button class="hero-dino" aria-label="${isTruck() ? '중장비에게' : '공룡에게'} 인사하기 (Say hello)"></button>
         <div class="bubble" aria-live="polite"></div>
+      </div>
+    <div class="home-stories">
+    <button type="button" class="home-adventure" data-adventure>
+      <span aria-hidden="true">${isTruck() ? '🏗️' : '🥚'}</span>${bilingual('짧은 모험', 'A little adventure')}${ICON.next}
+    </button>
+      <a href="#/english" class="home-adventure home-english">
+        <span aria-hidden="true">📖</span>${bilingual('영어 그림책', 'Story · ' + englishLevel(s).age)}${ICON.next}
+      </a>
+    </div>
       </div>
       <nav class="tiles" aria-label="메뉴">
         ${MENU.filter((m0) => m0.id !== 'trucks').map((m0, i) => {
@@ -331,12 +339,12 @@ screens.home = () => {
           const d = !v && dinoById(m.dino);
           return `<a class="tile tile--${m.area || m.id}" href="#/${m.id}" style="--tone:${m.color}; --i:${i}">
             <span class="tile-text">${bilingual(m.ko, m.en)}</span>
-            <span class="tile-art">${v ? vehicleSVG(v.id, { ...v, par: 'xMidYMax meet' }) : dinoSVG(d.type, { ...d, flip: i % 2 === 1, par: 'xMidYMax meet' })}</span>
+            ${emblem(m.area || m.id)}<span class="tile-art">${v ? vehicleSVG(v.id, { ...v, par: 'xMidYMax meet' }) : dinoSVG(d.type, { ...d, flip: i % 2 === 1, par: 'xMidYMax meet' })}</span>
           </a>`;
         }).join('')}
       </nav>
     </div>
-    <p class="home-progress">${unlocked >= CAST().length
+    <p class="home-progress"><span class="star-strip" aria-hidden="true">${Array.from({length:STARS_PER_STICKER},(_,i)=>`<i class="${i < s.stars % STARS_PER_STICKER || unlocked >= CAST().length ? 'lit' : ''}">${ICON.star}</i>`).join('')}</span>${unlocked >= CAST().length
       ? bilingual('스티커를 모두 모았어요!', 'You found every sticker!')
       : bilingual(`별 ${next}개를 더 모으면 새 스티커!`, `${next} more stars for a new sticker!`)}</p>
   </section>`);
@@ -472,7 +480,7 @@ screens.home = () => {
   }) : null;
   resize?.observe(hero);
   hero.addEventListener('click', (e) => {
-    if (e.target.closest('.hero-dino, .bubble')) return;
+    if (e.target.closest('.hero-dino, .bubble, .trip-go')) return;
     lastTouch = Date.now();
     clearTimeout(heroTimer);
     const r = hero.getBoundingClientRect();
@@ -2856,10 +2864,10 @@ function route() {
   const make = screens[name] || screens.home;
   const menu = MENU.find((m) => m.id === name);
   const label = isTruck() && name === 'grow' ? '건물 짓기' : isTruck() && name === 'trucks' ? '중장비 도감' : menu?.ko;
-  document.title = name === 'english' ? '영어 그림책 · English storybook' : menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
+  document.title = name === 'flight' ? '하늘 여행 · Sky ride' : name === 'english' ? '영어 그림책 · English storybook' : menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
   tabGen++;
   const next = make();
-  next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
+  if (name !== 'home' && name !== 'flight') next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
   // 놀이 중에 생긴 새 친구 축하는 첫 화면으로 돌아오면 보여 줘요
   if (pendingSticker && name === 'home') setTimeout(flushCelebration, 900);
   const forward = name !== 'home';

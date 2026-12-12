@@ -23,7 +23,9 @@ const top = '#app > .screen:last-child';
   await p.click('.tile--abc'); await p.waitForTimeout(600);
   check('메뉴를 누르면 해당 화면으로 전환', await p.locator(`${top}.abc`).count() === 1);
   check('화면마다 탭 제목이 바뀜', (await p.title()).startsWith('ABC 놀이'), await p.title());
-  await p.goBack(); await p.waitForTimeout(600);
+  await p.goBack();
+  await p.waitForSelector('#app > .home:not([inert])', { timeout: 2000 });
+  await p.waitForSelector('#app > .screen[inert]', { state: 'detached', timeout: 2000 });
   check('뒤로 가기 후 화면이 하나만 남음', await p.locator('#app > .screen').count() === 1);
 
   // 도감: 손가락 끌기로 넘기기
