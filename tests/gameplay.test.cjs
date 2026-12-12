@@ -104,7 +104,8 @@ function harness(state = {}, fraction = 0, { truck = false, reduced = false } = 
   let timerSeq = 0;
   const fn = () => {};
   const vehicles = [
-    { id: 'excavator', ko: '굴착기', en: 'Excavator' }, { id: 'mixer', ko: '레미콘', en: 'Mixer' },
+    ...['forklift','pump','ladder'].map(id => ({id,ko:id,en:id})),
+    { id: 'excavator', ko: '굴착기', en: 'Excavator', job:'긴 팔로 땅을 파요.', enJob:'It digs.' }, { id: 'mixer', ko: '레미콘', en: 'Mixer' },
     { id: 'crane', ko: '크레인', en: 'Crane' }, { id: 'dump', ko: '덤프트럭', en: 'Dump truck' },
   ];
   const friendly = Object.assign(Object.create(Math), { random: () => fraction });
@@ -338,4 +339,14 @@ test('연료가 부족하면 연료 보충을 안내하고, 일하기를 눌러�
   assert.equal(game.data.build.care, 3);
   assert.equal(screen.querySelector('.build-svg'), before);
   assert.equal(screen.querySelectorAll('.grow-milestone.is-complete').length, 1);
+});
+
+test('공정별 첫 장비와 직전 작업 다음 장비를 골라 준다', () => {
+  for (const [care,workStep,expected] of [
+    [0,0,'excavator'],[3,0,'dump'],[12,1,'pump'],[27,0,'forklift'],[27,1,'ladder'],[27,2,'crane'],
+  ]) {
+    const game = harness({ build: { kind:'dump', care, workStep } }, 0, { truck:true });
+    const screen = game.screens.grow();
+    assert.ok(screen.querySelector('.grow-act--work svg[data-kind=' + expected + ']'),expected);
+  }
 });

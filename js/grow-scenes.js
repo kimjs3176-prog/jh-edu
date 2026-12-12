@@ -32,7 +32,7 @@ const den = `<g class="habitat-den">
   <path d="M119 274Q134 271 142 272M251 269l19 2" fill="none" stroke="#E7C4A5" stroke-width="2.5" stroke-linecap="round"/>
 </g>`;
 
-export const habitatSVG = ({ stage = 0, sleeping = false, inDen = false, mood = 'ok' } = {}) => {
+export const habitatSVG = ({ flowers = 0, stage = 0, sleeping = false, inDen = false, mood = 'ok' } = {}) => {
   const age = Math.max(0, whole(stage));
   const night = sleeping || mood === 'sleep';
   const bloom = night ? '#E7CE9F' : '#F0AA87';
@@ -51,6 +51,7 @@ export const habitatSVG = ({ stage = 0, sleeping = false, inDen = false, mood = 
     </g>
     ${age === 0 ? `<g opacity="${night ? '.55' : '1'}">${inDen ? den : nest}</g>` : ''}
     ${pebbles(night)}
+    ${meadow(flowers, night)}
     ${fern(45, 276, 1, night ? '#809BA1' : '#8EAD74', night ? '#A0B5AC' : '#6F955F')}
     ${fern(360, 281, -1, night ? '#99AAA2' : '#96B57B', night ? '#B1C0AB' : '#719864')}
     ${age > 0 ? `<g class="habitat-blooms">
@@ -84,10 +85,10 @@ const windows = (index, y, height, finished) => {
         <circle cx="${x + 21}" cy="${floorBase - 5}" r="1.4" fill="#F5D18A"/>`;
     }
     if ((index + b) % 2) {
-      return `<path d="M${x + 1} ${top + h} v-${h * .45} q0-${h * .55} 11-${h * .55} t11 ${h * .55} v${h * .45}Z" fill="${windowTone}" stroke="#FFF0CC" stroke-width="1.6"/>
+      return `<path d="M${x + 1} ${top + h} v-${h * .45} q0-${h * .55} 11-${h * .55} t11 ${h * .55} v${h * .45}Z" class="build-pane" style="--delay:${(index*3+b)%11 * 80}ms" fill="${windowTone}" stroke="#FFF0CC" stroke-width="1.6"/>
         <path d="M${x + 12} ${top + 1}v${h - 2}" stroke="#E7ECD3" stroke-width="1"/>`;
     }
-    return `<rect x="${x}" y="${top}" width="24" height="${h}" rx="1.5" fill="${windowTone}" stroke="#FFF0CC" stroke-width="1.6"/>
+    return `<rect x="${x}" y="${top}" width="24" height="${h}" rx="1.5" class="build-pane" style="--delay:${(index*3+b)%11 * 80}ms" fill="${windowTone}" stroke="#FFF0CC" stroke-width="1.6"/>
       <path d="M${x + 5} ${top + h * .58}l5-${h * .39}m2 0v${h * .72}" fill="none" stroke="#DCE5D7" stroke-width="1.15" stroke-linecap="round"/>`;
   }).join('');
 };
@@ -145,7 +146,7 @@ const garden = `<g class="build-garden">
   <g fill="#F5C37C"><circle cx="75" cy="254" r="3"/><circle cx="88" cy="252" r="3.5"/><circle cx="222" cy="261" r="3.2"/><circle cx="238" cy="255" r="3.8"/></g>
 </g>`;
 
-export const constructionSVG = ({ floors = 0, totalFloors = 10, done = false, newFloor = false } = {}) => {
+export const constructionSVG = ({ floors = 0, totalFloors = 10, done = false, newFloor = false, step = 0, lights = 0 } = {}) => {
   // Keep the full height and the flag inside viewBox at every configured floor count.
   const target = Math.max(1, Math.min(24, whole(totalFloors, 10)));
   const count = Math.max(0, Math.min(target, whole(floors)));
@@ -160,12 +161,60 @@ export const constructionSVG = ({ floors = 0, totalFloors = 10, done = false, ne
       <path d="M${floorX + floorW} ${y}l${floorDepth}-5v${height}l-${floorDepth} 5Z" fill="${side}" stroke="${mortar}" stroke-width="1.35" stroke-linejoin="round"/>
       <path d="M${floorX + 3} ${y + 1.5}h${floorW - 6}" stroke="#FFF2D3" stroke-width="1.25" opacity=".78"/>
       ${windows(index, y, height, finished)}
+      ${index < lights ? `<path class="floor-light" d="M104 ${y+height*.23}h24v${height*.56}h-24Z" fill="#ffe08a"/>` : ''}
     </g>`;
   }).join('');
   return `<svg class="build-svg" viewBox="0 0 400 300" role="img" aria-label="${finished ? `완성된 ${count}층 건물` : count ? `${count}층까지 지은 건물` : '공사 준비 중인 터'}">
     <path d="M0 264q60-13 112 1t111-1 177-5v41H0Z" fill="#DFBE94"/>
     <path d="M0 279q76 12 158 2 59-7 124 4t118-6v21H0Z" fill="#ECCEA5"/>
     <path d="M15 285l19 1m11 4 14 1m136-2h12m55-7 12 2m65 7h31" fill="none" stroke="#F9E7C3" stroke-width="2" stroke-linecap="round"/>
+    ${finished ? '' : towerCrane(top, Math.max(0, Math.min(2, whole(step))))}
     ${count ? foundation + layers + (finished ? roof(top) + garden : scaffold(top)) : blueprint + excavation}
   </svg>`;
 };
+
+// 별도 이미지 요청 없이 같은 나비를 숲과 색깔 놀이에 사용해요.
+export function butterfly(color) {
+  return `<svg viewBox="0 0 80 64" aria-hidden="true" fill="${color}" stroke="#63463c" stroke-width="2">
+    ${[1,-1].map(sign => `<g transform="translate(40 34) scale(${sign} 1)">
+      <g class="wing"><path d="M0 0C4-22 39-43 36-17Q35-6 23 1C42 21 10 35 0 7Z"/>
+      <path d="M8-3Q14-16 27-18M9 6L19 13" fill="none" stroke="#fff7cb" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="28" cy="-10" r="3" fill="#fff" stroke="none"/></g></g>`).join('')}
+    <path d="M40 32q-3-14-10-16m10 16q3-14 10-16" fill="none"/>
+    <ellipse cx="40" cy="37" rx="3" ry="12" fill="#624639"/></svg>`;
+}
+
+function meadow(flowers, night) {
+  return Array.from({length: Math.min(5, whole(flowers))}, (_,i) => {
+    const x = [61,337,84,313,40][i], y = [234,222,249,246,206][i];
+    return `<g transform="translate(${x} ${y})"><g class="prize-bloom" opacity="${night ? .65 : 1}">
+      <path d="M0 0Q-4 18 0 ${274-y}" stroke="#547948" stroke-width="3" fill="none"/>
+      <path d="M-2 24Q-18 24-19 10Q-5 10-2 24M-1 29Q2 16 15 17Q12 28-1 29" fill="#679856"/>
+      ${Array.from({length:6},(_,j)=>`<ellipse transform="rotate(${j*60})" cy="-10" rx="6" ry="8" fill="${['#ff8b76','#84c4f6','#ffd25a','#bd98ef','#ffacc4'][i]}" stroke="#fff3db" stroke-width="1.4"/>`).join('')}
+      <circle r="7" fill="#ffe279" stroke="#a7713c" stroke-width="1.4"/></g></g>`;
+  }).join('');
+}
+
+function towerCrane(top, step) {
+  const y = Math.max(26,top-105);
+  const loadY = step === 2 ? top-30 : y+36;
+  return `<g class="tower-crane" stroke="#875738" stroke-linejoin="round" stroke-width="1.8">
+    <rect x="304" y="${y}" width="19" height="${264-y}" fill="#ffcf63"/>
+    ${Array.from({length:Math.floor((264-y)/20)},(_,i)=>`<path d="M305 ${y+i*20}l17 10-17 10Z" fill="#fff1be"/>`).join('')}
+    <path d="M136 ${y}L313 ${y-21}L366 ${y}" fill="none"/>
+    <rect x="115" y="${y}" width="253" height="12" rx="3" fill="#ffbd47"/>
+    <path d="M120 ${y+1}${'l10 10 10-10'.repeat(12)}" fill="none"/>
+    <rect x="340" y="${y+12}" width="26" height="19" rx="3" fill="#687382"/>
+    <rect x="279" y="${y+11}" width="29" height="27" rx="4" fill="#ffbf54"/>
+    <path d="M284 ${y+15}h18v13h-18Z" fill="#9ed7ea"/>
+    <path d="M289 262h49v7h-49Z" fill="#596776"/>
+    <circle class="crane-lamp" cx="313" cy="${y-21}" r="4" fill="#ff7165"/>
+    <g class="crane-trolley" style="--travel:${step===0?62:step===1?32:0}px">
+      <path d="M165 ${y+8}V${loadY}m8 0V${y+8}" stroke="#455465"/>
+      <rect x="158" y="${y+6}" width="23" height="10" rx="3" fill="#546475"/>
+      <path d="M169 ${loadY-4}l-30 14h60Z" fill="none"/>
+      <rect x="129" y="${loadY+10}" width="80" height="13" rx="2" fill="${['#e39774','#c1c9cc','#ffc656'][step]}"/>
+      <path d="M141 ${loadY+10}v13m56-13v13" stroke-width="4" stroke="#fff1cf"/>
+    </g>
+  </g>`;
+}
