@@ -1,23 +1,40 @@
-# GitHub Pages 배포: 이 브랜치에 올리면 자동으로 사이트가 새 버전으로 바뀌어요.
+# GitHub Pages 배포: 이 브랜치에 올리면 검증 성공 후 사이트가 새 버전으로 바뀌어요.
 name: Deploy to GitHub Pages
 
 on:
+  pull_request:
+    branches: [ccr-e629d338-4qdpz7]
   push:
     branches: [ccr-e629d338-4qdpz7]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  deploy:
+  verify:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: JavaScript syntax and regression tests
+        run: |
+          for file in js/*.js sw.js; do node --check "$file"; done
+          node --test tests/*.test.cjs
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

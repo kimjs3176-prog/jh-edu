@@ -1,11 +1,13 @@
 import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, hangulFor, abcFor, CHO, JUNG, compose, NUMBERS, quizPool, MENU, VOWELS, SYLLABLE_WORDS } from './data.js';
 import { dinoSVG } from './dinos.js';
 import { vehicleSVG } from './trucks.js';
+import { habitatSVG, constructionSVG } from './grow-scenes.js';
+import { ENGLISH_LEVELS, englishLevel, englishPreference, englishChoices } from './english.js';
 import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate, updating } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
-import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst } from './fun.js';
+import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst, clearNotes, clearSceneFx } from './fun.js';
 
 // 테마: 공룡(dino) 또는 중장비(truck). 첫 화면에서 아이가 골라요.
 const isTruck = () => store.get().theme === 'truck';
@@ -22,14 +24,16 @@ const art = (x, opts = {}) => (x.type ? dinoSVG(x.type, { ...x, ...opts }) : veh
 const openCount = () => CAST().length;
 const stickerCount = (stars = store.get().stars) => Math.min(CAST().length, Math.floor(stars / STARS_PER_STICKER));
 const OPEN = () => CAST().slice(0, openCount());
+// 포유류는 도감에서 만날 수 있지만 새 알의 후보는 아니에요.
+const EGG_FRIENDS = () => OPEN().filter((d) => d.type !== 'mammal');
 // 탭이나 화면을 바꾸면 그전 놀이가 예약한 '다음 문제'는 취소해요 (새 탭을 덮어쓰지 않게)
 let tabGen = 0;
 document.addEventListener('click', (e) => { if (e.target.closest('.seg [role=tab]')) tabGen++; }, true);
 const laterTab = (fn, ms) => { const g = tabGen; setTimeout(() => { if (g === tabGen) fn(); }, ms); };
 // 이어 하기: 마지막 화면·탭·도감 위치를 기기에 기억해요
 const resume = () => store.get().resume || {};
-const saveResume = (patch) => store.set({ resume: { ...resume(), ...patch } });
-const saveIdx = (key, i) => saveResume({ idx: { ...(resume().idx || {}), [key]: i } });
+const saveResume = (patch) => store.update((s) => ({ resume: { ...s.resume, ...patch } }));
+const saveIdx = (key, i) => store.update((s) => ({ resume: { ...s.resume, idx: { ...s.resume?.idx, [key]: i } } }));
 const BRAND = () => (isTruck() ? { ko: '중장비 말놀이', en: 'Truck Words' } : { ko: '공룡 말놀이', en: 'Dino Words' });
 // 공룡 자리에 들어갈 중장비: 공룡 순서대로 8종을 돌려 써요
 const vehicleFor = (dinoId) => VEHICLES[Math.max(0, DINOS.findIndex((x) => x.id === dinoId)) % VEHICLES.length];
@@ -79,6 +83,19 @@ function pic(p, cls = '') {
 
 const bilingual = (koText, enText, tag = 'span') =>
   `<${tag} class="bi"><span class="bi-ko" lang="ko">${koText}</span><span class="bi-en" lang="en">${enText}</span></${tag}>`;
+
+// 무음 상태에서도 화면 단서로 놀 수 있어요. 소리 설정은 잠금 중에는 보호해요.
+const soundChoice = () => isLockedNow() ? '' :
+  `<button type="button" class="btn-pill btn-pill--ghost listen-mode-switch" data-enable-sound>${ICON.speaker}${bilingual('소리 켜고 듣기', 'Turn on sound')}</button>`;
+const enableListening = (body, replay) => {
+  const b = $('[data-enable-sound]', body);
+  if (b) b.onclick = () => {
+    store.set({ sound: true });
+    // 배경음악은 새로 켜지 않고, 아이가 선택한 문제의 나레이션만 재생해요.
+    replay();
+    $('[data-replay]', body)?.focus();
+  };
+};
 
 function header(koTitle, enTitle, color) {
   return `<header class="bar" style="--tone:${color}">
@@ -241,6 +258,8 @@ function openSheet(inner, onOpen) {
 
 /* ---------- 화면들 ---------- */
 const screens = {};
+// 선택한 동안에만 이어지는 짧은 두 단계 놀이. 날짜·연속기록·시간 제한은 없어요.
+let adventurePhase = null;
 
 // 1) 대시보드(인트로)
 screens.home = () => {
@@ -266,6 +285,14 @@ screens.home = () => {
         <button class="btn-round btn-lock" data-lock aria-label="${s.locked ? '잠금 풀기: 3초 동안 꾹 누르세요' : '아이 잠금 켜기'}">${s.locked ? ICON.lock : ICON.unlock}</button>
       </div>
     </header>
+    <div class="home-stories">
+    <button type="button" class="home-adventure" data-adventure>
+      <span aria-hidden="true">${isTruck() ? '🏗️' : '🥚'}</span>${bilingual('오늘의 짧은 모험', 'A little adventure')}${ICON.next}
+    </button>
+      <a href="#/english" class="home-adventure home-english">
+        <span aria-hidden="true">📖</span>${bilingual('영어 그림책 · ' + englishLevel(s).age, 'English storybook')}${ICON.next}
+      </a>
+    </div>
     <div class="home-main">
       <div class="hero">
         <svg class="hero-bg" viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -313,117 +340,182 @@ screens.home = () => {
       : bilingual(`별 ${next}개를 더 모으면 새 스티커!`, `${next} more stars for a new sticker!`)}</p>
   </section>`);
 
+  $('[data-adventure]', el).onclick = () => {
+    adventurePhase = 'quiz';
+    location.hash = '#/quiz';
+  };
   const heroBtn = $('.hero-dino', el);
   const bubble = $('.bubble', el);
-  // 공룡마다 대사가 3개: 누를 때마다 다음 대사, 다 들으면 다음 공룡이 걸어 들어와요
-  let heroLine = 0, heroTimer;
+  // 이동·인사·작업은 하나씩. 이동 중 방향을 바꾸면 화면에 보이는 위치에서 이어 가요.
+  const hero = $('.hero', el);
+  const truckHero = isTruck();
+  let heroLine = 0, heroTimer = 0, moveEnd = 0, poseEnd = 0, homeFrame = 0, lastTouch = 0;
+  let positioned = false, parkedX = 0;
   const an = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
   const HEROES = OPEN();
-  const heroLines = (d) => (isTruck()
+  const heroLines = (d) => (truckHero
     ? [{ ko: `부릉부릉! 나는 ${ieyo(d.ko)}.`, en: `Vroom! I am ${an(d.en)} ${d.en.toLowerCase()}.` }, ...jobLines(d)]
     : linesOf(d));
   const setLine = (d) => {
     const l = heroLines(d)[heroLine];
     bubble.innerHTML = `<span lang="ko">${l.ko}</span><span lang="en">${l.en}</span>`;
   };
-  const showHero = (animate) => {
-    const d = HEROES[heroIdx];
-    heroBtn.innerHTML = isTruck() ? vehicleSVG(d.id, { ...d, label: d.ko }) : dinoSVG(d.type, { ...d, label: d.ko });
-    setLine(d);
-    bubble.style.setProperty('--tone', d.color);
-    if (animate) {
-      // 새 공룡이 화면 왼쪽에서 걸어 들어와요
-      heroBtn.classList.remove('is-hop', 'is-walk'); bubble.classList.remove('is-pop');
-      void heroBtn.offsetWidth;
-      heroBtn.classList.add('is-walk'); bubble.classList.add('is-pop');
-    }
+  const bubblePop = () => {
+    if (reduced()) return;
+    bubble.classList.remove('is-pop'); void bubble.offsetWidth; bubble.classList.add('is-pop');
   };
-  showHero(false);
-
-  // 풍경 속을 돌아다니는 친구: 가만히 두면 가끔 산책하고, 풍경을 누르면 그곳으로 걸어가(달려가) 반응해요
-  const hero = $('.hero', el);
-  let heroX = null, moveEnd, lastTouch = 0;
+  const stopPose = () => {
+    clearTimeout(poseEnd);
+    clearNotes(heroBtn);
+    heroBtn.classList.remove('is-hop', 'is-dance', 'is-cheer', 'is-settling', 'is-walk', 'is-first-arrival');
+    stopWork(heroBtn);
+  };
   const bounds = () => {
     const W = hero.clientWidth, A = heroBtn.offsetWidth, m = W * 0.02;
     return [m, Math.max(m, W - A - m)];
   };
-  const moveTo = (target, then) => {
+  const clampX = (x) => {
     const [lo, hi] = bounds();
-    const to = Math.max(lo, Math.min(hi, target));
-    const from = heroX ?? (lo + hi) / 2;
-    const dist = Math.abs(to - from);
-    clearTimeout(moveEnd);
-    if (dist < 10) { heroBtn.classList.remove('is-moving'); then?.(); return; }
-    heroBtn.classList.toggle('face-left', to < from);
-    const dur = reduced() ? 0 : Math.round(Math.min(2600, Math.max(700, (dist / hero.clientWidth) * 3400)));
-    heroBtn.style.transitionDuration = `${dur}ms`;
-    heroBtn.classList.add('is-moving');
-    heroBtn.style.translate = `${Math.round(to)}px 0`;
-    heroX = to;
-    moveEnd = setTimeout(() => {
-      heroBtn.classList.remove('is-moving');
-      // 다 가면 다시 앞(오른쪽)을 봐요
-      heroBtn.classList.remove('face-left');
-      then?.();
-    }, dur);
+    return Math.max(lo, Math.min(hi, x));
   };
-  const react = () => {
-    if (isTruck()) { sfx.engine(); work(heroBtn); return; }
-    sfx.stomp();
-    heroBtn.classList.remove('is-hop', 'is-cheer'); void heroBtn.offsetWidth; heroBtn.classList.add('is-hop', 'is-cheer');
-    setTimeout(() => heroBtn.classList.remove('is-cheer'), 900);
-  };
-  requestAnimationFrame(() => {
+  const midpoint = () => {
     const [lo, hi] = bounds();
-    heroX = (lo + hi) / 2;
+    return (lo + hi) / 2;
+  };
+  const put = (x) => {
+    parkedX = clampX(x);
     heroBtn.style.transitionDuration = '0ms';
-    heroBtn.style.translate = `${Math.round(heroX)}px 0`;
+    heroBtn.style.translate = `${parkedX.toFixed(1)}px 0`;
+    positioned = true;
+  };
+  const moving = () => heroBtn.classList.contains('is-moving');
+  const stopTravel = () => {
+    clearTimeout(moveEnd);
+    if (moving()) {
+      const visibleX = parseFloat(getComputedStyle(heroBtn).translate);
+      put(Number.isFinite(visibleX) ? visibleX : parkedX);
+    }
+    heroBtn.classList.remove('is-moving');
+  };
+  const showHero = (entering) => {
+    stopTravel();
+    stopPose();
+    const d = HEROES[heroIdx];
+    heroBtn.classList.remove('face-left');
+    heroBtn.innerHTML = truckHero ? vehicleSVG(d.id, { ...d, label: d.ko }) : dinoSVG(d.type, { ...d, label: d.ko });
+    setLine(d);
+    bubble.style.setProperty('--tone', d.color);
+    if (entering && !reduced()) {
+      put(midpoint());
+      void heroBtn.offsetWidth;
+      heroBtn.classList.add('is-walk');
+      poseEnd = setTimeout(() => heroBtn.classList.remove('is-walk'), 1080);
+      bubblePop();
+    }
+  };
+  const nextFriend = (entering) => {
+    clearTimeout(heroTimer);
+    heroLine = 0;
+    heroIdx = (heroIdx + 1) % HEROES.length;
+    showHero(entering);
+  };
+  const greet = (withNotes = false) => {
+    stopPose();
+    if (truckHero) { sfx.engine(); work(heroBtn); return; }
+    sfx.stomp();
+    if (reduced()) return;
+    void heroBtn.offsetWidth;
+    heroBtn.classList.add('is-dance', 'is-cheer');
+    poseEnd = setTimeout(() => heroBtn.classList.remove('is-dance', 'is-cheer'), 900);
+    if (withNotes) notes(heroBtn);
+  };
+  const settle = () => {
+    if (reduced()) return;
+    heroBtn.classList.add('is-settling');
+    poseEnd = setTimeout(() => heroBtn.classList.remove('is-settling'), 250);
+  };
+  const moveTo = (target, arrive = settle) => {
+    stopTravel();
+    stopPose();
+    const from = positioned ? parkedX : midpoint(), to = clampX(target);
+    const dist = Math.abs(to - from);
+    put(from);
+    if (reduced() || dist < 7) { put(to); arrive(); return; }
+    heroBtn.classList.toggle('face-left', to < from);
+    // 먼저 발을 딛고 속도를 내고, 도착하면 짧게 무게를 내려놓아요.
+    const duration = Math.round(Math.min(2200, Math.max(480, 340 + dist * (truckHero ? 3.1 : 4.0))));
+    heroBtn.style.setProperty('--gait-cycle', `${Math.round(Math.max(480, Math.min(650, duration / (dist > 150 ? 3.2 : 2))))}ms`);
+    void heroBtn.offsetWidth; // 방향을 바꿀 때 현재 화면 위치까지만 커밋
+    heroBtn.style.transitionDuration = `${duration}ms`;
+    heroBtn.classList.add('is-moving');
+    heroBtn.style.translate = `${to.toFixed(1)}px 0`;
+    parkedX = to;
+    moveEnd = setTimeout(() => {
+      put(to); heroBtn.classList.remove('is-moving'); arrive();
+    }, duration);
+  };
+
+  showHero(false);
+  homeFrame = requestAnimationFrame(() => {
+    if (!el.isConnected || positioned) return;
+    put(midpoint());
+    if (el.classList.contains('enter-first') && !reduced()) {
+      heroBtn.classList.add('is-first-arrival');
+      poseEnd = setTimeout(() => heroBtn.classList.remove('is-first-arrival'), 820);
+    }
   });
+  const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
+    if (!el.isConnected || !positioned) return;
+    stopTravel();
+    put(parkedX);
+  }) : null;
+  resize?.observe(hero);
   hero.addEventListener('click', (e) => {
     if (e.target.closest('.hero-dino, .bubble')) return;
     lastTouch = Date.now();
+    clearTimeout(heroTimer);
     const r = hero.getBoundingClientRect();
+    hero.querySelector('.tap-mark')?.remove();
     const mark = document.createElement('span');
     mark.className = 'tap-mark';
+    mark.setAttribute('aria-hidden', 'true');
     mark.style.left = `${e.clientX - r.left}px`; mark.style.top = `${e.clientY - r.top}px`;
     hero.appendChild(mark);
-    setTimeout(() => mark.remove(), 700);
+    setTimeout(() => mark.remove(), reduced() ? 260 : 510);
     sfx.pop();
-    moveTo(e.clientX - r.left - heroBtn.offsetWidth / 2, react);
+    moveTo(e.clientX - r.left - heroBtn.offsetWidth / 2, greet);
   });
   const roam = setInterval(() => {
-    if (reduced() || document.hidden || !el.isConnected || heroBtn.classList.contains('is-moving')) return;
-    if (Date.now() - lastTouch < 6000) return;
+    if (reduced() || document.hidden || !el.isConnected ||
+      heroBtn.classList.contains('is-work') || heroBtn.classList.contains('is-cheer') || moving()) return;
+    if (Date.now() - lastTouch < 6500) return;
     const [lo, hi] = bounds();
     moveTo(lo + Math.random() * (hi - lo));
-  }, 7000);
-  el._cleanup = () => { clearInterval(roam); clearTimeout(moveEnd); clearTimeout(heroTimer); };
+  }, 8500);
+  el._cleanup = () => {
+    clearInterval(roam); clearTimeout(moveEnd); clearTimeout(heroTimer);
+    cancelAnimationFrame(homeFrame); resize?.disconnect(); stopPose();
+  };
 
   heroBtn.addEventListener('click', () => {
     lastTouch = Date.now();
-    const d = HEROES[heroIdx];
-    const l = heroLines(d)[heroLine];
-    setLine(d); // 말하는 대사와 말풍선을 항상 같게
-    if (isTruck()) { sfx.engine(); work(heroBtn); } else sfx.stomp();
-    say([ko(l.ko), en(l.en)]);
     clearTimeout(heroTimer);
-    heroLine += 1;
-    if (heroLine >= heroLines(d).length) {
-      heroLine = 0;
-      heroIdx = (heroIdx + 1) % HEROES.length;
-      heroTimer = setTimeout(() => showHero(true), 1800);
-    } else {
-      heroTimer = setTimeout(() => { setLine(d); bubble.classList.remove('is-pop'); void bubble.offsetWidth; bubble.classList.add('is-pop'); }, 1800);
-    }
-    heroBtn.classList.remove('is-hop', 'is-dance', 'is-cheer'); void heroBtn.offsetWidth; heroBtn.classList.add('is-dance', 'is-cheer');
-    clearTimeout(heroBtn._dance); heroBtn._dance = setTimeout(() => heroBtn.classList.remove('is-dance', 'is-cheer'), 1300);
-    notes(heroBtn);
+    stopTravel();
+    // 마지막 대사를 다 듣기 전에 또 누르면 새 친구의 그림도 함께 바꿔요.
+    if (heroLine >= heroLines(HEROES[heroIdx]).length) nextFriend(false);
+    const d = HEROES[heroIdx], l = heroLines(d)[heroLine];
+    setLine(d);
+    bubblePop();
+    greet(true);
+    say([ko(l.ko), en(l.en)]);
+    heroLine++;
+    if (heroLine >= heroLines(d).length) heroTimer = setTimeout(() => nextFriend(true), 1800);
   });
 
   $$('.theme-switch [data-theme]', el).forEach((b) => b.addEventListener('click', () => {
     const theme = b.dataset.theme;
     if ((theme === 'truck') === isTruck()) return;
-    store.set({ theme });
+    store.set(englishLevel(store.get()).id === 'explore' ? { theme } : englishPreference(store.get(), theme));
     applyTheme();
     if (theme === 'truck') sfx.engine(); else sfx.stomp();
     say(theme === 'truck' ? [ko('부릉부릉! 중장비 친구들이 왔어요.'), en('Trucks!')] : [ko('쿵쿵! 공룡 친구들이 왔어요.'), en('Dinosaurs!')]);
@@ -431,8 +523,8 @@ screens.home = () => {
   }));
 
   $('[data-music]', el).addEventListener('click', (e) => {
-    const on = store.get().music === false;
-    store.set({ music: on });
+    store.update((s) => ({ music: s.music === false }));
+    const on = store.get().music;
     e.currentTarget.innerHTML = on ? ICON.music : ICON.musicOff;
     e.currentTarget.setAttribute('aria-pressed', on);
     music.sync();
@@ -441,7 +533,7 @@ screens.home = () => {
   lockButton($('[data-lock]', el));
 
   $('[data-sound]', el).addEventListener('click', (e) => {
-    store.set({ sound: !store.get().sound });
+    store.update((s) => ({ sound: !s.sound }));
     e.currentTarget.innerHTML = store.get().sound ? ICON.speaker : ICON.mute;
     music.sync();
     sfx.pop();
@@ -474,6 +566,7 @@ screens.book = () => {
     </div>
   </section>`);
   const card = $('.dino-card', el);
+  const strip = $('.book-strip', el);
 
   let lineIdx = 0;
   const render = (dir = 0) => {
@@ -503,7 +596,16 @@ screens.book = () => {
       </div>`;
     if (dir) { card.classList.remove('slide-l', 'slide-r'); void card.offsetWidth; card.classList.add(dir > 0 ? 'slide-l' : 'slide-r'); }
     $$('.strip-item', el).forEach((b, i) => b.setAttribute('aria-selected', i === idx));
-    $(`.strip-item[data-i="${idx}"]`, el)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // 카드 목록만 좌우로 움직인다. 화면을 목록까지 아래로 끌고 가지 않는다.
+    requestAnimationFrame(() => {
+      const selected = $('.strip-item[aria-selected=true]', strip);
+      if (!selected || strip.scrollWidth <= strip.clientWidth) return;
+      const bounds = strip.getBoundingClientRect();
+      const item = selected.getBoundingClientRect();
+      if (item.left < bounds.left) strip.scrollLeft += item.left - bounds.left;
+      else if (item.right > bounds.right) strip.scrollLeft += item.right - bounds.right;
+    });
+    if (dir && el.scrollTop > 0) el.scrollTop = 0;
     $('.card-art', card).onclick = () => {
       sfx.stomp();
       const art = $('.card-art', card); art.classList.remove('is-hop'); void art.offsetWidth; art.classList.add('is-hop');
@@ -520,7 +622,7 @@ screens.book = () => {
         art.classList.add('is-chomp');
         b.classList.add('is-right');
         sfx.correct();
-        if (!store.get().fed?.includes(d.id)) { store.set({ fed: [...(store.get().fed || []), d.id] }); store.addStars(1); }
+        store.addUnique('fed', d.id, 1);
         say([ko(`냠냠! ${f.ko} 맛있어요!`), en(`Yum! I love ${f.en}!`)]);
       } else {
         art.classList.add('is-nope');
@@ -694,28 +796,34 @@ screens.abc = () => {
   // 틀리면 그 글자 이름을 알려 주고, 정답 낱말 그림을 단서로 보여 줘요.
   const find = () => {
     let solved = 0, last = null;
-    const round = () => {
-      let x; do { x = ABC_T()[Math.floor(Math.random() * ABC_T().length)]; } while (x === last);
+    const round = (again) => {
+      let x = again;
+      if (!x) { do { x = ABC_T()[Math.floor(Math.random() * ABC_T().length)]; } while (x === last); }
       last = x;
+      const visual = !store.get().sound;
       const n = solved >= 5 ? 3 : 2;
       const opts = shuffle([x, ...shuffle(ABC_T().filter((o) => o !== x)).slice(0, n - 1)]);
       body.innerHTML = `
         <div class="who-body">
-          <p class="quiz-q">${bilingual('잘 듣고 글자를 찾아요', 'Listen and find the letter')}</p>
-          <button class="listen listen--en" data-replay aria-label="다시 듣기">${ICON.speaker}</button>
+          <p class="quiz-q">${visual ? bilingual('짝이 되는 큰 글자를 찾아요', 'Find the matching capital letter') : bilingual('잘 듣고 글자를 찾아요', 'Listen and find the letter')}</p>
+          ${visual
+            ? `<div class="listen-visual-clue"><span class="letter-ch" lang="en">${x.ch.toLowerCase()}</span>${soundChoice()}</div>`
+            : `<button class="listen listen--en" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`}
           <div class="abc-find options--${n}">${opts.map((o, i) => `<button class="letter abc-opt" data-i="${i}" aria-label="${o.ch}"><span class="letter-ch" lang="en">${o.ch}<small>${o.ch.toLowerCase()}</small></span></button>`).join('')}</div>
           <div class="abc-hint" aria-live="polite"></div>
           <p class="count-solved">${ICON.star}${bilingual(`맞힌 문제 ${solved}개`, `${solved} correct`)}</p>
         </div>`;
       const ask = () => say([en(x.ch), en(`${x.ch} is for ${x.word}`)]);
-      ask();
-      $('[data-replay]', body).onclick = ask;
+      if (!visual) { ask(); $('[data-replay]', body).onclick = ask; }
+      else enableListening(body, () => round(x));
       let locked = false;
       $$('.abc-opt', body).forEach((b) => (b.onclick = () => {
         if (locked) return;
         const o = opts[+b.dataset.i];
         if (o === x) {
           locked = true; solved++;
+          const enable = $('[data-enable-sound]', body);
+          if (enable) enable.disabled = true;
           b.classList.add('is-right'); sfx.correct(); store.addStars(1);
           $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}${bilingual(x.ko, x.word)}`;
           say([en(`${x.ch}! ${x.word}`), ko(x.ko)]);
@@ -723,7 +831,7 @@ screens.abc = () => {
         } else {
           b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
           $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}<span class="bi"><span class="bi-en" lang="en">${x.word}</span></span>`;
-          say([ko(`이건 ${o.ch}${'LMNR'.includes(o.ch) ? '이에요' : '예요'}.`), ko('다시 들어 봐요.'), en(x.ch)]);
+          if (!visual) say([ko(`이건 ${o.ch}${'LMNR'.includes(o.ch) ? '이에요' : '예요'}.`), ko('다시 들어 봐요.'), en(x.ch)]);
         }
       }));
     };
@@ -736,6 +844,214 @@ screens.abc = () => {
     t.dataset.tab === 'cards' ? cards() : find();
   }));
   cards();
+  return el;
+};
+
+// 같은 링크에서 세 모드를 고른다. 별과 기존 학습 기록은 공용이다.
+screens.english = () => {
+  let level = englishLevel(store.get());
+  let tab = 'story', page = 0, practice = 0;
+  const el = h(`<section class="screen english">
+    ${header('영어 그림책', 'English storybook', '#7C5CFF')}
+    <nav class="english-levels" aria-label="영어 놀이 단계">
+      ${ENGLISH_LEVELS.map((l) => `<button type="button" data-level="${l.id}" aria-pressed="${l === level}">
+        <span>${l.age}</span>${bilingual(l.ko, l.en)}</button>`).join('')}
+    </nav>
+    <div class="english-modes" aria-label="영어 놀이 고르기">
+      <button type="button" data-mode="story" aria-pressed="true">${bilingual('동화 읽기', 'Story')}</button>
+      <button type="button" data-mode="words" aria-pressed="false">${bilingual('영단어 카드', 'Word cards')}</button>
+      <button type="button" data-mode="practice" aria-pressed="false">${bilingual('그림 퀴즈', 'Picture quiz')}</button>
+    </div>
+    <div class="english-body"></div>
+  </section>`);
+  const body = $('.english-body', el);
+  const listen = (text) => say([en(text)]);
+  const sayLabel = (text) => bilingual(text, 'Listen in English');
+  const speakKorean = () => `<button type="button" class="btn-pill btn-pill--ghost" data-listen-ko>${ICON.speaker}${bilingual('한글 듣기', 'Listen in Korean')}</button>`;
+  const activateSound = (text) => enableListening(body, () => { render(); listen(text); });
+  const render = (focus = false) => {
+    const isStory = tab === 'story';
+    const isPractice = tab === 'practice';
+    let prompt, choices, answer;
+    if (isStory) {
+      const scene = level.pages[page];
+      const isLast = page === level.pages.length - 1;
+      body.innerHTML = `<article class="english-page english-book">
+        <div class="english-book-frame">
+          <div class="english-spread" data-illustration="${level.id}" aria-roledescription="그림책 페이지" aria-label="${page + 1}쪽 / Page ${page + 1}">
+            <figure class="english-illustration" aria-hidden="true">
+              <img class="english-scene" src="./css/storybook/${level.id}-${page + 1}.webp" alt="" draggable="false">
+            </figure>
+            <div class="english-paper">
+              <span class="english-folio">${page + 1} / ${level.pages.length}</span>
+              <h2 tabindex="-1">${bilingual(...level.title)}</h2>
+              <p class="english-line" lang="en">${scene.en}</p>
+              <p class="english-translation" lang="ko">${scene.ko}</p>
+            </div>
+          </div>
+        </div>
+        <div class="english-listen-row">
+          ${store.get().sound ? `<button type="button" class="btn-pill" data-story-audio data-replay>${ICON.speaker}${sayLabel('영어 문장 듣기')}</button>${speakKorean()}` : soundChoice()}
+        </div>
+        <div class="english-page-nav">
+          <button type="button" class="btn-pill btn-pill--ghost" data-page="-1"${page ? '' : ' disabled'}>${bilingual('이전', 'Back')}</button>
+          <span class="english-tap-hint">${bilingual('옆으로 밀어 넘겨요', 'Swipe to turn')}</span>
+          <button type="button" class="btn-pill" data-page="1">${isLast ? bilingual('그림 퀴즈', 'Picture quiz') : bilingual('다음', 'Next')}</button>
+        </div>
+      </article>`;
+      const speak = $('[data-story-audio]', body);
+      if (speak) {
+        speak.onclick = () => listen(scene.en);
+        $('[data-listen-ko]', body).onclick = () => say([ko(scene.ko)]);
+      } else activateSound(scene.en);
+      const illustration = $('.english-illustration', body);
+      $('.english-scene', illustration).onerror = () => { illustration.innerHTML = pic(scene.pic); };
+      if (!isLast) {
+        const preload = new Image();
+        preload.src = `./css/storybook/${level.id}-${page + 2}.webp`;
+      }
+      $$('[data-page]', body).forEach((button) => (button.onclick = () => turnPage(+button.dataset.page, true)));
+      addSwipe($('.english-spread', body));
+    } else if (!isPractice) {
+      body.innerHTML = `<article class="english-page">
+        <h2 tabindex="-1">${store.get().sound ? bilingual('그림을 눌러 두 언어를 들어요', 'Tap a picture to hear both languages') :
+          bilingual('그림 아래 두 언어를 읽어요', 'Read both words under the picture')}</h2>
+        ${store.get().sound ? '' : soundChoice()}
+        <div class="english-words">${level.words.map((w, i) => `
+          <button type="button" data-word="${i}">
+            <span aria-hidden="true" class="english-word-pic">${pic(w.pic)}</span>
+            <strong lang="en">${w.en}</strong><small lang="ko">${w.ko}</small>
+          </button>`).join('')}</div>
+      </article>`;
+      $$('[data-word]', body).forEach((button) => (button.onclick = () => {
+        const word = level.words[+button.dataset.word];
+        say([en(word.en), ko(word.ko)]);
+      }));
+      enableListening(body, () => { render(); $('[data-word]', body)?.focus({ preventScroll: true }); });
+    } else {
+      const scene = level.pages[practice];
+      const target = level.words.find((w) => w.en === scene.answer);
+      const visual = level.prompt === 'picture';
+      const reading = level.prompt === 'read';
+      const audio = store.get().sound;
+      choices = englishChoices(level, scene.answer, shuffle);
+      prompt = reading ? bilingual('문장에 나오는 그림을 골라요', 'Read and choose the picture') :
+        visual ? bilingual('같은 그림을 찾아요', 'Find the same picture') :
+        audio ? bilingual('영어를 듣고 그림을 골라요', 'Listen and choose the picture') :
+        bilingual('영단어에 맞는 그림을 골라요', 'Read the word and choose');
+      answer = reading ? scene.en : target.en;
+      body.innerHTML = `<article class="english-page">
+        <h2 tabindex="-1">${prompt}</h2>
+        ${visual ? `<div class="english-quiz-clue" aria-label="${target.ko}">${pic(target.pic)}</div>` :
+          reading || !audio ? `<p class="english-line" lang="en">${answer}</p><p class="english-translation" lang="ko">${reading ? scene.ko : target.ko}</p>` : ''}
+        ${reading ? `<div class="english-question"><strong lang="en">${scene.question}</strong><span lang="ko">${scene.questionKo}</span></div>` : ''}
+        <div class="english-listen-row">
+          ${audio ? `<button type="button" class="btn-pill" data-practice-audio data-replay>${ICON.speaker}${sayLabel('영어 듣기')}</button>${speakKorean()}` : soundChoice()}
+        </div>
+        <div class="english-options">${choices.map((w, i) => `<button type="button" data-answer="${i}" aria-label="${w.ko}, ${w.en}">${pic(w.pic)}<span class="english-option-word" hidden>${bilingual(w.ko, w.en)}</span></button>`).join('')}</div>
+        <p class="english-feedback" aria-live="polite"></p>
+        <button type="button" class="btn-pill" data-next-practice hidden>${bilingual(practice + 1 === level.pages.length ? '처음부터 다시' : '다음 그림', practice + 1 === level.pages.length ? 'Play again' : 'Next')}</button>
+      </article>`;
+      if (audio) {
+        $('[data-practice-audio]', body).onclick = () => say(reading ? [en(answer), en(scene.question)] : [en(answer)]);
+        $('[data-listen-ko]', body).onclick = () => say(reading ? [ko(scene.ko), ko(scene.questionKo)] : [ko(target.ko)]);
+      } else activateSound(answer);
+      const feedback = $('.english-feedback', body);
+      const next = $('[data-next-practice]', body);
+      let solved = false;
+      $$('[data-answer]', body).forEach((button) => (button.onclick = () => {
+        if (solved) return;
+        if (choices[+button.dataset.answer] !== target) {
+          button.classList.add('is-wrong');
+          feedback.innerHTML = bilingual('다른 그림도 살펴봐요.', 'Try another picture.');
+          return;
+        }
+        solved = true;
+        button.classList.remove('is-wrong'); button.classList.add('is-right');
+        feedback.innerHTML = bilingual(`정답은 ${target.ko}!`, `That is ${target.en}!`);
+        $$('.english-option-word', body).forEach((label) => { label.hidden = false; });
+        say([en(target.en), ko(target.ko)]);
+        next.hidden = false;
+      }));
+      next.onclick = () => {
+        practice = (practice + 1) % level.pages.length;
+        render(true);
+      };
+    }
+    if (focus) $('h2', body)?.focus({ preventScroll: true });
+  };
+
+  function turnPage(dir, allowQuiz = false) {
+    if (tab !== 'story' || (dir !== -1 && dir !== 1)) return;
+    const next = page + dir;
+    if (next < 0 || next >= level.pages.length) {
+      if (allowQuiz && dir === 1) selectTab('practice', true);
+      return;
+    }
+    const sheet = reduced() ? null : $('.english-spread', body)?.cloneNode(true);
+    if (sheet) sheet.style.removeProperty('--turn-corner');
+    page = next;
+    render(true);
+    if (sheet) {
+      sheet.classList.add('english-turn', dir > 0 ? 'turn-forward' : 'turn-back');
+      sheet.setAttribute('aria-hidden', 'true');
+      sheet.inert = true;
+      $('.english-book-frame', body).append(sheet);
+      sheet.addEventListener('animationend', () => sheet.remove(), { once: true });
+      setTimeout(() => sheet.remove(), 680);
+    }
+  }
+
+  function addSwipe(surface) {
+    let start = null;
+    surface.onpointerdown = (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      start = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: '' };
+      surface.setPointerCapture?.(event.pointerId);
+    };
+    surface.onpointermove = (event) => {
+      if (!start || start.id !== event.pointerId) return;
+      const dx = event.clientX - start.x, dy = event.clientY - start.y;
+      if (!start.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 12) {
+        start.axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y';
+      }
+      if (start.axis === 'x' && !reduced()) surface.style.setProperty('--turn-corner', Math.min(Math.abs(dx) / 110, .85));
+    };
+    const end = (event) => {
+      if (!start || start.id !== event.pointerId) return;
+      const from = start; start = null;
+      surface.style.removeProperty('--turn-corner');
+      const dx = event.clientX - from.x, dy = event.clientY - from.y;
+      if (event.type === 'pointerup' && from.axis !== 'y' && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        turnPage(dx < 0 ? 1 : -1);
+      }
+    };
+    surface.onpointerup = surface.onpointercancel = surface.onlostpointercapture = end;
+  }
+
+  el.addEventListener('keydown', (event) => {
+    if (tab !== 'story' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      turnPage(event.key === 'ArrowRight' ? 1 : -1);
+    }
+  });
+
+  function selectTab(next, focus = false) {
+    tab = next;
+    $$('[data-mode]', el).forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === tab));
+    render(focus);
+  }
+  $$('[data-level]', el).forEach((button) => (button.onclick = () => {
+    const patch = englishPreference(store.get(), button.dataset.level);
+    if (!patch) return;
+    store.set(patch); applyTheme();
+    level = englishLevel(store.get()); page = 0; practice = 0;
+    $$('[data-level]', el).forEach((b) => b.setAttribute('aria-pressed', b === button));
+    selectTab('story');
+  }));
+  $$('[data-mode]', el).forEach((button) => (button.onclick = () => selectTab(button.dataset.mode)));
+  render();
   return el;
 };
 
@@ -934,12 +1250,14 @@ screens.numbers = () => {
 
 // 5) 퀴즈 (듣고 고르기 · 그림 보고 고르기 · 번역 고르기)
 screens.quiz = () => {
-  const ROUND = 5; // 만 4세: 한 판은 짧게(5문제)
+  const guided = adventurePhase === 'quiz';
+  const ROUND = guided ? 2 : 5; // 모험은 두 낱말만, 자유 놀이는 한 판 다섯 문제
   const pool = quizPool(isTruck(), OPEN().map((x) => x.id));
   let qs, n, got, learned;
   const el = h(`<section class="screen quiz">
-    ${header('퀴즈', 'Quiz', '#F2A516')}
-    <div class="seg" role="tablist">
+    ${header(guided ? '짧은 모험' : '퀴즈', guided ? 'Little adventure' : 'Quiz', '#F2A516')}
+    ${guided ? `<p class="adventure-progress">${bilingual('1 / 2 · 그림 두 개 찾기', '1 / 2 · Find two pictures')}</p>` : ''}
+    <div class="seg" role="tablist"${guided ? ' hidden' : ''}>
       <button role="tab" aria-selected="true" data-tab="quiz">${bilingual('낱말 퀴즈', 'Word quiz')}</button>
       <button role="tab" aria-selected="false" data-tab="match">${bilingual('짝 맞추기', 'Match pairs')}</button>
     </div>
@@ -948,74 +1266,59 @@ screens.quiz = () => {
   const body = $('.quiz-body', el);
   let alive = 0; // 탭을 바꾸면 이전 놀이의 예약된 동작은 취소
 
-  // 익힘 단계에 따라 문제 종류와 보기 수를 바꿔요.
-  // 새 낱말: 알아보기(3개 중 고르기) → 익숙해지면 보기 4개 → 많이 익히면 첫 글자 떠올리기(단서 회상)
   const makeQ = (item) => {
     const box = boxOf(item);
-    // 만 4세는 아직 글을 읽지 못해요: 소리를 듣고 그림을 고르는 문제만 내요.
-    // 처음엔 한국어로 듣고, 익숙해지면(상자 1 이상) 영어로도 들어요.
     const kinds = box >= 1 ? ['listen-ko', 'listen-en', 'listen-en'] : ['listen-ko', 'listen-ko', 'listen-en'];
-    let kind = kinds[Math.floor(Math.random() * kinds.length)];
-    if (kind === 'first-letter' && !/^[A-Za-z]/.test(item.en)) kind = 'pic-en';
-    const count = box >= 2 ? 3 : 2; // 보기는 2개부터, 잘 알면 3개
-    if (kind === 'first-letter') {
-      const right = item.en[0].toUpperCase();
-      const letters = shuffle(ABC_T().map((a) => a.ch).filter((c) => c !== right)).slice(0, count - 1);
-      return { item, kind, box, options: shuffle([right, ...letters]).map((c) => ({ letter: c, right: c === right })) };
-    }
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    const count = box >= 2 ? 3 : 2; // 만 4세는 2장부터, 익숙해지면 3장으로
     const others = shuffle(pool.filter((p) => p.en !== item.en && p.pic !== item.pic && p.ko !== item.ko)).slice(0, count - 1);
-    return { item, kind, box, options: shuffle([item, ...others]).map((o) => ({ ...o, right: o === item })) };
+    return { item, kind, options: shuffle([item, ...others]).map((o) => ({ ...o, right: o === item })) };
   };
   const start = () => {
-    qs = pickRound(pool, ROUND).map(makeQ);
+    if (guided) {
+      const warm = pool.find((item) => boxOf(item) >= 1) || (isTruck() ? pool[0] : pool.find((item) => item.pic === 'dino:trex')) || pool[0];
+      const fresh = pickRound(pool.filter((item) => boxOf(item) < 0 && item !== warm), 1)[0] ||
+        pickRound(pool.filter((item) => item !== warm), 1)[0];
+      qs = [warm, fresh].map(makeQ);
+    } else qs = pickRound(pool, ROUND).map(makeQ);
     n = 0; got = 0; learned = [];
     ask();
   };
 
   const ask = () => {
     const { item, kind, options } = qs[n];
-    const optIsPic = kind.startsWith('listen');
-    const blank = `<span class="blank" aria-label="빈칸">?</span>${item.en.slice(1)}`;
-    const prompt = {
-      'listen-ko': { q: bilingual('잘 듣고 그림을 골라요', 'Listen and pick the picture'), show: `<button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`, audio: [ko(item.ko)] },
-      'listen-en': { q: bilingual('영어를 듣고 그림을 골라요', 'Listen in English and pick'), show: `<button class="listen listen--en" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`, audio: [en(item.en)] },
-      'pic-en': { q: bilingual('영어로 뭐예요?', 'What is it in English?'), show: pic(item.pic, 'quiz-pic'), audio: [ko('영어로 뭐예요?')] },
-      'pic-ko': { q: bilingual('한국어로 뭐예요?', 'What is it in Korean?'), show: pic(item.pic, 'quiz-pic'), audio: [en('What is it in Korean?')] },
-      'ko-en': { q: bilingual('같은 뜻의 영어를 골라요', 'Pick the same word in English'), show: `<div class="quiz-word quiz-word--ko" lang="ko">${item.ko}</div>`, audio: [ko(item.ko)] },
-      'en-ko': { q: bilingual('같은 뜻의 한국어를 골라요', 'Pick the same word in Korean'), show: `<div class="quiz-word quiz-word--en" lang="en">${item.en}</div>`, audio: [en(item.en)] },
-      'first-letter': { q: bilingual('첫 글자는 뭘까요?', 'What is the first letter?'), show: `<div class="quiz-pair">${pic(item.pic, 'quiz-pic quiz-pic--sm')}<div class="quiz-word quiz-word--en" lang="en">${blank}</div></div>`, audio: [ko(item.ko), ko('첫 글자는 뭘까요?')] },
-    }[kind];
-    // 힌트 1단계: 원인을 짚는 한 가지 단서 (adaptive-hint-sequence-designer: 일반적인 것 → 구체적인 것)
-    const hint = {
-      'listen-ko': { text: bilingual('천천히 다시 들어 봐요', 'Listen again slowly'), audio: [ko(item.ko)] },
-      'listen-en': { text: bilingual('천천히 다시 들어 봐요', 'Listen again slowly'), audio: [en(item.en)] },
-      'pic-en': { text: bilingual(`첫 글자는 ${item.en[0]}예요`, `It starts with ${item.en[0]}`), audio: [en(item.en[0])] },
-      'ko-en': { text: bilingual(`첫 글자는 ${item.en[0]}예요`, `It starts with ${item.en[0]}`), audio: [en(item.en[0])] },
-      'pic-ko': { text: bilingual(`영어로는 ${item.en}이에요`, `In English it is ${item.en}`), audio: [en(item.en)] },
-      'en-ko': { text: `<span class="hint-pic">${pic(item.pic)}</span>`, audio: [en(item.en)] },
-      'first-letter': { text: bilingual('영어 소리를 잘 들어 봐요', 'Listen to the English word'), audio: [en(item.en)] },
-    }[kind];
-    const label = (o) => {
-      if (kind === 'first-letter') return `<span class="opt-letter" lang="en">${o.letter}</span>`;
-      if (optIsPic) return pic(o.pic);
-      if (kind === 'pic-en' || kind === 'ko-en') return `<span class="opt-word opt-word--en" lang="en">${o.en}</span>`;
-      return `<span class="opt-word opt-word--ko" lang="ko">${o.ko}</span>`;
-    };
+    const visual = !store.get().sound;
+    const audio = kind === 'listen-en' ? [en(item.en)] : [ko(item.ko)];
+    const question = visual ? bilingual('같은 그림을 찾아요', 'Find the same picture') :
+      kind === 'listen-en' ? bilingual('영어를 듣고 그림을 골라요', 'Listen in English and pick') :
+        bilingual('잘 듣고 그림을 골라요', 'Listen and pick the picture');
     body.innerHTML = `
       <ol class="dots" aria-label="${ROUND}문제 중 ${n + 1}번째">${qs.map((_, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}"></li>`).join('')}</ol>
-      <p class="quiz-q">${prompt.q}</p>
-      <div class="quiz-prompt">${prompt.show}</div>
-      <div class="options ${optIsPic ? 'options--pic' : ''} ${options.length === 4 ? 'options--4' : ''} ${options.length === 2 ? 'options--2' : ''}">
-        ${options.map((o, i) => `<button class="opt" data-i="${i}">${label(o)}</button>`).join('')}
+      <p class="quiz-q">${question}</p>
+      <div class="quiz-prompt">${visual
+        ? `<div class="listen-visual-clue"><span role="img" aria-label="${item.ko}">${pic(item.pic, 'quiz-pic quiz-pic--sm')}</span>${soundChoice()}</div>`
+        : `<button class="listen ${kind === 'listen-en' ? 'listen--en' : ''}" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`}</div>
+      <div class="options options--pic ${options.length === 2 ? 'options--2' : ''}">
+        ${options.map((o, i) => `<button class="opt" data-i="${i}" aria-label="${o.ko}">${pic(o.pic)}</button>`).join('')}
       </div>
       <p class="quiz-feedback" aria-live="polite"></p>`;
-    say(prompt.audio);
-    const rep = $('[data-replay]', body);
-    if (rep) rep.onclick = () => say(prompt.audio);
+    if (!visual) { say(audio); $('[data-replay]', body).onclick = () => say(audio); }
+    else enableListening(body, ask);
     const feedback = $('.quiz-feedback', body);
 
     let misses = 0;
     let locked = false;
+    const advance = (ms) => {
+      const my = alive;
+      if (!guided) { setTimeout(() => my === alive && nextQ(), ms); return; }
+      // 모험은 안내를 읽은 뒤 아이가 다음을 눌러요. 빨리 해야 할 이유가 없어요.
+      body.insertAdjacentHTML('beforeend', `<div class="adventure-actions"><button type="button" class="btn-pill" data-adventure-advance>
+        ${bilingual(n + 1 < ROUND ? '다음 그림' : '계속 놀기', n + 1 < ROUND ? 'Next picture' : 'Keep playing')}${ICON.next}
+      </button></div>`);
+      const next = $('[data-adventure-advance]', body);
+      next.onclick = () => { if (my !== alive || next.disabled) return; next.disabled = true; nextQ(); };
+      next.focus();
+    };
     const markRight = (b, cls) => {
       b.classList.add(cls);
       b.insertAdjacentHTML('beforeend', `<span class="opt-mark">${ICON.check}</span>`);
@@ -1025,22 +1328,25 @@ screens.quiz = () => {
       const o = options[+b.dataset.i];
       if (o.right) {
         locked = true;
+        const enable = $('[data-enable-sound]', body);
+        if (enable) enable.disabled = true;
         got++;
         markRight(b, 'is-right');
         sfx.correct();
         store.addStars(1);
-        const box = record(item, misses ? 'hinted' : 'right');
-        if (box >= MASTERED_BOX) learned.push(item);
+        if (!visual) {
+          const box = record(item, misses ? 'hinted' : 'right');
+          if (box >= MASTERED_BOX) learned.push(item);
+        }
         // 노력과 방법을 칭찬해요 (능력 칭찬 대신: self-efficacy-builder-sequence)
         const praise = misses
           ? ['힌트를 잘 활용했어요!', 'You used the hint well!']
-          : optIsPic ? ['끝까지 잘 들었어요!', 'You listened carefully!']
-          : kind.startsWith('pic') ? ['그림을 잘 살펴봤어요!', 'You looked closely!']
-          : ['스스로 기억해 냈어요!', 'You remembered it!'];
+          : visual ? ['그림을 잘 살펴봤어요!', 'You looked closely!']
+          : ['끝까지 잘 들었어요!', 'You listened carefully!'];
         feedback.innerHTML = bilingual(praise[0], praise[1]);
         feedback.className = 'quiz-feedback is-good';
         say([ko(praise[0]), ko(item.ko), en(item.en)]);
-        { const my = alive; setTimeout(() => my === alive && nextQ(), 2300); }
+        advance(2300);
         return;
       }
       misses++;
@@ -1048,31 +1354,49 @@ screens.quiz = () => {
       b.disabled = true;
       sfx.wrong();
       if (misses === 1) {
-        feedback.innerHTML = hint.text;
+        feedback.innerHTML = visual ? bilingual('그림을 한 번 더 살펴봐요', 'Look at the picture again') :
+          bilingual('다시 들어 봐요', 'Listen again');
         feedback.className = 'quiz-feedback is-hint';
-        say([ko('괜찮아요, 힌트를 줄게요'), ...hint.audio]);
+        if (!visual) say([ko('괜찮아요, 힌트를 줄게요'), ...audio]);
         return;
       }
       // 마지막 단계: 정답을 보여 주고 같이 따라 말하기 (그냥 넘어가지 않기)
       locked = true;
+      const enable = $('[data-enable-sound]', body);
+      if (enable) enable.disabled = true;
       const rightBtn = $$('.opt', body).find((x) => options[+x.dataset.i].right);
       markRight(rightBtn, 'is-reveal');
-      record(item, 'wrong');
+      if (!visual) record(item, 'wrong');
       feedback.innerHTML = bilingual(`정답은 ${item.ko}, ${item.en}! 같이 말해 봐요`, `It is ${item.en}. Say it with me!`);
       feedback.className = 'quiz-feedback is-reveal';
       say([ko(`정답은 ${ieyo(item.ko)}. 같이 말해 봐요.`), ko(item.ko), en(item.en)]);
-      { const my = alive; setTimeout(() => my === alive && nextQ(), 3600); }
+      advance(3600);
     }));
   };
   const nextQ = () => {
     n++;
     if (n < ROUND) return ask();
-    setTimeout(flushCelebration, 1800);
+    if (guided) {
+      const friend = OPEN()[0];
+      const label = isTruck() ? ['중장비와 일하러 가요', 'Work with a truck'] : ['친구를 돌보러 가요', 'Care for a friend'];
+      body.innerHTML = `<div class="quiz-end"><div class="end-art">${art(friend, { label: friend.ko })}</div>
+        <p class="end-title">${bilingual('그림 놀이를 마쳤어요!', 'Picture play is done!')}</p>
+        <div class="adventure-actions"><button type="button" class="btn-pill" data-adventure-grow>${bilingual(...label)}${ICON.next}</button>
+        <a class="btn-pill btn-pill--ghost" href="#/">${bilingual('오늘은 여기까지', 'Done for now')}</a></div>
+      </div>`;
+      const next = $('[data-adventure-grow]', body);
+      next.onclick = () => { adventurePhase = 'grow'; location.hash = '#/grow'; };
+      next.focus();
+      say([ko(label[0]), en(label[1])]);
+      return;
+    }
+    const ending = alive;
+    setTimeout(() => ending === alive && flushCelebration(), 1800);
     sfx.fanfare();
     const d = DINOS[Math.floor(Math.random() * openCount())];
     const total = pool.length;
     const done = masteredCount(pool);
-    setTimeout(() => confetti(), 250); body.innerHTML = `<div class="quiz-end">
+    setTimeout(() => ending === alive && confetti(), 250); body.innerHTML = `<div class="quiz-end">
       <div class="end-art">${mascotSVG(d)}</div>
       <p class="end-title">${bilingual(`${got}문제를 맞혔어요! 끝까지 잘했어요`, `You got ${got} right!`)}</p>
       ${learned.length ? `<div class="end-learned"><p>${bilingual('오늘 잘 익힌 낱말', 'Words you know well')}</p>
@@ -1125,7 +1449,7 @@ screens.quiz = () => {
       if (a.k === z.k) {
         found++;
         pair.forEach((x) => { x.classList.add('is-found'); x.disabled = true; });
-        setTimeout(() => { sfx.correct(); say([ko(a.w.ko), en(a.w.en)]); }, 350);
+        setTimeout(() => { if (my === alive) { sfx.correct(); say([ko(a.w.ko), en(a.w.en)]); } }, 350);
         status.innerHTML = bilingual(`찾은 짝 ${found} / ${PAIRS}`, `${found} of ${PAIRS} pairs`);
         if (found === PAIRS) {
           store.addStars(2);
@@ -1133,7 +1457,7 @@ screens.quiz = () => {
             if (my !== alive) return;
             sfx.fanfare();
             const d = DINOS[Math.floor(Math.random() * openCount())];
-            setTimeout(() => confetti(), 250); body.innerHTML = `<div class="quiz-end">
+            setTimeout(() => my === alive && confetti(), 250); body.innerHTML = `<div class="quiz-end">
               <div class="end-art">${mascotSVG(d)}</div>
               <p class="end-title">${bilingual(`${tries}번 만에 짝을 다 찾았어요!`, `All pairs in ${tries} tries!`)}</p>
               <p class="end-progress-text">${bilingual('끝까지 기억해 냈어요. 별 2개!', 'You kept trying. 2 stars!')}</p>
@@ -1163,6 +1487,7 @@ screens.quiz = () => {
     t.dataset.tab === 'match' ? match() : startQuiz();
   }));
   startQuiz();
+  el._cleanup = () => { alive++; };
   return el;
 };
 
@@ -1290,9 +1615,7 @@ screens.trace = () => {
     if (coverage > 0.35 && precision > 0.45) { // 만 4세 손힘에 맞춰 너그럽게
       sfx.correct();
       const ch = sets[set][cur];
-      const first = !store.get().traced.includes(ch);
-      store.addUnique('traced', ch);
-      if (first) store.addStars(1);
+      store.addUnique('traced', ch, 1);
       msg.innerHTML = bilingual('와, 멋지게 썼어요!', 'Wow, well done!');
       msg.className = 'trace-msg is-show is-good';
       say([ko('와, 멋지게 썼어요!'), en('Well done!')]);
@@ -1339,7 +1662,8 @@ screens.baby = () => {
   const egg = () => {
     alive++;
     let taps = 0;
-    const d = OPEN()[Math.floor(Math.random() * OPEN().length)];
+    const friends = EGG_FRIENDS();
+    const d = friends[Math.floor(Math.random() * friends.length)];
     body.innerHTML = `
       <div class="egg-stage">
         <button class="egg${isTruck() ? ' egg--box' : ''}" aria-label="${isTruck() ? '상자를 콕 눌러요 (Tap the box)' : '알을 콕 눌러요 (Tap the egg)'}">
@@ -1398,51 +1722,79 @@ screens.baby = () => {
     { ko: '하양', en: 'white', hex: '#F4F1EA', type: 'plesio', truck: 'crane' },
   ];
   const eunK = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '은' : '는'); };
-  // 색깔: 처음엔 마음대로 눌러 보고, 세 번 누르면 "○○은 어디 있지?" 하고 물어봐요
+  // 첫 질문은 아이가 직접 눌러 본 두 색만. 새 색을 배우면 보기가 세 개까지 넓어져요.
   const color = () => {
     alive++;
     const gen = alive;
-    let taps = 0, ask = null;
+    const tried = new Set();
+    let ask = null, phase = 'explore', previous = null;
     body.innerHTML = `
-      <div class="color-show" aria-live="polite"><p class="color-hint">${bilingual('색깔을 눌러 봐요', 'Tap a color')}</p></div>
+      <div class="color-show" aria-live="polite"><p class="color-hint">${bilingual('두 가지 색을 눌러 봐요', 'Tap two different colors')}</p></div>
       <div class="color-row">${COLORS.map((c, i) => `<button class="color-dot" data-i="${i}" style="--c:${c.hex}" aria-label="${c.ko}, ${c.en}"></button>`).join('')}</div>`;
-    say([ko('색깔을 눌러 봐요'), en('Tap a color!')]);
+    say([ko('두 가지 색을 눌러 봐요'), en('Tap two different colors!')]);
     const show = $('.color-show', body);
-    const artOf = (c) => `<div class="color-dino">${isTruck() ? vehicleSVG(c.truck, { color: c.hex, accent: '#FFF3D6', label: `${c.ko} 중장비` }) : dinoSVG(c.type, { color: c.hex, accent: '#FFF3D6', label: `${c.ko} 공룡` })}</div>`;
+    const buttons = $$('.color-dot', body);
+    const artOf = (c) => `<div class="color-dino">${isTruck() ? vehicleSVG(c.truck, { color: c.hex, accent: '#FFF3D6', label: `${c.ko} 중장비` }) : dinoSVG(c.type, { color: c.hex, accent: '#FFF3D6', label: c.ko })}</div>`;
     const askSay = () => say([ko(`${eunK(ask.ko)} 어디 있지?`), en(`Where is ${ask.en}?`)]);
+    const explore = () => {
+      if (gen !== alive) return;
+      phase = 'explore';
+      ask = null;
+      buttons.forEach((b) => {
+        b.hidden = false; b.disabled = false;
+        b.classList.remove('is-on', 'is-wrong');
+      });
+      show.innerHTML = `<p class="color-hint">${bilingual('다른 색깔도 눌러 봐요', 'Try another color')}</p>`;
+    };
     const question = () => {
       if (gen !== alive) return;
-      const pool = COLORS.filter((c) => c !== ask);
-      ask = pool[Math.floor(Math.random() * pool.length)];
-      $$('.color-dot', body).forEach((x) => x.classList.remove('is-on', 'is-wrong'));
-      show.innerHTML = `<p class="color-ask">${bilingual(`${eunK(ask.ko)} 어디 있지?`, `Where is ${ask.en}?`)}</p>
-        <button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`;
-      $('[data-replay]', show).onclick = askSay;
-      askSay();
+      phase = 'question';
+      const candidates = shuffle([...tried].filter((c) => c !== previous));
+      ask = candidates[0];
+      previous = ask;
+      const choices = [ask, ...shuffle([...tried].filter((c) => c !== ask)).slice(0, 2)];
+      buttons.forEach((b, i) => {
+        b.hidden = !choices.includes(COLORS[i]); b.disabled = false;
+        b.classList.remove('is-on', 'is-wrong');
+      });
+      const visual = !store.get().sound;
+      show.innerHTML = `<p class="color-ask">${visual ? bilingual('같은 색깔을 찾아요', 'Find the same color') :
+        bilingual(`${eunK(ask.ko)} 어디 있지?`, `Where is ${ask.en}?`)}</p>
+        ${visual ? artOf(ask) : `<button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`}
+        <button type="button" class="btn-pill btn-pill--ghost color-explore" data-color-explore>${bilingual('다른 색깔 보기', 'Explore more colors')}</button>`;
+      $('[data-color-explore]', show).onclick = explore;
+      if (!visual) { $('[data-replay]', show).onclick = askSay; askSay(); }
     };
-    $$('.color-dot', body).forEach((b) => (b.onclick = () => {
-      const c = COLORS[+b.dataset.i];
-      if (ask) {
-        if (c === ask) {
-          sfx.correct(); store.addStars(1);
-          b.classList.add('is-on');
-          show.innerHTML = `${artOf(c)}<p class="baby-name" style="--c:${c.hex}">${bilingual(`맞아요! ${c.ko}`, `Yes! ${c.en}`)}</p>`;
-          hop($('.color-dino', show));
-          say([ko(`맞아요! ${c.ko}!`), en(c.en)]);
-          laterTab(question, 2400);
-        } else {
+    buttons.forEach((b, i) => (b.onclick = () => {
+      const c = COLORS[i];
+      if (phase === 'feedback' || b.hidden) return;
+      if (phase === 'question') {
+        if (c !== ask) {
           sfx.wrong(); b.classList.add('is-wrong'); hop(b);
           say([ko(`이건 ${ieyo(c.ko)}.`), en(c.en)]);
+          return;
         }
+        phase = 'feedback';
+        buttons.forEach((x) => { x.disabled = true; });
+        sfx.correct(); store.addStars(1);
+        b.classList.add('is-on');
+        show.innerHTML = `${artOf(c)}<p class="baby-name" style="--c:${c.hex}">${bilingual(`맞아요! ${c.ko}`, `Yes! ${c.en}`)}</p>`;
+        hop($('.color-dino', show));
+        say([ko(`맞아요! ${c.ko}!`), en(c.en)]);
+        laterTab(question, 2400);
         return;
       }
-      taps++;
-      $$('.color-dot', body).forEach((x) => x.classList.toggle('is-on', x === b));
+      tried.add(c);
+      buttons.forEach((x) => x.classList.toggle('is-on', x === b));
       sfx.pop();
       show.innerHTML = `${artOf(c)}<p class="baby-name" style="--c:${c.hex}">${bilingual(c.ko, c.en)}</p>`;
       hop($('.color-dino', show));
       say([ko(c.ko), en(c.en)]);
-      if (taps === 3) laterTab(question, 2200);
+      if (tried.size >= 2) {
+        phase = 'feedback';
+        buttons.forEach((x) => { x.disabled = true; });
+        laterTab(question, 1700);
+      }
     }));
   };
 
@@ -1495,7 +1847,21 @@ screens.baby = () => {
 // 9) 중장비: 보고 듣고(일하는 모습), '누가 할까요?' 고르기
 const ieyo = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '이에요' : '예요'); };
 const WORK_MS = 2400;
-const work = (art) => { art.classList.remove('is-work'); void art.offsetWidth; art.classList.add('is-work'); clearTimeout(art._w); art._w = setTimeout(() => art.classList.remove('is-work'), WORK_MS); };
+const workTimers = new WeakMap();
+const stopWork = (art) => {
+  if (!art) return;
+  clearTimeout(workTimers.get(art));
+  workTimers.delete(art);
+  art.classList.remove('is-work');
+};
+const work = (art) => {
+  if (!art) return;
+  stopWork(art);
+  if (reduced()) return;
+  void art.offsetWidth;
+  art.classList.add('is-work');
+  workTimers.set(art, setTimeout(() => stopWork(art), WORK_MS));
+};
 screens.trucks = () => {
   const el = h(`<section class="screen trucks">
     ${header('중장비 도감', 'Truck Book', '#E9A23B')}
@@ -1519,6 +1885,7 @@ screens.trucks = () => {
     const card = $('.truck-card', body);
     let line = 0;
     const render = () => {
+      stopWork($('.card-art', card));
       const v = VEHICLES[idx];
       saveIdx('trucks', idx);
       const lines = jobLines(v);
@@ -1576,7 +1943,7 @@ screens.trucks = () => {
         if (o === v) {
           locked = true; solved++;
           b.classList.add('is-right'); sfx.engine(); work(b); store.addStars(1);
-          setTimeout(() => sfx.correct(), 500);
+          laterTab(() => sfx.correct(), 500);
           say([ko(`맞아요! ${ieyo(v.ko)}.`), ko(v.job), en(v.en)]);
           laterTab(round, 3400);
         } else {
@@ -1605,13 +1972,18 @@ screens.trucks = () => {
 // - 만 4세용이라 아프거나 떠나는 일은 없어요. 오래 못 보면 시무룩할 뿐, 돌봐 주면 금방 웃어요.
 // - 다른 놀이에서 모은 별도 자라는 힘이 돼요. 기록은 기기에 저장돼요.
 const GROW_STAGES = [
-  { at: 0, ko: '알', en: 'Egg', size: 0 },
-  { at: 4, ko: '아기 공룡', en: 'Baby', size: 0.5 },
-  { at: 12, ko: '꼬마 공룡', en: 'Little one', size: 0.66 },
-  { at: 24, ko: '어른 공룡', en: 'Grown-up', size: 0.84 },
-  { at: 40, ko: '공룡 왕', en: 'Dino king', size: 1 },
+  { at: 0, ko: '알', en: 'Egg', short: '알', ico: '🥚', size: 0 },
+  { at: 4, ko: '아기 공룡', en: 'Baby', short: '아기', ico: '🐣', size: 0.5 },
+  { at: 12, ko: '꼬마 공룡', en: 'Little one', short: '꼬마', ico: '🐾', size: 0.66 },
+  { at: 24, ko: '어른 공룡', en: 'Grown-up', short: '어른', ico: '🌿', size: 0.84 },
+  { at: 40, ko: '공룡 왕', en: 'Dino king', short: '왕', ico: '👑', size: 1 },
 ];
 const FLOORS = 10, PER_FLOOR = 3;
+const floorOf = (pts) => Math.min(FLOORS, Math.max(0, Math.floor(pts / PER_FLOOR)));
+const floorPhase = (floors) => floors === 0 ? ['🗺️', '기초 공사', 'Lay the foundation']
+  : floors < 4 ? ['🧱', '낮은 층 쌓기', 'Build the lower floors']
+  : floors < FLOORS - 1 ? ['🏗️', '높은 층 올리기', 'Raise the upper floors']
+  : floors < FLOORS ? ['🏠', '지붕 올리기', 'Raise the roof'] : ['🚩', '건물 완성!', 'Building complete!'];
 const HOUR = 3600e3;
 // 필요한 것들: 시간당 줄어드는 양(decay), 돌보면 채워지는 양(gain)
 const NEEDS = {
@@ -1646,26 +2018,37 @@ const growState = (key, truck) => {
 const growPoints = (g) => g.care + Math.max(0, store.get().stars - g.start);
 
 screens.grow = () => {
+  const guided = adventurePhase === 'grow';
   const truck = isTruck();
   const key = truck ? 'build' : 'grow';
   const NEED = NEEDS[truck ? 'truck' : 'dino'];
   let g = growState(key, truck);
   if (!g.kind) {
-    const pool = truck ? VEHICLES.filter((v) => ['excavator', 'mixer', 'crane', 'dump', 'loader', 'bulldozer'].includes(v.id)) : OPEN();
+    const pool = truck ? VEHICLES.filter((v) => ['excavator', 'mixer', 'crane', 'dump', 'loader', 'bulldozer'].includes(v.id)) : EGG_FRIENDS();
     g.kind = pool[Math.floor(Math.random() * pool.length)].id;
   }
   if (truck && !VEHICLES.some((v) => v.id === g.kind)) g.kind = 'excavator';
   const save = () => { g.t = Date.now(); store.set({ [key]: g }); };
   save();
   const pet = truck ? VEHICLES.find((v) => v.id === g.kind) : dinoById(g.kind);
+  const inDen = !truck && pet.type === 'mammal'; // 기존 스밀로돈의 저장 기록은 그대로 보존
+  const stageOf = (pts) => GROW_STAGES.reduce((k, st, i) => (pts >= st.at ? i : k), 0);
+  const hatched = () => truck || growPoints(g) >= GROW_STAGES[1].at;
+  const lowest = (limit = LOW) => NEED.filter((n) => g.needs[n.id] < limit).sort((a, b) => g.needs[a.id] - g.needs[b.id])[0];
+  const mood = () => (g.sleeping ? 'sleep' : lowest() ? 'sad' : Object.values(g.needs).every((v) => v >= 70) ? 'happy' : 'ok');
+  const habitatState = () => ({ stage: stageOf(growPoints(g)), sleeping: !!g.sleeping, inDen, mood: mood() });
+  let lastHabitat = truck ? null : JSON.stringify(habitatState());
   const el = h(`<section class="screen grow${truck ? ' grow--truck' : ''}">
     ${truck ? header('건물 짓기', 'Build', '#E9A23B') : header('공룡 키우기', 'Raise a dino', '#6BB38A')}
+    ${guided ? `<div class="adventure-progress adventure-actions">${bilingual(truck ? '2 / 2 · 중장비랑 일해 봐요' : '2 / 2 · 친구를 한 번 돌봐요', truck ? '2 / 2 · Work with your truck' : '2 / 2 · Care for your friend')}
+      <a class="btn-pill btn-pill--ghost" href="#/" data-adventure-finish>${bilingual('오늘은 여기까지', 'Done for now')}${ICON.check}</a></div>` : ''}
     <div class="grow-body">
-      <div class="grow-stage" aria-live="polite"><div class="grow-pet"></div><p class="grow-bubble" hidden></p><div class="grow-mess"></div></div>
+      <div class="grow-stage">${truck ? '' : habitatSVG(habitatState())}<div class="grow-pet">${truck ? '<div class="grow-build-art"></div><div class="grow-worker-slot"></div>' : ''}</div><p class="grow-bubble" hidden></p><div class="grow-mess"></div></div>
       <div class="grow-side">
         <p class="grow-title"></p>
+        <div class="grow-guide"><span class="grow-guide-icon" aria-hidden="true"></span><div class="grow-guide-copy"><p class="grow-guide-title"></p><p class="grow-guide-tip"></p></div></div>
         <div class="need-list" role="list"></div>
-        <div class="grow-progress"><span class="grow-progress-label"></span><div class="grow-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div></div>
+        <div class="grow-progress"><span id="grow-progress-label" class="grow-progress-label"></span><div class="grow-meter" role="progressbar" aria-labelledby="grow-progress-label" aria-valuemin="0" aria-valuemax="100"><span></span></div><ol class="grow-milestones${truck ? ' grow-milestones--build' : ''}" role="list" aria-label="${truck ? '건물 층수 · Building floors' : '성장 단계 · Growth stages'}"></ol></div>
         <div class="grow-actions"></div>
         <p class="grow-count"></p>
       </div>
@@ -1673,7 +2056,14 @@ screens.grow = () => {
   </section>`);
   const stageEl = $('.grow-stage', el), petEl = $('.grow-pet', el), bubble = $('.grow-bubble', el), messEl = $('.grow-mess', el);
   const titleEl = $('.grow-title', el), needList = $('.need-list', el), meter = $('.grow-meter', el), progLabel = $('.grow-progress-label', el);
-  const actions = $('.grow-actions', el), countEl = $('.grow-count', el);
+  const actions = $('.grow-actions', el), countEl = $('.grow-count', el), milestones = $('.grow-milestones', el);
+  const guide = $('.grow-guide', el), guideIcon = $('.grow-guide-icon', guide), guideTitle = $('.grow-guide-title', guide), guideTip = $('.grow-guide-tip', guide);
+  const buildArt = $('.grow-build-art', petEl), workerSlot = $('.grow-worker-slot', petEl);
+  const fragments = new WeakMap();
+  const setFragment = (node, key, html) => {
+    if (fragments.get(node) !== key) { fragments.set(node, key); node.innerHTML = html(); }
+  };
+  const setHTML = (node, html) => setFragment(node, html, () => html);
 
   // 돌보기 버튼: 채우는 게이지(fill), 채우는 양(gain), 꽉 찼을 때 사양하는 말(full)
   const ACT = truck
@@ -1686,112 +2076,203 @@ screens.grow = () => {
       { id: 'play', ico: '⚽', fill: 'fun', gain: 35, ko: '놀아 주기', en: 'Play', say: ['헤헤, 신나요!', 'Hehe, fun!'], full: ['조금 쉬었다 놀래요!', 'Let me rest a bit!'] },
       { id: 'sleep', ico: '🌙', fill: 'sleep', ko: '재우기', en: 'Sleep', full: ['아직 안 졸려요!', 'I am not sleepy!'] }];
   const WORK = [{ v: 'excavator', ko: '영차영차, 땅을 파요!', en: 'Dig, dig!' }, { v: 'mixer', ko: '빙글빙글, 시멘트를 부어요!', en: 'Pour the cement!' }, { v: 'crane', ko: '번쩍! 높이 올려요!', en: 'Lift it up!' }];
-  let workIdx = 0;
+  let workIdx = 0, activeWorker = null, growWorkEnd = 0;
+  const stopGrowWork = () => {
+    clearTimeout(growWorkEnd);
+    const shown = $('.grow-truck', petEl);
+    stopWork(shown);
+    activeWorker = null;
+  };
   // 익룡은 '하늘의 왕', 수장룡은 '바다의 왕' (공룡이 아니에요)
   const notDino = !truck && ['ptero', 'plesio', 'mammal'].includes(pet.type);
+  const restingWords = () => inDen ? [ko('아기가 굴에서 쉬고 있어요!'), en('The cub is resting in its den!')] :
+    [ko('알이 꿈틀꿈틀!'), en('The egg is wiggling!')];
   const stageLabel = (i) => {
     const x = GROW_STAGES[i];
     if (!notDino) return x;
+    if (inDen && i === 0) return { ...x, ko: '굴 속 아기', en: 'Cub in the den', short: '굴', ico: '🪨' };
     if (i === 4) return pet.type === 'ptero' ? { ...x, ko: '하늘의 왕', en: 'Sky king' } : pet.type === 'mammal' ? { ...x, ko: '얼음 시대의 왕', en: 'Ice Age king' } : { ...x, ko: '바다의 왕', en: 'Sea king' };
+    if (i === 1) return { ...x, ko: inDen ? '아기' : '아기 친구', ico: inDen ? '🐾' : x.ico };
     return i > 0 ? { ...x, ko: x.ko.replace(' 공룡', '') } : x;
   };
-  const stageOf = (pts) => GROW_STAGES.reduce((k, st, i) => (pts >= st.at ? i : k), 0);
-  const hatched = () => truck || growPoints(g) >= GROW_STAGES[1].at;
-  const lowest = () => NEED.filter((n) => g.needs[n.id] < LOW).sort((a, b) => g.needs[a.id] - g.needs[b.id])[0];
-  const mood = () => (g.sleeping ? 'sleep' : lowest() ? 'sad' : Object.values(g.needs).every((v) => v >= 70) ? 'happy' : 'ok');
-
-  const building = (floors, doneNow) => {
-    const fh = 22, w = 150, x = 125, base = 270;
-    const fl = Array.from({ length: floors }, (_, i) => {
-      const y = base - (i + 1) * fh;
-      return `<g class="floor" style="--i:${i}"><rect x="${x}" y="${y}" width="${w}" height="${fh}" fill="${['#F6C8A8', '#F3D9A4', '#CFE0F0', '#E4D2F2'][i % 4]}" stroke="#B98F6A" stroke-width="2.5"/>
-        ${[0, 1, 2, 3].map((k) => `<rect x="${x + 14 + k * 34}" y="${y + 5}" width="20" height="12" rx="2" fill="#FFF8E8" stroke="#B98F6A" stroke-width="1.5"/>`).join('')}</g>`;
-    }).join('');
-    const top = base - floors * fh;
-    return `<svg class="build-svg" viewBox="0 0 400 300" role="img" aria-label="${floors}층 건물">
-      <rect x="0" y="270" width="400" height="30" fill="#E9CFAB"/>
-      <rect x="${x - 10}" y="266" width="${w + 20}" height="8" rx="3" fill="#C9B6A2"/>
-      ${fl}
-      ${doneNow ? `<path d="M${x - 8} ${top} L${x + w / 2} ${top - 40} L${x + w + 8} ${top} Z" fill="#EE8763" stroke="#B9624A" stroke-width="2.5"/>
-        <path d="M${x + w / 2} ${top - 40} v-26" stroke="#8C6A57" stroke-width="3"/><path d="M${x + w / 2} ${top - 66} l24 7 l-24 7 z" fill="#F2B84B"/>` : ''}
-    </svg>`;
-  };
-
   const needsHTML = () => NEED.map((n) => {
     const v = Math.round(g.needs[n.id]);
     const pips = Math.ceil(v / 25);
-    return `<div class="need${v < LOW ? ' is-low' : ''}" data-need="${n.id}" role="listitem" aria-label="${n.ko} ${pips}/4">
+    return `<div class="need${g.needs[n.id] < LOW ? ' is-low' : ''}" data-need="${n.id}" role="listitem" aria-label="${n.ko} ${pips}/4">
       <span class="need-ico" aria-hidden="true">${n.ico}</span>${bilingual(n.ko, n.en)}
       <span class="need-pips" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="${i < pips ? 'on' : ''}"></i>`).join('')}</span></div>`;
   }).join('');
 
-  const renderActions = () => {
-    actions.innerHTML = ACT.map((a) => {
-      const ico = a.id === 'work' ? vehicleSVG(WORK[workIdx].v, { ...VEHICLES.find((x) => x.id === WORK[workIdx].v), noShadow: true }) : a.ico;
-      const label = a.id === 'sleep' && g.sleeping ? ['깨우기', 'Wake up'] : a.id === 'rest' && g.sleeping ? ['다시 일하러', 'Back to work'] : [a.ko, a.en];
-      return `<button class="grow-act${a.id === 'work' ? ' grow-act--work' : ''}" data-act="${a.id}"><span class="grow-act-ico" aria-hidden="true">${ico}</span>${bilingual(label[0], label[1])}</button>`;
-    }).join('');
+  const carePrompts = {
+    food: ['먹이 버튼을 눌러 한 입 줘요.', 'Tap Feed to give your friend a bite.'],
+    clean: ['목욕 버튼을 눌러 씻겨 줘요.', 'Tap Bath to wash your friend.'],
+    fun: ['공 버튼을 눌러 같이 놀아요.', 'Tap Play to play together.'],
+    sleep: ['달 버튼을 눌러 잠들게 해요.', 'Tap Sleep to help your friend rest.'],
+    fuel: ['연료 넣기 버튼을 눌러요.', 'Tap Fuel up.'],
+    maint: ['정비하기 버튼을 눌러요.', 'Tap Repair.'],
+    parts: ['소모품 교체 버튼을 눌러요.', 'Tap New parts.'],
+  };
+  const renderGuide = (pts) => {
+    let tip;
+    if (truck) {
+      const floors = floorOf(pts), [icon, phase, phaseEn] = floorPhase(floors);
+      const need = lowest(), held = lowest(15);
+      tip = floors === FLOORS ? ['complete', icon, '우리 건물이 완성됐어요!', 'We finished the building!',
+        '한 채 더 짓고 싶으면 새 건물 버튼을 눌러요.', 'Tap Build a new one if you want to build again.', 'new']
+        : need ? [held ? 'held' : 'slow', need.ico, held ? '잠깐, 공사를 쉬어요' : '천천히 짓고 있어요', held ? 'Work is on hold' : 'Work is going slowly',
+          ...carePrompts[need.id], ACT.find((a) => a.fill === need.id).id]
+        : ['work', icon, phase, phaseEn, '일하기 버튼을 눌러 다음 층을 지어요.', 'Tap Work to build the next floor.', 'work'];
+    } else if (g.sleeping) {
+      tip = ['sleep', '💤', '친구가 자고 있어요', 'Your friend is sleeping',
+        '기운이 차면 스스로 일어나요. 지금 깨우고 싶으면 달 버튼을 눌러요.', 'Your friend will wake up when rested. Tap Wake up to wake them now.', 'sleep'];
+    } else if (!hatched()) {
+      tip = inDen ? ['warm', '🪨', '굴에서 쉬는 아기', 'A cub resting in the den',
+        '먹이 버튼을 눌러 굴 속 아기를 돌봐요.', 'Tap Feed to care for the cub in its den.', 'feed']
+        : ['warm', '🥚', '알을 따뜻하게 해요', 'Keep the egg warm',
+          '먹이 버튼을 눌러 알을 따뜻하게 품어 줘요.', 'Tap Feed to keep the egg warm.', 'feed'];
+    } else {
+      const need = lowest(70);
+      if (g.mess && (!need || g.needs[need.id] >= LOW || need.id === 'clean')) {
+        tip = ['mess', '🫧', '바닥을 깨끗하게 해요', 'Let’s tidy up',
+          '바닥의 똥을 눌러 치워요.', 'Tap the poop on the ground to clean it up.', null];
+      } else if (need) {
+        const a = ACT.find((x) => x.fill === need.id);
+        tip = ['care', a.ico, ...need.call, ...carePrompts[need.id], a.id];
+      } else if (stageOf(pts) === GROW_STAGES.length - 1) {
+        tip = ['complete', '👑', '친구가 다 자랐어요!', 'Your friend is all grown up!',
+          '또 키우고 싶으면 새 알 버튼을 눌러요.', 'Tap Raise a new egg if you want to raise another.', 'new'];
+      } else {
+        tip = ['healthy', '⭐', '친구가 잘 지내요', 'Your friend is doing well',
+          '다른 놀이에서 모은 별도 친구를 자라게 해요.', 'Stars from other games help your friend grow.', null];
+      }
+    }
+    const [state, icon, titleKo, titleEn, tipKo, tipEn, action] = tip;
+    guide.dataset.guide = state;
+    setHTML(guideIcon, icon);
+    setHTML(guideTitle, bilingual(titleKo, titleEn));
+    setHTML(guideTip, bilingual(tipKo, tipEn));
+    $$('[data-act], [data-new]', actions).forEach((b) =>
+      b.classList.toggle('is-suggested', !!action && (b.dataset.act === action || action === 'new' && b.getAttribute('data-new') !== null)));
+    messEl.classList.toggle('is-suggested', state === 'mess');
   };
 
+  const renderActions = (doneNow = false) => {
+    const buttons = ACT.map((a) => `<button type="button" class="grow-act${a.id === 'work' ? ' grow-act--work' : ''}" data-act="${a.id}"><span class="grow-act-ico" aria-hidden="true">${a.ico || ''}</span><span class="grow-act-label">${bilingual(a.ko, a.en)}</span></button>`).join('');
+    const newButton = `<button type="button" class="btn-pill grow-new" data-new>${ICON.again}${truck ? bilingual('새 건물 짓기', 'Build a new one') : bilingual('새 알 키우기', 'Raise a new egg')}</button>`;
+    setHTML(actions, `${truck && doneNow ? '' : buttons}${doneNow ? newButton : ''}`);
+    const workIcon = $('[data-act=work] .grow-act-ico', actions);
+    if (workIcon) {
+      const next = VEHICLES.find((x) => x.id === WORK[workIdx].v);
+      setFragment(workIcon, next.id, () => vehicleSVG(next.id, { ...next, noShadow: true }));
+    }
+    const sleepLabel = $('[data-act=sleep] .grow-act-label', actions);
+    if (sleepLabel) setHTML(sleepLabel, g.sleeping ? bilingual('깨우기', 'Wake up') : bilingual('재우기', 'Sleep'));
+    const fresh = $('[data-new]', actions);
+    if (fresh) fresh.onclick = () => {
+      // done은 이미 마치고 다음 새 판을 시작한 횟수예요. 현재 판은 표시만 더하고 여기서만 저장해요.
+      g = { ...g, care: 0, start: store.get().stars, done: g.done + 1 };
+      if (!truck) {
+        const pool = EGG_FRIENDS();
+        Object.assign(g, { kind: pool[Math.floor(Math.random() * pool.length)].id, born: Date.now(), needs: freshNeeds(false), mess: 0 });
+      }
+      save(); sfx.pop(); route();
+    };
+  };
+  const renderWorker = () => {
+    const worker = activeWorker || pet;
+    setFragment(workerSlot, worker.id, () => `<div class="grow-truck">${vehicleSVG(worker.id, { ...worker, noShadow: true, label: worker.ko })}</div>`);
+  };
+  const milestone = (label, icon, index, currentStep, complete) => {
+    const current = index === currentStep;
+    return `<li class="grow-milestone${current ? ' is-current' : ''}${complete ? ' is-complete' : ''}"${current ? ' aria-current="step"' : ''}><span class="${truck ? 'grow-floor-number' : 'grow-milestone-icon'}" aria-hidden="true">${icon}</span>${label}</li>`;
+  };
+  let lastFloors = null;
   const render = (bump) => {
     const pts = growPoints(g);
-    const m = mood();
-    stageEl.dataset.mood = m;
+    stageEl.dataset.mood = mood();
     stageEl.classList.toggle('is-night', !!g.sleeping);
-    needList.innerHTML = needsHTML();
-    // 부르는 말풍선
+    setHTML(needList, needsHTML());
+    // 부르는 말풍선: 필요한 게 바뀌었을 때에만 갱신해요.
     const low = lowest();
-    bubble.hidden = !(low && !g.sleeping && hatched());
-    if (!bubble.hidden) bubble.innerHTML = `<span aria-hidden="true">${low.ico}</span>${bilingual(low.call[0], low.call[1])}`;
-    if (g.sleeping) { bubble.hidden = false; bubble.innerHTML = `<span aria-hidden="true">💤</span>${bilingual('쿨쿨…', 'Zzz…')}`; }
-    // 똥(공룡): 누르면 치워요
-    messEl.innerHTML = Array.from({ length: g.mess || 0 }, (_, i) => `<button class="mess" data-mess="${i}" aria-label="${truck ? '흙 치우기' : '똥 치우기'}">${truck ? '🟤' : '💩'}</button>`).join('');
+    bubble.hidden = !(g.sleeping || low && hatched());
+    if (g.sleeping) setHTML(bubble, `<span aria-hidden="true">💤</span>${bilingual('쿨쿨…', 'Zzz…')}`);
+    else if (!bubble.hidden) setHTML(bubble, `<span aria-hidden="true">${low.ico}</span>${bilingual(low.call[0], low.call[1])}`);
+    setHTML(messEl, Array.from({ length: g.mess || 0 }, (_, i) => `<button type="button" class="mess" data-mess="${i}" aria-label="똥 치우기 · Clean up">💩</button>`).join(''));
+    const setProgress = (label, pct, detail) => {
+      setHTML(progLabel, label);
+      meter.firstElementChild.style.setProperty('--p', pct / 100);
+      meter.setAttribute('aria-valuenow', pct);
+      meter.setAttribute('aria-valuetext', detail);
+    };
     if (truck) {
-      const floors = Math.min(FLOORS, Math.floor(pts / PER_FLOOR));
-      const doneNow = floors >= FLOORS;
-      petEl.innerHTML = `${building(floors, doneNow)}<div class="grow-truck${m === 'sad' ? ' is-sad' : ''}">${vehicleSVG(pet.id, { ...pet, noShadow: true, label: pet.ko })}</div>`;
-      titleEl.innerHTML = doneNow ? bilingual(`${pet.ko}와 함께 건물 완성!`, 'Finished!') : (floors ? bilingual(`${pet.ko}랑 ${floors}층까지 지었어요`, `${floors} floor${floors === 1 ? '' : 's'} built`) : bilingual('아직 한 층도 안 지었어요', 'No floors yet'));
-      const pct = doneNow ? 100 : Math.round(((pts % PER_FLOOR) / PER_FLOOR) * 100);
-      progLabel.innerHTML = bilingual('다음 층까지', 'Next floor');
-      meter.firstElementChild.style.setProperty('--p', pct / 100); meter.setAttribute('aria-valuenow', pct);
-      countEl.innerHTML = g.done ? bilingual(`내가 지은 건물 ${g.done}채`, `${g.done} buildings built`) : '';
-      if (doneNow) {
-        actions.innerHTML = `<button class="btn-pill" data-new>${ICON.again}${bilingual('새 건물 짓기', 'Build a new one')}</button>`;
-        $('[data-new]', el).onclick = () => { g = { ...g, care: 0, start: store.get().stars, done: g.done + 1 }; save(); sfx.pop(); route(); };
+      const floors = floorOf(pts), doneNow = floors === FLOORS;
+      const [, phase, phaseEn] = floorPhase(floors);
+      if (floors !== lastFloors) {
+        const newFloor = !reduced() && bump && lastFloors !== null && floors > lastFloors;
+        buildArt.innerHTML = constructionSVG({ floors, totalFloors: FLOORS, done: doneNow, newFloor: !!newFloor });
+        lastFloors = floors;
       }
-      if (bump) $$('.floor', petEl).at(-1)?.classList.add('is-new');
+      renderWorker();
+      setHTML(titleEl, doneNow ? bilingual(`${pet.ko}하고 건물 완성!`, 'Building finished!')
+        : bilingual(`${floors}층 / ${FLOORS}층 완성`, `${floors} of ${FLOORS} floors built`));
+      const pct = doneNow ? 100 : Math.round(((pts % PER_FLOOR) / PER_FLOOR) * 100);
+      setProgress(doneNow ? bilingual('지붕까지 완성!', 'All the way to the roof!')
+        : bilingual(`${phase} · ${floors + 1}층까지`, `${phaseEn} · To floor ${floors + 1}`), pct,
+        doneNow ? `${FLOORS}층 완성 · All ${FLOORS} floors built` : `${floors + 1}층까지 ${pct}% · ${pct}% to floor ${floors + 1}`);
+      setHTML(milestones, Array.from({ length: FLOORS }, (_, i) => {
+        const n = i + 1, state = n <= floors ? ['완성', 'built'] : n === floors + 1 ? ['다음', 'next'] : ['미완성', 'not built'];
+        return milestone(`<span class="grow-milestone-sr">${n}층 ${state[0]} · Floor ${n} ${state[1]}</span>`, n, n, floors + 1, n <= floors);
+      }).join(''));
+      const built = g.done + Number(doneNow);
+      setHTML(countEl, built ? bilingual(`내가 지은 건물 ${built}채`, `${built} building${built === 1 ? '' : 's'} built`) : '');
+      renderActions(doneNow);
+      renderGuide(pts);
       return;
     }
-    const k = stageOf(pts);
-    const st = stageLabel(k), nx = k < 4 ? stageLabel(k + 1) : null;
+    const nextHabitat = habitatState(), habitatKey = JSON.stringify(nextHabitat);
+    if (lastHabitat !== habitatKey) {
+      stageEl.replaceChild(h(habitatSVG(nextHabitat)), $('.grow-habitat', stageEl));
+      lastHabitat = habitatKey;
+    }
+    const k = stageOf(pts), st = stageLabel(k), nx = k < GROW_STAGES.length - 1 ? stageLabel(k + 1) : null;
     stageEl.style.setProperty('--size', st.size);
-    petEl.innerHTML = k === 0
-      ? `<svg class="grow-egg" viewBox="0 0 200 240" aria-label="알"><ellipse cx="100" cy="226" rx="66" ry="9" fill="#1F2D3A" opacity=".12"/>
+    setFragment(petEl, k > 0 ? k : inDen ? 'den' : pts >= 2 ? 'cracked' : 'egg', () => k === 0 && inDen
+      ? `<svg class="grow-egg grow-den" viewBox="0 0 200 240" role="img" aria-label="굴 속 아기 스밀로돈 · Smilodon cub">
+          <path d="M15 212Q18 73 100 54Q183 74 185 212Z" fill="#967C69" stroke="#7B6554" stroke-width="5"/>
+          <path d="M52 212Q53 112 100 110Q148 112 148 212Z" fill="#57443C"/>
+          <path d="M41 213Q99 193 159 213" fill="none" stroke="#DFC395" stroke-width="8" stroke-linecap="round"/>
+        </svg>`
+      : k === 0
+      ? `<svg class="grow-egg" viewBox="0 0 200 240" role="img" aria-label="알 · Egg"><ellipse cx="100" cy="226" rx="66" ry="9" fill="#1F2D3A" opacity=".12"/>
           <path d="M100 14 C150 14 182 96 182 148 C182 196 146 224 100 224 C54 224 18 196 18 148 C18 96 50 14 100 14 Z" fill="#FFF3D6" stroke="#E2C98F" stroke-width="5"/>
           <g fill="${pet.color}" opacity=".55"><ellipse cx="70" cy="110" rx="14" ry="10"/><ellipse cx="128" cy="86" rx="10" ry="8"/><ellipse cx="132" cy="168" rx="16" ry="11"/></g>
           ${pts >= 2 ? '<path d="M96 40 l10 18 l-12 14 l12 16" fill="none" stroke="#8C6A57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`
-      : `<div class="grow-dino">${k === 4 ? '<span class="grow-crown" aria-hidden="true">👑</span>' : ''}${dinoSVG(pet.type, { ...pet, label: pet.ko })}</div>`;
+      : `<div class="grow-dino">${!nx ? '<span class="grow-crown" aria-hidden="true">👑</span>' : ''}${dinoSVG(pet.type, { ...pet, label: pet.ko })}</div>`);
     const days = Math.max(1, Math.floor((Date.now() - (g.born || Date.now())) / (24 * HOUR)) + 1);
-    titleEl.innerHTML = bilingual(k === 0 ? `${iga(pet.ko)} 알 속에 있어요` : `${pet.ko} · ${st.ko}`, k === 0 ? `${pet.en} is in the egg` : `${pet.en} · ${st.en}`)
-      + `<span class="grow-age">${bilingual(`${days}일째`, `Day ${days}`)}</span>`;
+    setHTML(titleEl, bilingual(
+      k === 0 ? `${iga(pet.ko)} ${inDen ? '굴에서 쉬고 있어요' : '알 속에 있어요'}` : `${pet.ko} · ${st.ko}`,
+      k === 0 ? `${pet.en} is ${inDen ? 'resting in the den' : 'in the egg'}` : `${pet.en} · ${st.en}`)
+      + `<span class="grow-age">${bilingual(`${days}일째`, `Day ${days}`)}</span>`);
     const pct = nx ? Math.round(((pts - st.at) / (nx.at - st.at)) * 100) : 100;
-    progLabel.innerHTML = nx ? bilingual(`${iga(nx.ko)} 되기까지`, `To ${nx.en.toLowerCase()}`) : bilingual('다 컸어요!', 'All grown up!');
-    meter.firstElementChild.style.setProperty('--p', pct / 100); meter.setAttribute('aria-valuenow', pct);
-    countEl.innerHTML = g.done ? bilingual(`내가 키운 공룡 ${g.done}마리`, `${g.done} dinos raised`) : '';
-    if (!nx && !$('[data-new]', el)) {
-      actions.insertAdjacentHTML('beforeend', `<button class="btn-pill grow-new" data-new>${ICON.again}${bilingual('새 알 키우기', 'Raise a new egg')}</button>`);
-      $('[data-new]', el).onclick = () => { const pool = OPEN(); g = { ...g, care: 0, start: store.get().stars, done: g.done + 1, kind: pool[Math.floor(Math.random() * pool.length)].id, born: Date.now(), needs: freshNeeds(false), mess: 0 }; save(); sfx.pop(); route(); };
-    }
-    if (bump) { const a = $('.grow-dino, .grow-egg', petEl); a?.classList.add('is-hop'); }
+    setProgress(nx ? bilingual(`다음: ${nx.ko}`, `Next: ${nx.en}`) : bilingual('다 컸어요!', 'All grown up!'), pct,
+      nx ? `${nx.ko}까지 ${pct}% · ${pct}% to ${nx.en}` : '다 컸어요! · All grown up!');
+    setHTML(milestones, GROW_STAGES.map((_, i) => {
+      const s = stageLabel(i);
+      return milestone(bilingual(s.short, s.en), s.ico, i, k, i < k || !nx);
+    }).join(''));
+    setHTML(countEl, g.done ? bilingual(`내가 키운 친구 ${g.done}마리`, `${g.done} friend${g.done === 1 ? '' : 's'} raised`) : '');
+    renderActions(!nx);
+    renderGuide(pts);
+    if (bump) { const a = $('.grow-dino, .grow-egg', petEl); if (a) hop(a); }
   };
 
   const hop = (b) => { b.classList.remove('is-hop'); void b.offsetWidth; b.classList.add('is-hop'); };
   const levelUp = (before) => {
     const pts = growPoints(g);
-    const after = truck ? Math.floor(pts / PER_FLOOR) : stageOf(pts);
+    const after = truck ? floorOf(pts) : stageOf(pts);
     if (after <= before) return false;
     sfx.fanfare();
-    if (!truck && before === 0) hatchBurst(stageEl, 'dino'); else confetti(60);
+    if (!truck && before === 0 && !inDen) hatchBurst(stageEl, 'dino'); else confetti(60);
     if (truck) say(after >= FLOORS ? [ko('와! 건물이 다 지어졌어요!'), en('The building is finished!')] : [ko(`${after}층 완성!`), en(`Floor ${after}!`)]);
     else say([ko(`와! ${iga(stageLabel(after).ko)} 됐어요!`), en(`Now a ${stageLabel(after).en.toLowerCase()}!`)]);
     return true;
@@ -1811,14 +2292,17 @@ screens.grow = () => {
       const before = g.needs.sleep < LOW;
       g.needs.sleep = clamp(g.needs.sleep + 6);
       if (before && g.needs.sleep >= LOW) g.care += 1;
-      if (g.needs.sleep >= 100) { wake(); renderActions(); }
+      if (g.needs.sleep >= 100) wake();
       save(); render(false);
     }, 1000);
   };
 
   // 돌봐 주면 눈으로 보이는 반응: 먹이가 입으로 쏙, 연료가 콸콸, 렌치가 뚝딱, 타이어가 데굴데굴
   const careFx = (a, btn) => {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = reduced();
+    const chip = a.fill && $(`.need[data-need="${a.fill}"]`, needList);
+    if (chip) { chip.classList.remove('is-up'); void chip.offsetWidth; chip.classList.add('is-up'); }
+    if (reduce) return; // 돌봄·게이지 피드백은 남기고 이동 효과만 건너뛰어요.
     const target = $('.grow-dino, .grow-truck', petEl);
     if (!target) return;
     stageEl.querySelectorAll('.care-fx').forEach((x) => x.remove());
@@ -1926,51 +2410,64 @@ screens.grow = () => {
       anim(target, [{ transform: 'none' }, { transform: 'translateY(-18px)' }, { transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], 900, 250, 'ease-in-out');
       hearts(...px(.5, .05), 900);
     }
-    // 채워진 게이지 칸이 반짝
-    const chip = a.fill && $(`.need[data-need="${a.fill}"]`, needList);
-    if (chip) { chip.classList.remove('is-up'); void chip.offsetWidth; chip.classList.add('is-up'); }
   };
 
   actions.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const a = ACT.find((x) => x.id === b.dataset.act);
+    if (truck) stopGrowWork(); // 새 동작과 이전 작업 포즈를 겹치지 않아요.
     hop(b);
     const pts0 = growPoints(g);
-    const before = truck ? Math.floor(pts0 / PER_FLOOR) : stageOf(pts0);
+    const before = truck ? floorOf(pts0) : stageOf(pts0);
     // 잠자는 중: 재우기/쉬기 버튼은 깨우기, 다른 돌보기는 "쉿"
     if (g.sleeping) {
-      if (a.id === 'sleep' || a.id === 'rest') { wake(); renderActions(); render(false); }
+      if (a.id === 'sleep' || a.id === 'rest') { wake(); render(false); }
       else say([ko('쉿, 자고 있어요.'), en('Shh, sleeping.')]);
       return;
     }
     if (a.id === 'work') {
-      const tiredNeed = NEED.find((n) => g.needs[n.id] < 15);
+      const tiredNeed = lowest(15);
       if (tiredNeed) { sfx.wrong(); say([ko(tiredNeed.call[0]), en(tiredNeed.call[1])]); render(false); return; }
-      sfx.engine(); work($('.grow-truck', petEl) || b);
+      sfx.engine();
       const w = WORK[workIdx];
+      activeWorker = reduced() ? null : VEHICLES.find((v) => v.id === w.v);
       g.needs.fuel = clamp(g.needs.fuel - 10); g.needs.maint = clamp(g.needs.maint - 8); g.needs.parts = clamp(g.needs.parts - 6);
       // 일을 잘할 수 있을 때(필요한 게 다 괜찮을 때) 한 일만 층이 올라가요
       g.care += NEED.every((n) => g.needs[n.id] >= LOW) ? 1 : 0.5;
       save();
       if (!levelUp(before)) say([ko(w.ko), en(w.en)]);
       workIdx = (workIdx + 1) % WORK.length;
-      renderActions(); render(true);
+      render(true);
+      // 일하는 장비에만 동작을 붙여요. 건물은 새 층이 올라갔을 때만 갱신해요.
+      const workerEl = $('.grow-truck', petEl);
+      if (activeWorker && workerEl) {
+        work(workerEl);
+        growWorkEnd = setTimeout(() => {
+          activeWorker = null;
+          if (workerEl.isConnected) {
+            if (fragments.get(workerSlot) !== pet.id) {
+              workerEl.innerHTML = vehicleSVG(pet.id, { ...pet, noShadow: true, label: pet.ko });
+              fragments.set(workerSlot, pet.id);
+            }
+          }
+        }, WORK_MS);
+      }
       return;
     }
     if (!hatched() && a.id !== 'play') {
       // 알일 때: 따뜻하게 품어 주는 것도 돌보기예요
       sfx.pop(); g.care += 1; save();
-      if (!levelUp(before)) say([ko('알이 꿈틀꿈틀!'), en('The egg is wiggling!')]);
+      if (!levelUp(before)) say(restingWords());
       render(true); return;
     }
     if (a.id === 'sleep' || a.id === 'rest') {
       if (g.needs.sleep >= 85) { sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); return; }
-      sfx.pop(); sleepNow(); renderActions(); render(false); return;
+      sfx.pop(); sleepNow(); render(false); return;
     }
     const v = g.needs[a.fill];
-    if (v >= 90) { sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); hop($('.grow-dino, .grow-truck', petEl) || b); return; }
-    if (truck) { sfx.engine(); work($('.grow-truck', petEl) || b); } else sfx.pop();
+    if (v >= 90) { sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); render(false); hop($('.grow-dino, .grow-truck', petEl) || b); return; }
+    if (truck) sfx.engine(); else sfx.pop();
     g.needs[a.fill] = clamp(v + a.gain);
     // 정말 필요했을 때 돌봐 주면 더 많이 자라요
     g.care += v < LOW ? 2 : v < 70 ? 1 : 0;
@@ -1997,20 +2494,19 @@ screens.grow = () => {
     a && hop(a);
     const low = lowest();
     if (low && hatched()) say([ko(low.call[0]), en(low.call[1])]);
-    else if (truck) say([ko(`부릉부릉! 나는 ${ieyo(pet.ko)}.`), en(pet.en)]);
-    else say([ko(growPoints(g) < GROW_STAGES[1].at ? '알이 꿈틀꿈틀!' : `안녕! 나는 ${pet.ko}!`), en(growPoints(g) < GROW_STAGES[1].at ? 'The egg is wiggling!' : pet.en)]);
+    else if (truck) { const worker = activeWorker || pet; say([ko(`부릉부릉! 나는 ${ieyo(worker.ko)}.`), en(worker.en)]); }
+    else say(growPoints(g) < GROW_STAGES[1].at ? restingWords() : [ko(`안녕! 나는 ${pet.ko}!`), en(pet.en)]);
   });
   // 화면을 보고 있는 동안에도 조금씩 시간이 흘러요
   const live = setInterval(() => {
     if (g.sleeping) return;
     const hrs = (Date.now() - g.t) / HOUR;
     NEED.forEach((n) => { g.needs[n.id] = clamp(g.needs[n.id] - n.decay * hrs); });
-    save(); needList.innerHTML = needsHTML();
+    save(); render(false);
   }, 30000);
-  el._cleanup = () => { clearInterval(live); clearInterval(sleepTimer); };
-  renderActions();
+  el._cleanup = () => { clearInterval(live); clearInterval(sleepTimer); stopGrowWork(); };
   render(false);
-  if (g.sleeping) { sleepNow(true); renderActions(); render(false); }
+  if (g.sleeping) sleepNow(true);
   // 들어오면 제일 필요한 걸 말해 줘요
   setTimeout(() => {
     const low = lowest();
@@ -2194,15 +2690,17 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 function route() {
+  clearSceneFx();
   stampHistory();
   let name = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
   // 다른 테마의 도감은 숨겨요: 주소로 들어와도 지금 테마 도감을 보여 줘요
   if (isTruck() && name === 'book') name = 'trucks';
   if (!isTruck() && name === 'trucks') name = 'book';
+  if (adventurePhase !== name) adventurePhase = null;
   const make = screens[name] || screens.home;
   const menu = MENU.find((m) => m.id === name);
   const label = isTruck() && name === 'grow' ? '건물 짓기' : isTruck() && name === 'trucks' ? '중장비 도감' : menu?.ko;
-  document.title = menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
+  document.title = name === 'english' ? '영어 그림책 · English storybook' : menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
   tabGen++;
   const next = make();
   next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
@@ -2230,7 +2728,7 @@ function route() {
   root.appendChild(next);
   // 이어 하기: 지난번에 고른 탭으로 열고, 탭을 바꾸면 기억해요
   if (resume().route !== name) saveResume({ route: name });
-  const tab = resume().tabs?.[name];
+  const tab = adventurePhase ? null : resume().tabs?.[name];
   const tabBtn = tab && next.querySelector(`.seg [data-tab="${tab}"]`);
   if (tabBtn && tabBtn.getAttribute('aria-selected') !== 'true') tabBtn.click();
   next.addEventListener('click', (e) => {
@@ -2250,7 +2748,7 @@ function route() {
 let lastStickers = Math.floor(store.get().stars / STARS_PER_STICKER);
 let pendingSticker = null;
 function flushCelebration() {
-  if (!pendingSticker) return;
+  if (!pendingSticker || adventurePhase) return;
   const d = pendingSticker;
   pendingSticker = null;
   sfx.fanfare();
@@ -2306,12 +2804,21 @@ const starFly = (n) => {
     a.onfinish = () => { st.style.visibility = 'hidden'; bump(); };
   }
 };
-store.subscribe((s) => {
+store.subscribe((s, { external }) => {
   $$('[data-stars]').forEach((b) => (b.textContent = s.stars));
-  if (s.stars > lastStars) starFly(s.stars - lastStars);
+  if (external) {
+    // 다른 탭의 별은 표시만 하고 새 스티커 축하는 그 탭에서만 해요.
+    $$('[data-sound]').forEach((b) => { b.innerHTML = s.sound ? ICON.speaker : ICON.mute; });
+    $$('[data-music]').forEach((b) => {
+      b.innerHTML = s.music !== false ? ICON.music : ICON.musicOff;
+      b.setAttribute('aria-pressed', s.music !== false);
+    });
+    music.sync();
+  }
+  if (!external && s.stars > lastStars) starFly(s.stars - lastStars);
   lastStars = s.stars;
   const k = Math.floor(s.stars / STARS_PER_STICKER);
-  if (k > lastStickers && k <= CAST().length) {
+  if (!external && k > lastStickers && k <= CAST().length) {
     pendingSticker = CAST()[k - 1];
     // 퀴즈를 푸는 중이면 라운드가 끝날 때 보여 주고, 아니면 칭찬 소리가 끝난 뒤 보여 줘요
     if (current?.classList.contains('home') || current?.classList.contains('stickers') || current?.querySelector('.quiz-end')) setTimeout(flushCelebration, 1900);
