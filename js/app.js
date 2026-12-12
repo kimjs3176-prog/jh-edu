@@ -1,3 +1,4 @@
+import { mountBand } from './band.js';
 import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, hangulFor, abcFor, CHO, JUNG, compose, NUMBERS, quizPool, MENU, VOWELS, SYLLABLE_WORDS } from './data.js';
 import { dinoSVG } from './dinos.js';
 import { vehicleSVG } from './trucks.js';
@@ -1275,6 +1276,7 @@ screens.quiz = () => {
     <div class="seg" role="tablist"${guided ? ' hidden' : ''}>
       <button role="tab" aria-selected="true" data-tab="quiz">${bilingual('낱말 퀴즈', 'Word quiz')}</button>
       <button role="tab" aria-selected="false" data-tab="match">${bilingual('짝 맞추기', 'Match pairs')}</button>
+      <button role="tab" aria-selected="false" data-tab="band">${bilingual('따라 연주', 'Echo band')}</button>
     </div>
     <div class="quiz-body"></div>
   </section>`);
@@ -1434,7 +1436,7 @@ screens.quiz = () => {
     const PAIRS = 3; // 만 4세: 카드 6장
     const words = shuffle(pool.filter((w) => w.pic.startsWith('dino:') || w.pic.startsWith('truck:') || HANGUL_T().some((x) => x.word === w.ko))).slice(0, PAIRS);
     const cards = shuffle(words.flatMap((w, k) => [{ k, side: 'ko', w }, { k, side: 'en', w }]));
-    let open = [], found = 0, tries = 0, busy = false;
+    let open = [], found = 0, tries = 0, busy = false, misses = 0;
     body.innerHTML = `
       <p class="quiz-q">${bilingual('같은 그림 두 장을 찾아요', 'Find the same pictures')}</p>
       <div class="match-grid">${cards.map((c, i) => `
@@ -1452,6 +1454,11 @@ screens.quiz = () => {
     $$('.mcard', body).forEach((b) => (b.onclick = () => {
       const c = cards[+b.dataset.i];
       if (busy || b.classList.contains('is-open')) return;
+      body.querySelector('.is-clue')?.classList.remove('is-clue');
+      if (misses >= 2 && !open.length) {
+        const other = cards.findIndex((card, i) => card.k === c.k && i !== +b.dataset.i);
+        $('.mcard[data-i="' + other + '"]', body).classList.add('is-clue');
+      }
       b.classList.add('is-open');
       b.setAttribute('aria-label', c.side === 'ko' ? c.w.ko : c.w.en);
       sfx.pop();
@@ -1462,7 +1469,7 @@ screens.quiz = () => {
       const [a, z] = open.map((x) => cards[+x.dataset.i]);
       const pair = open; open = [];
       if (a.k === z.k) {
-        found++;
+        found++; misses = 0;
         pair.forEach((x) => { x.classList.add('is-found'); x.disabled = true; });
         setTimeout(() => { if (my === alive) { sfx.correct(); say([ko(a.w.ko), en(a.w.en)]); } }, 350);
         status.innerHTML = bilingual(`찾은 짝 ${found} / ${PAIRS}`, `${found} of ${PAIRS} pairs`);
@@ -1486,6 +1493,7 @@ screens.quiz = () => {
         }
       } else {
         busy = true;
+        if (++misses >= 2) status.innerHTML = bilingual('한 장을 열면 짝이 반짝여요', 'Flip one to see its partner glow');
         setTimeout(() => {
           if (my !== alive) return;
           pair.forEach((x) => { x.classList.remove('is-open'); x.setAttribute('aria-label', `${+x.dataset.i + 1}번 카드`); });
@@ -1495,14 +1503,21 @@ screens.quiz = () => {
     }));
   };
 
-  const startQuiz = () => { alive++; start(); };
+  let stopBand;
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
     sfx.pop();
-    t.dataset.tab === 'match' ? match() : startQuiz();
+    alive++;
+    stopBand?.();
+    stopBand = null;
+    if (t.dataset.tab === 'band') {
+      const ids = isTruck() ? ['dump', 'excavator', 'mixer'] : ['trex', 'stego', 'tri'];
+      stopBand = mountBand(body, ids.map(id => art(CAST().find(x => x.id === id))), bilingual);
+    } else if (t.dataset.tab === 'match') match();
+    else start();
   }));
-  startQuiz();
-  el._cleanup = () => { alive++; };
+  start();
+  el._cleanup = () => { alive++; stopBand?.(); };
   return el;
 };
 
