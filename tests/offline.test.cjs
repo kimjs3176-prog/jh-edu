@@ -49,6 +49,9 @@ function boot({ fetch = OFFLINE, scopeUrl = scope, deferTimers = false } = {}) {
           for (const req of requests) entries(name).set(req.url, new Response('precache simulation'));
         },
         put: async (req, res) => { entries(name).set(key(req), res.clone()); },
+        keys: async () => [...entries(name).keys()].map((u) => new Request(u)),
+        match: async (req) => entries(name).get(key(req))?.clone(),
+        delete: async (req) => entries(name).delete(key(req)),
       }),
     },
   });
@@ -90,7 +93,7 @@ test('설치가 정해진 하위 경로에만 사전 캐시하고, 배포에 필
   assert.deepEqual([...nested.entries(nested.CACHE).keys()], Array.from(h.ASSETS, (entry) => new URL(entry, 'https://example.test/pilot/jh-edu/').href));
 });
 
-test('활성화는 현재 설치의 이전 정적 캐시만 제거한다', async () => {
+test('활성화는 현재 설치의 이전 정적 캐시와 옛 버전 캐시(dino-words-vNN, dino-voice-v1)만 제거한다', async () => {
   const h = boot();
   const previous = h.STATIC_PREFIX + '1';
   for (const name of [
@@ -98,8 +101,22 @@ test('활성화는 현재 설치의 이전 정적 캐시만 제거한다', async
     'jh-edu:/test/:static-v1', 'unrelated-site-cache', h.STATIC_PREFIX + 'custom',
   ]) h.entries(name);
   await h.dispatch('activate').done;
-  assert.deepEqual(h.deleted, [previous]);
+  assert.deepEqual([...h.deleted].sort(), [previous, h.LEGACY_VOICE_CACHE, 'dino-words-v41'].sort());
   assert(h.claimed);
+});
+
+test('옛 목소리 캐시를 지우기 전에 지금 쓰는 녹음만 새 보관함으로 옮긴다', async () => {
+  const h = boot();
+  h.entries(h.CACHE).set(url('audio/index.json'), new Response(JSON.stringify(['keep1'])));
+  const old = h.entries(h.LEGACY_VOICE_CACHE);
+  old.set(url('audio/keep1.mp3'), new Response('voice-keep'));
+  old.set(url('audio/gone1.mp3'), new Response('voice-gone'));
+  old.set('https://example.test/other-app/audio/keep1.mp3', new Response('other'));
+  await h.dispatch('activate').done;
+  const moved = h.entries(h.VOICE_CACHE);
+  assert.deepEqual([...moved.keys()], [url('audio/keep1.mp3')]);
+  assert.equal(await moved.get(url('audio/keep1.mp3')).text(), 'voice-keep');
+  assert(h.deleted.includes(h.LEGACY_VOICE_CACHE));
 });
 
 test('오프라인에서 페이지 이동에만 홈을 대체 응답하며, 다른 앱의 캐시는 읽지 않는다', async () => {

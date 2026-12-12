@@ -1,6 +1,6 @@
 // 오프라인 캐시 + 자동 업데이트. 배포할 때 VERSION을 올려 주세요.
 // 같은 도메인에 사는 다른 GitHub Pages 앱/테스트 설치의 캐시와 섞이지 않도록 설치 경로별로 나눠요.
-const VERSION = 51;
+const VERSION = 52;
 const SCOPE = new URL(self.registration.scope);
 const INDEX = new URL('index.html', SCOPE).href;
 const PREFIX = `jh-edu:${SCOPE.pathname}:`;
@@ -30,8 +30,28 @@ self.addEventListener('activate', (e) => {
       .filter((k) => k !== CACHE && k.startsWith(STATIC_PREFIX) && /^\d+$/.test(k.slice(STATIC_PREFIX.length)))
       .map((k) => caches.delete(k))))
     .then(pruneVoices)
+    .then(dropLegacy)
     .then(() => self.clients.claim()));
 });
+
+// 옛 버전(VERSION 41까지)이 쓰던 저장 공간 정리: 앱 파일 캐시(dino-words-vNN)와 목소리 캐시(dino-voice-v1).
+// 지금 쓰는 녹음은 먼저 새 목소리 보관함으로 옮겨서, 지운 뒤에도 인터넷 없이 들려요.
+const LEGACY_STATIC = /^dino-words-v\d+$/;
+const dropLegacy = () => caches.keys().then(async (keys) => {
+  if (keys.includes(LEGACY_VOICE_CACHE)) {
+    const ids = await read(CACHE, new URL('audio/index.json', SCOPE).href).then((r) => (r ? r.json() : [])).catch(() => []);
+    const keep = new Set(Array.isArray(ids) ? ids : []);
+    const [oldC, newC] = await Promise.all([caches.open(LEGACY_VOICE_CACHE), caches.open(VOICE_CACHE)]);
+    for (const q of await oldC.keys()) {
+      const u = new URL(q.url);
+      const m = u.pathname.startsWith(SCOPE.pathname) && /\/audio\/([^/]+)\.mp3$/.exec(u.pathname);
+      if (!m || !keep.has(m[1]) || await newC.match(q.url)) continue;
+      const res = await oldC.match(q);
+      if (res) await newC.put(q.url, res).catch(() => {});
+    }
+  }
+  await Promise.all(keys.filter((k) => k === LEGACY_VOICE_CACHE || LEGACY_STATIC.test(k)).map((k) => caches.delete(k)));
+}).catch(() => {});
 
 // 다시 녹음해서 더 안 쓰는 목소리 파일은 이 설치의 보관함에서 지워요(저장 공간이 계속 늘지 않게)
 const pruneVoices = () => read(CACHE, new URL('audio/index.json', SCOPE).href).then((r) => (r ? r.json() : null)).then((ids) => {
