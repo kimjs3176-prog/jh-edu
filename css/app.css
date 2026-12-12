@@ -2175,3 +2175,70 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 }
 /* 어디 있지?: 이미 골라 본 그림은 흐리게 잠가요 */
 .find-opt.is-wrong { opacity: .5; }
+
+/* 퀴즈 · 숲과 공사장의 작은 연주회 */
+.quiz .seg[hidden], .band [hidden] { display:none }
+.quiz .seg { gap: 6px }
+.quiz .seg [role=tab] { padding-inline:clamp(6px, 2vw, 24px); min-width:0 }
+.band {
+  width:min(940px,100%); border-radius:var(--r-lg); box-shadow:var(--shadow);
+  background: #cceadd url(scenes/story-forest.webp) center/cover;
+  display:grid; justify-items:center; gap:clamp(16px,4vh,48px); padding:clamp(12px,2vw,24px);
+}
+[data-theme=truck] .band { background-image:url(scenes/story-town.webp) }
+.band-score {
+  border-radius:24px; background:#fffdf3f5; display:grid; align-content:center;
+  justify-items:center; padding:10px 20px; text-align:center; box-shadow:var(--shadow);
+  font-size:clamp(18px,2.2vw,26px); min-height:6em;
+}
+.band-score .bi-ko { font-family:var(--font-display) }
+.band-track, .band-controls { display:flex; gap:10px; justify-content:center }
+.band-track { margin-top:8px }
+.band-track b, .band-key b { border-radius:50%; width:1.55em; line-height:1.55; background:#e7e4dc }
+.band-track .lit { background:#ffcc43 }
+.band-track .played { background:#ade7c5 }
+.band-keys { width:100%; display:grid; grid-template-columns:repeat(3,1fr); gap:3% }
+.band-key { --key:#ffae94; background:none; min-width:0; padding:0; opacity:1; color:#233849 }
+.band-key:nth-child(2) { --key:#ffda69 }
+.band-key:nth-child(3) { --key:#91d6fa }
+.band-key > span { display:grid; place-items:end center; height:clamp(88px,min(22vh,23vw),210px); pointer-events:none }
+.band-key svg.dino { width:100%; height:100%; min-height:0; max-width:100% }
+.band-key strong {
+  display:flex; align-items:center; justify-content:center; gap:8%; background:var(--key);
+  border:3px solid #fff9ed; border-radius:22px; padding:6px 0; box-shadow:0 6px #344451;
+  font-size:clamp(17px,2vw,26px)
+}
+.band-key b { background:white }
+.band-key .bi-en { color:inherit }
+.band-key:is(.ring,:active) strong { background:white; box-shadow:0 0 0 5px var(--key),0 0 32px 12px #fff4a7 }
+.band-key.hint strong, .mcard.is-clue .mcard-back { outline:5px dashed #245a49; outline-offset:2px; background:#fff2a6; color:#ad581d }
+@media (prefers-reduced-motion:no-preference) {
+  .band-key.ring > span { animation:band-hop .46s ease-out }
+  .band-key.ring strong { transform:translateY(4px) }
+  .mcard.is-clue .mcard-in { animation:band-hop .5s ease-out }
+}
+@keyframes band-hop { 42% { transform:translateY(-12%) rotate(-4deg) } 78% { transform:translateY(0) scale(1.04,.96) } }
+.match-grid { max-width:min(760px, max(480px, 105vh)) }
+.mcard-face .mcard-label { overflow-wrap:anywhere; word-break:normal }
+@media(max-width:720px) {
+  .quiz .seg [role=tab] { flex:1; font-size:clamp(14px,3.6vw,19px); min-height:52px }
+  .band-controls .btn-pill { font-size:16px; padding:6px 14px; min-height:52px }
+  .match-grid { gap:10px }
+  .mcard { aspect-ratio:auto; height:clamp(118px,26vw,174px) }
+  .mcard-face { padding:4px; gap:2px }
+  .mcard-face .pic--dino.mcard-pic .dino { width:min(22vw,110px); max-height:14vw }
+  .mcard-face .pic--emoji.mcard-pic { font-size:clamp(32px,9vw,52px) }
+  .mcard-face .mcard-label { font-size:clamp(13px,3.3vw,18px) }
+}
+@media (orientation:landscape) and (max-height:650px) {
+  .quiz:has(.band) { gap:6px; padding-block:6px }
+  .quiz:has(.band) .seg { margin:0 }
+  .quiz:has(.band) .seg [role=tab] { min-height:44px; font-size:15px; padding-block:3px }
+  .quiz-body:has(.band) { padding-bottom:0 }
+  .band { grid-template-columns:1fr 2fr; gap:10px; padding:10px }
+  .band-score { font-size:16px; padding:6px; min-height:5em }
+  .band-keys { grid-column:2; grid-row:1/3 }
+  .band-key > span { height:clamp(78px,25vh,150px) }
+  .band-controls { flex-wrap:wrap; gap:6px }
+  .band-controls .btn-pill { padding:4px 8px; font-size:15px; min-height:44px }
+}
