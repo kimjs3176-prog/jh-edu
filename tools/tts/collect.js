@@ -3,6 +3,7 @@
 // 여기 없는 말은 앱에서 기기 음성으로 읽어요(빠진 말이 있어도 소리가 끊기지 않아요).
 import { DINOS, VEHICLES, FOOD, DIET, HANGUL, CHO, JUNG, compose, NUMBERS, MENU, linesOf, jobLines, hangulFor, abcFor, quizPool, VOWELS, SYLLABLE_WORDS } from '../../js/data.js';
 import { speechParts } from '../../js/audio.js';
+import { ENGLISH_LEVELS } from '../../js/english.js';
 
 const HANGUL_RE = /[가-힣ㄱ-ㅣ]/;
 const LATIN_RE = /[A-Za-z]/;
@@ -37,6 +38,12 @@ export async function collect() {
   DINOS.forEach((d) => walk(linesOf(d)));
   VEHICLES.forEach((v) => walk(jobLines(v)));
   CHO.forEach((_, c) => JUNG.forEach((__, j) => ko(compose(c, j))));
+  // 영어 그림책: 동화 문장·질문, 낱말, 그림 퀴즈에서 틀렸을 때 다정한 말
+  ENGLISH_LEVELS.forEach((l) => {
+    (l.title || []).forEach((t) => walk(t));
+    l.words.forEach((w) => { en(w.en); ko(w.ko); ko(`이건 ${ieyo(w.ko)}. 다시 골라 볼까요?`); });
+    l.pages.forEach((pg) => { en(pg.en); ko(pg.ko); en(pg.question); ko(pg.questionKo); });
+  });
 
   // 2) 앱 코드에 그대로 적힌 말: ko('…'), en('…'), say: '…', sayEn: '…', ['한국어', 'English'] 짝
   const src = await (await fetch(new URL('../../js/app.js', import.meta.url))).text();

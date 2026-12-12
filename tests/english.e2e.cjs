@@ -48,7 +48,8 @@ const url = process.env.APP_URL || 'http://localhost:8123/';
       await current.locator('[data-next-practice]').waitFor();
       await p.reload({ waitUntil: 'domcontentloaded' });
       await current.locator('[data-level="explore"][aria-pressed="true"]').waitFor();
-      assert.equal(await current.locator('[data-stars]').textContent(), '23');
+      // 그림 퀴즈도 다른 놀이처럼 맞히면 별 하나: 두 번 맞혔으니 23 → 25, 새로 고쳐도 그대로예요
+      assert.equal(await current.locator('[data-stars]').textContent(), '25');
       const overflow = await current.evaluate((e) => e.scrollWidth > e.clientWidth);
       assert.equal(overflow, false);
       assert.deepEqual(errors, []);

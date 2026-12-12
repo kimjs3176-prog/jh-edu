@@ -850,7 +850,7 @@ screens.abc = () => {
 // 같은 링크에서 세 모드를 고른다. 별과 기존 학습 기록은 공용이다.
 screens.english = () => {
   let level = englishLevel(store.get());
-  let tab = 'story', page = 0, practice = 0;
+  let tab = 'story', page = 0, practice = 0, autoNext = 0;
   const el = h(`<section class="screen english">
     ${header('영어 그림책', 'English storybook', '#7C5CFF')}
     <nav class="english-levels" aria-label="영어 놀이 단계">
@@ -962,18 +962,27 @@ screens.english = () => {
       $$('[data-answer]', body).forEach((button) => (button.onclick = () => {
         if (solved) return;
         if (choices[+button.dataset.answer] !== target) {
-          button.classList.add('is-wrong');
+          button.classList.add('is-wrong'); button.disabled = true;
+          sfx.wrong();
           feedback.innerHTML = bilingual('다른 그림도 살펴봐요.', 'Try another picture.');
+          const picked = choices[+button.dataset.answer];
+          say([ko(`이건 ${ieyo(picked.ko)}. 다시 골라 볼까요?`)]);
           return;
         }
         solved = true;
         button.classList.remove('is-wrong'); button.classList.add('is-right');
+        sfx.correct(); store.addStars(1);
         feedback.innerHTML = bilingual(`정답은 ${target.ko}!`, `That is ${target.en}!`);
         $$('.english-option-word', body).forEach((label) => { label.hidden = false; });
         say([en(target.en), ko(target.ko)]);
         next.hidden = false;
+        // 다른 놀이처럼 잠시 뒤 다음 그림으로 (다음 버튼을 눌러도 돼요)
+        const shown = body.firstElementChild;
+        clearTimeout(autoNext);
+        autoNext = setTimeout(() => { if (el.isConnected && body.firstElementChild === shown && tab === 'practice') next.click(); }, 2600);
       }));
       next.onclick = () => {
+        clearTimeout(autoNext);
         practice = (practice + 1) % level.pages.length;
         render(true);
       };
@@ -1148,9 +1157,11 @@ screens.numbers = () => {
   };
 
   const count = () => {
-    let solved = 0;
+    let solved = 0, lastX = null;
     const round = () => {
-      const x = NUMBERS[Math.floor(Math.random() * (solved < 3 ? 5 : NUMBERS.length))];
+      let x;
+      do { x = NUMBERS[Math.floor(Math.random() * (solved < 3 ? 5 : NUMBERS.length))]; } while (x === lastX);
+      lastX = x;
       const d = DINOS[Math.floor(Math.random() * (isTruck() ? openCount() : OPEN().length))];
       const opts = shuffle([x, ...shuffle(NUMBERS.filter((o) => o !== x)).slice(0, 2)]);
       body.innerHTML = `
@@ -1188,12 +1199,16 @@ screens.numbers = () => {
     const eun = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '은' : '는'); };
     const minis = (n, d, gone = 0) => Array.from({ length: n }, (_, i) =>
       `<span class="count-dino${i >= n - gone ? ' is-gone' : ''}" style="--i:${i}">${mascotSVG(d, { noShadow: true })}</span>`).join('');
+    let lastAns = null;
     const round = () => {
       const max = solved >= 6 ? 10 : 5;
       const sub = solved >= 3 && Math.random() < 0.5;
-      let a, b, ans;
-      if (sub) { a = 2 + Math.floor(Math.random() * (max - 1)); b = 1 + Math.floor(Math.random() * (a - 1)); ans = a - b; }
-      else { ans = 2 + Math.floor(Math.random() * (max - 1)); a = 1 + Math.floor(Math.random() * (ans - 1)); b = ans - a; }
+      let a, b, ans, guard = 0;
+      do {
+        if (sub) { a = 2 + Math.floor(Math.random() * (max - 1)); b = 1 + Math.floor(Math.random() * (a - 1)); ans = a - b; }
+        else { ans = 2 + Math.floor(Math.random() * (max - 1)); a = 1 + Math.floor(Math.random() * (ans - 1)); b = ans - a; }
+      } while (ans === lastAns && ++guard < 8);
+      lastAns = ans;
       const d = DINOS[Math.floor(Math.random() * openCount())];
       const N = (n) => NUMBERS[n - 1];
       const near = shuffle(NUMBERS.filter((o) => o.n !== ans && Math.abs(o.n - ans) <= 3)).slice(0, 2);
@@ -1801,9 +1816,12 @@ screens.baby = () => {
   // 어디 있지?: 두 그림 중 하나 고르기 (보기 2개, 목소리로 물어봐요)
   const find = () => {
     alive++;
-    let streak = 0;
+    let streak = 0, lastA = null;
     const round = () => {
-      const [a, b] = shuffle(OPEN()).slice(0, 2);
+      const pool = OPEN().length > 2 ? OPEN().filter((d) => d !== lastA) : OPEN();
+      const [a] = shuffle(pool);
+      const b = shuffle(OPEN().filter((d) => d !== a))[0];
+      lastA = a;
       const opts = shuffle([a, b]);
       body.innerHTML = `
         <button class="find-ask" data-replay aria-label="다시 듣기">${ICON.speaker}<span>${bilingual(`${a.ko} 어디 있지?`, `Where is ${isTruck() ? 'the ' + a.en.toLowerCase() : a.en}?`)}</span></button>
@@ -1824,7 +1842,8 @@ screens.baby = () => {
           say([ko(`맞아요! ${a.ko}!`), en(a.en)]);
           later(round, 2200);
         } else {
-          // 틀려도 괜찮아요: 고른 공룡의 이름을 알려 주고 다시 찾아요
+          // 틀려도 괜찮아요: 고른 공룡의 이름을 알려 주고 다시 찾아요 (고른 그림은 잠가서 같은 걸 또 누르지 않게)
+          btn.disabled = true; btn.classList.add('is-wrong');
           sfx.pop();
           say([ko(`이건 ${ieyo(d.ko)}. 다시 찾아볼까?`)]);
         }
@@ -1921,10 +1940,12 @@ screens.trucks = () => {
   };
 
   const who = () => {
-    let solved = 0;
+    let solved = 0, lastV = null;
     const round = () => {
       const pool = OPEN();
-      const v = pool[Math.floor(Math.random() * pool.length)];
+      const fresh = pool.length > 1 ? pool.filter((o) => o !== lastV) : pool;
+      const v = fresh[Math.floor(Math.random() * fresh.length)];
+      lastV = v;
       const opts = shuffle([v, shuffle(pool.filter((o) => o !== v))[0]]);
       body.innerHTML = `
         <div class="who-body">

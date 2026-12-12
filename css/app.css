@@ -2173,3 +2173,5 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
   .english-words .dino { width: clamp(80px, 11vh, 120px); }
   .english-words button { padding-block: 6px; gap: 4px; }
 }
+/* 어디 있지?: 이미 골라 본 그림은 흐리게 잠가요 */
+.find-opt.is-wrong { opacity: .5; }
