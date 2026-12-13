@@ -27,3 +27,22 @@ test('이어 하기는 저장된 낱말과 수량을 유지하고 잘못된 저�
     assert.equal(tripPlan([],a=>a,{...saved,...invalid}).step,0);
   }
 });
+
+test('착륙은 이전 저장을 이어 받고 같은 착륙·완료한 여행의 재기록을 거절한다', async () => {
+  const { cargo, flightLandingPatch } = await import('../js/valley.js');
+  const plan = {item:cargo.find(o=>o.id==='duck'), count:4};
+  const state = {stars:1, skyStamps:['apple'], skyTrip:{id:'duck',count:4,step:1}, grow:{care:5}};
+  const savedAt = {revision:0,id:'duck',count:4,step:1};
+  const first = flightLandingPatch(state,savedAt,plan,1);
+  assert.deepEqual(first,{stars:2,skyTripRevision:1,skyTrip:{id:'duck',count:4,step:2}});
+  const progressed = {...state,...first};
+  assert.equal(flightLandingPatch(progressed,savedAt,plan,1),null);
+  const finalAt = {revision:1,id:'duck',count:4,step:2};
+  const final = flightLandingPatch(progressed,finalAt,plan,2);
+  const complete = {...progressed,...final};
+  assert.deepEqual(final,{stars:3,skyTripRevision:2,skyTrip:null,skyStamps:['apple','duck']});
+  assert.equal(flightLandingPatch(complete,finalAt,plan,2),null);
+  assert.equal(flightLandingPatch(complete,{revision:0},plan,0),null);
+  const repeat = flightLandingPatch(complete,{revision:2},plan,0);
+  assert.deepEqual(repeat,{stars:4,skyTripRevision:3,skyTrip:{id:'duck',count:4,step:1}});
+});

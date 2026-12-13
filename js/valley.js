@@ -83,6 +83,31 @@ export function tripPlan(stamps, shuffle, saved) {
   ] };
 }
 
+// A saved landing revision survives completion, when skyTrip itself is cleared.
+function flightSnapshot({skyTrip, skyTripRevision}) {
+  return {
+    revision: Number.isSafeInteger(skyTripRevision) && skyTripRevision >= 0 ? skyTripRevision : 0,
+    id: skyTrip?.id,
+    count: skyTrip?.count,
+    step: skyTrip?.step,
+  };
+}
+
+const flightStamps = ({skyStamps}) => cargo.filter(o => Array.isArray(skyStamps) && skyStamps.includes(o.id)).map(o => o.id);
+
+export function flightLandingPatch(state, expected, {item, count}, step) {
+  const current = flightSnapshot(state);
+  if (current.revision !== expected.revision || current.id !== expected.id ||
+      current.count !== expected.count || current.step !== expected.step) return null;
+  const last = step === 2;
+  return {
+    stars: state.stars + 1,
+    skyTripRevision: current.revision + 1,
+    skyTrip: last ? null : {id:item.id, count, step:step + 1},
+    ...(last ? {skyStamps:[...new Set([...flightStamps(state), item.id])]} : {}),
+  };
+}
+
 const pad = `<svg viewBox="0 0 180 90" aria-hidden="true">
   <path d="M10 28L32 66 69 76 98 87 136 67 158 62 171 28" fill="#b86d4d"/>
   <path d="M10 28L32 66 60 72 49 28M96 39L98 87 122 60 132 34" fill="#db9462"/>
@@ -100,8 +125,8 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
   const docks = find('.docks');
   const album = find('.flight-album');
   const labels = [['첫 글자를 찾아요','Find the first syllable'],['첫 알파벳을 찾아요','Find the first letter'],['몇 개일까요?','How many?']];
-  const collected = () => cargo.filter(o => Array.isArray(store.get().skyStamps) && store.get().skyStamps.includes(o.id)).map(o => o.id);
-  let plan, index, locked, dragging, timer;
+  let plan, index, expected, locked, dragging, timer;
+  let closed = false;
   ship.innerHTML = balloon + `<span class="pilot">${pilot}</span>`;
   function read() {
     const {item, count} = plan;
@@ -130,19 +155,22 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
     // Wait for the router to finish cancelling the previous screen's speech.
     queueMicrotask(()=>{ if (!locked && el.isConnected) read(); });
   }
-  function begin() {
-    plan = tripPlan(collected(),shuffle,store.get().skyTrip);
+  function begin(state, readyPlan) {
+    // Read the latest values even when a storage event has not arrived yet.
+    if (!state) store.update(s => { state = s; return null; });
+    expected = flightSnapshot(state);
+    plan = readyPlan || tripPlan(flightStamps(state),shuffle,state.skyTrip);
     index = plan.step;
     draw();
   }
-  function end() {
+  function end(earned = true) {
     const {item} = plan;
     field.dataset.sky = '3';
     ship.hidden = docks.hidden = guide.hidden = true;
-    const stamps = collected();
+    const stamps = flightStamps(store.get());
     album.innerHTML = `<h2>${bi('하늘 여행 도장 ' + stamps.length + ' / ' + cargo.length, 'Sky stamps')}</h2>
       <div class="air-stamps">${cargo.map(o=>stamps.includes(o.id)?
-        `<button class="${o===item?'new-stamp':''}" data-stamp="${o.id}"><span>${o.icon}</span>${bi(o.ko,o.en)}</button>`:
+        `<button class="${earned && o===item?'new-stamp':''}" data-stamp="${o.id}"><span>${o.icon}</span>${bi(o.ko,o.en)}</button>`:
         '<span class="empty-stamp" aria-hidden="true">?</span>').join('')}</div>
       <div class="air-actions"><button class="btn-pill" data-fly>${bi('또 떠나요','Fly again')}</button>
       <a class="btn-pill btn-pill--ghost" href="#/grow">${bi('돌보러 가기','Visit my friend')}</a></div>`;
@@ -154,9 +182,9 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
       speak([word.ko,word.en]);
     });
     find('.air-info').innerHTML = bi('도장을 눌러 이름을 들어요','Tap a stamp to listen');
-    celebrate();
+    if (earned) celebrate();
   }
-  function land(dock) {
+  async function land(dock) {
     if (locked || !dock) return;
     const answer = plan.stops[index].answer;
     if (dock.dataset.value !== answer) {
@@ -167,18 +195,39 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
       return;
     }
     locked = true;
+    let attempted = false, patch, latest;
+    const commit = () => {
+      attempted = true;
+      if (closed) return;
+      // The store refreshes inside this lock, before comparing or writing.
+      store.update(state => {
+        latest = state;
+        patch = flightLandingPatch(state, expected, plan, index);
+        return patch;
+      });
+    };
+    const locks = globalThis.navigator?.locks;
+    if (locks) {
+      try { await locks.request('dino-words-v1:sky-flight', commit); }
+      catch (error) { if (!attempted) commit(); else throw error; }
+    } else commit(); // Older browsers still reject stale sequential landings.
+    if (closed) return;
+    if (!patch) {
+      const freshPlan = tripPlan(flightStamps(latest), shuffle, latest.skyTrip);
+      if (freshPlan.step) {
+        begin(latest, freshPlan);
+        guide.focus({preventScroll:true});
+      } else end(false);
+      find('.air-info').innerHTML = bi('다른 화면의 여행 기록을 불러왔어요','Updated from another screen');
+      return;
+    }
+    expected = flightSnapshot(patch);
     const a = ship.getBoundingClientRect(), b = dock.getBoundingClientRect();
     const offset = getComputedStyle(ship).translate.split(' ').map(parseFloat);
     position(b.left+b.width/2-a.left-a.width/2+(offset[0]||0), b.top-a.bottom+8+(offset[1]||0));
     dock.classList.add('landed');
     sfx.correct();
     const last = index === 2;
-    // Save the star and final stamp together before any animation or navigation.
-    store.update(s => ({
-      stars:s.stars+1,
-      skyTrip:last ? null : { id:plan.item.id, count:plan.count, step:index+1 },
-      ...(last ? {skyStamps:[...new Set([...collected(),plan.item.id])]} : {}),
-    }));
     find('.air-info').innerHTML = bi('도착했어요! 별 하나','You landed! One star');
     timer = setTimeout(()=>{
       if (last) end();
@@ -218,5 +267,5 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
   }
   ship.onpointerup = ship.onpointercancel = ship.onlostpointercapture = release;
   begin();
-  return () => { locked = true; clearTimeout(timer); };
+  return () => { closed = locked = true; clearTimeout(timer); };
 }
