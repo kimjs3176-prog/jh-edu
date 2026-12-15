@@ -12,6 +12,8 @@ node tests/english-turn.e2e.cjs                                     # 삽화 14�
 node tests/band.e2e.cjs                                             # 연주·별 보상·짝 힌트
 node tests/grow.e2e.cjs                                             # 나비·장비 찾기, 성장·완공, 오프라인 이어 하기
 node tests/flight.e2e.cjs                                           # 홈 화면, 열기구 끌기, 도장·오프라인·같은 여행 두 탭과 의도한 재도전
+node tests/coloring.e2e.cjs                                         # 공룡·중장비 색칠, 터치·키보드, 지우기와 오프라인 이어 하기
+node tests/trace-guide.e2e.cjs                                      # 글자 한 획씩 터치, 화면 회전, 보상·오프라인·자유 쓰기
 ```
 
 확인하는 것: 화면 전환·탭 제목·뒤로 가기, 도감 끌기/방향키, 창 초점 가두기와 복귀,

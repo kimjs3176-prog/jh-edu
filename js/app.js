@@ -1,5 +1,6 @@
 import { landscape, balloon, emblem, startFlight } from './valley.js';
 import { mountBand } from './band.js';
+import { mountColoring } from './coloring.js';
 import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, hangulFor, abcFor, CHO, JUNG, compose, NUMBERS, quizPool, MENU, VOWELS, SYLLABLE_WORDS } from './data.js';
 import { dinoSVG } from './dinos.js';
 import { vehicleSVG } from './trucks.js';
@@ -10,6 +11,7 @@ import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate, updating } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
 import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst, clearNotes, clearSceneFx } from './fun.js';
+import { mountGuidedWriting } from './trace-guide.js';
 
 // 테마: 공룡(dino) 또는 중장비(truck). 첫 화면에서 아이가 골라요.
 const isTruck = () => store.get().theme === 'truck';
@@ -1531,10 +1533,16 @@ screens.quiz = () => {
 
 // 6) 따라 쓰기
 screens.trace = () => {
-  let set = 'ko', cur = 0;
+  let set = 'ko', cur = 0, traceTimer;
   const sets = { ko: [...HANGUL_T().map((x) => x.ch), ...VOWELS.map((x) => x.ch)], en: ABC_T().map((x) => x.ch), num: NUMBERS.map((x) => String(x.n)) };
   const el = h(`<section class="screen trace">
     ${header('따라 쓰기', 'Writing', '#E8664A')}
+    <div class="write-modes" role="group" aria-label="쓰기 방법 / Writing mode">
+      <button type="button" class="chip is-on" data-write-mode="guided" aria-pressed="true">${bilingual('또박또박', 'Step by step')}</button>
+      <button type="button" class="chip" data-write-mode="free" aria-pressed="false">${bilingual('자유 쓰기', 'Free writing')}</button>
+    </div>
+    <div class="guided-writing"></div>
+    <div class="trace-free" hidden>
     <div class="seg" role="tablist">
       <button role="tab" aria-selected="true" data-set="ko">${bilingual('한글', 'Korean')}</button>
       <button role="tab" aria-selected="false" data-set="en">${bilingual('알파벳', 'Alphabet')}</button>
@@ -1548,7 +1556,32 @@ screens.trace = () => {
       </div>
     </div>
     <div class="trace-strip"></div>
+    </div>
   </section>`);
+  const lesson = $('.guided-writing', el), free = $('.trace-free', el);
+  const cardFor = (kind, ch) => {
+    if (kind === 'en') {
+      const v = ABC_T().find(x => x.ch === ch);
+      return { ko: v.ko, en: v.word, pic: pic(v.pic), sounds: [en(ch), ko(v.ko), en(v.word)] };
+    }
+    if (kind === 'num') {
+      const v = NUMBERS.find(x => String(x.n) === ch);
+      return { ko: v.native, en: v.en, pic: pic('🔢'), sounds: [ko(v.native), en(v.en)] };
+    }
+    const v = [...HANGUL_T(), ...VOWELS].find(x => x.ch === ch);
+    const [word, english, icon] = v ? [v.word, v.en, v.pic] : SYLLABLE_WORDS[ch];
+    return { ko: word, en: english, pic: pic(icon), sounds: [ko(v?.name || ch), ko(word), en(english)] };
+  };
+  const coach = mountGuidedWriting(lesson, { bi: bilingual, cardFor, pronounce: (kind, ch) => say(cardFor(kind, ch).sounds), store, sfx, reduced });
+  $$('[data-write-mode]', el).forEach(b => { b.onclick = () => {
+    const guided = b.dataset.writeMode === 'guided';
+    $$('[data-write-mode]', el).forEach(x => { x.setAttribute('aria-pressed', x === b); x.classList.toggle('is-on', x === b); });
+    clearTimeout(traceTimer);
+    lesson.hidden = !guided; free.hidden = guided;
+    if (guided) drawing = false;
+    else coach.hide();
+    sfx.pop();
+  }; });
   const pad = $('.trace-pad', el);
   const guide = $('.trace-guide', el);
   const ink = $('.trace-ink', el);
@@ -1572,6 +1605,7 @@ screens.trace = () => {
     return [ch, W / 2 - ((R - L) * k) / 2, H / 2 - ((D - A) * k) / 2];
   };
   const drawGuide = () => {
+    if (!W || !H) return;
     gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     gctx.clearRect(0, 0, W, H);
     const [ch, gx, gy] = place(gctx);
@@ -1594,7 +1628,7 @@ screens.trace = () => {
   const strip = () => {
     $('.trace-strip', el).innerHTML = sets[set].map((ch, i) =>
       `<button class="chip ${i === cur ? 'is-on' : ''} ${store.get().traced.includes(ch) ? 'is-done' : ''}" data-i="${i}" lang="${set === 'en' ? 'en' : 'ko'}" aria-pressed="${i === cur}">${ch}</button>`).join('');
-    $$('.trace-strip .chip', el).forEach((b) => (b.onclick = () => { cur = +b.dataset.i; sfx.pop(); strip(); drawGuide(); clearInk(); say([set === 'ko' ? ko([...HANGUL_T(), ...VOWELS][cur].name) : set === 'num' ? ko(NUMBERS[cur].native) : en(ABC_T()[cur].ch)]); }));
+    $$('.trace-strip .chip', el).forEach((b) => (b.onclick = () => { clearTimeout(traceTimer); cur = +b.dataset.i; sfx.pop(); strip(); drawGuide(); clearInk(); say([set === 'ko' ? ko([...HANGUL_T(), ...VOWELS][cur].name) : set === 'num' ? ko(NUMBERS[cur].native) : en(ABC_T()[cur].ch)]); }));
   };
 
   // 손가락으로 그리기
@@ -1646,7 +1680,7 @@ screens.trace = () => {
     return { coverage: glyph ? covered / glyph : 0, precision: painted ? inside / painted : 0, painted };
   };
 
-  $('[data-clear]', el).onclick = () => { sfx.pop(); clearInk(); };
+  $('[data-clear]', el).onclick = () => { clearTimeout(traceTimer); sfx.pop(); clearInk(); };
   $('[data-done]', el).onclick = () => {
     const { coverage, precision, painted } = score();
     if (!painted) { msg.innerHTML = bilingual('손가락으로 글자를 따라 써 봐요', 'Trace the letter with your finger'); msg.className = 'trace-msg is-show'; return; }
@@ -1657,7 +1691,8 @@ screens.trace = () => {
       msg.innerHTML = bilingual('와, 멋지게 썼어요!', 'Wow, well done!');
       msg.className = 'trace-msg is-show is-good';
       say([ko('와, 멋지게 썼어요!'), en('Well done!')]);
-      setTimeout(() => { cur = (cur + 1) % sets[set].length; strip(); drawGuide(); clearInk(); }, 1600);
+      clearTimeout(traceTimer);
+      traceTimer = setTimeout(() => { cur = (cur + 1) % sets[set].length; strip(); drawGuide(); clearInk(); }, 1600);
     } else {
       sfx.wrong();
       msg.innerHTML = bilingual('조금만 더 선을 따라가 볼까요?', 'Follow the lines a little more');
@@ -1667,14 +1702,14 @@ screens.trace = () => {
   };
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
-    set = t.dataset.set; cur = 0; sfx.pop(); strip(); drawGuide(); clearInk();
+    clearTimeout(traceTimer); set = t.dataset.set; cur = 0; sfx.pop(); strip(); drawGuide(); clearInk();
   }));
 
   strip();
   const ro = new ResizeObserver(() => resize());
   ro.observe(pad);
   document.fonts?.ready.then(() => drawGuide());
-  el._cleanup = () => ro.disconnect();
+  el._cleanup = () => { ro.disconnect(); coach.dispose(); clearTimeout(traceTimer); };
   return el;
 };
 
@@ -1687,6 +1722,7 @@ screens.baby = () => {
     <div class="seg seg--icons" role="tablist">
       <button role="tab" aria-selected="true" data-tab="egg"><span class="seg-ico" aria-hidden="true">${isTruck() ? '📦' : '🥚'}</span>${isTruck() ? bilingual('상자 열기', 'Open') : bilingual('알 깨기', 'Hatch')}</button>
       <button role="tab" aria-selected="false" data-tab="color"><span class="seg-ico" aria-hidden="true">🎨</span>${bilingual('색깔', 'Colors')}</button>
+      <button role="tab" aria-selected="false" data-tab="paint"><span class="seg-ico" aria-hidden="true">🖍️</span>${bilingual('색칠 놀이', 'Coloring')}</button>
       <button role="tab" aria-selected="false" data-tab="find"><span class="seg-ico" aria-hidden="true">🔍</span>${bilingual('어디 있지?', 'Where is it?')}</button>
     </div>
     <div class="tab-body baby-body"></div>
@@ -1875,7 +1911,11 @@ screens.baby = () => {
     round();
   };
 
-  const tabs = { egg, color, find };
+  const paint = () => {
+    alive++;
+    mountColoring(body, { truck: isTruck(), announce: (k, e) => say([ko(k), en(e)]), tick: () => sfx.pop() });
+  };
+  const tabs = { egg, color, paint, find };
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
     sfx.pop();
