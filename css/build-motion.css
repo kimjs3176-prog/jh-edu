@@ -1,0 +1,41 @@
+/* Same hand-cut paper as the construction scene, placed over the actual tools. */
+.build-motion-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 3;
+  pointer-events: none;
+}
+.build-command-status {
+  position: absolute;
+  inset: 55px auto auto clamp(8px, 3.5cqw, 20px);
+  z-index: 4;
+  box-sizing: border-box;
+  max-width: min(60%, 260px);
+  margin: 0;
+  padding: 7px 12px;
+  border: 2px solid #a36a49;
+  border-radius: 10px 14px 12px 12px;
+  background: #fff5da;
+  color: #583a2a;
+  box-shadow: 0 3px 0 #7c56392e;
+  line-height: 1.14;
+  pointer-events: none;
+  opacity: 0;
+}
+[data-build-phase] > .build-command-status { opacity: 1; }
+.build-command-status > .bi-ko { display: block; font-size: clamp(13px, 3.5cqw, 18px); font-weight: 800; }
+.build-command-status > .bi-en { display: block; color: #5b4b3d; font-size: clamp(11px, 2.6cqw, 14px); margin-top: 2px; }
+[data-build-phase="working"] > .build-command-status { border-color: #b57a39; background: #fff0c6; }
+[data-build-phase="done"] > .build-command-status { border-color: #67855a; background: #f2f4d8; }
+[data-build-phase="notice"] > .build-command-status { border-color: #9d7453; background: #fce7ce; }
+.build-motion-prop { filter: drop-shadow(1px 2px 1px #5c422b4a); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-build-rise] .floor.is-new,
+  [data-build-rise] :is(.build-roof, .build-flag, .build-garden) { opacity: 0; animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .build-motion-layer { display: none; }
+}

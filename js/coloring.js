@@ -15,6 +15,32 @@ const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#fffaf3" stroke="
 const ground = '<path d="M0 178 Q62 156 131 179 T266 181 Q320 169 360 176V230H0Z" fill="#E1ECC9"/><path d="M0 198Q76 173 166 203t194-4v31H0Z" fill="#F2E2C5"/><path d="M13 211l13-2m7 2 9-2m262 4 13-1m8-3 11 2" stroke="#B69B80" stroke-width="1.8" fill="none"/>';
 const littleCloud = '<path d="M37 58 Q32 48 44 43 Q47 27 61 35 Q70 26 82 37 Q96 37 98 52 Q106 53 102 62Z" fill="#FFFBF4" opacity=".8"/>';
 const grass = '<path d="M24 183q-8-17-15-18m15 18q-3-21 9-27m-5 25 13-10m273 16q-8-21-17-21m17 21q-5-18 6-27m-2 25 13-11" fill="none" stroke="#7FA371" stroke-width="2.6" stroke-linecap="round"/>';
+// Each dinosaur page has its own full-bleed scene. Decorative layers never catch a paint tap.
+const scene = {
+  meadow: `<path d="M0 130Q58 103 122 140T251 136Q315 113 360 132V201H0Z" fill="#DFE8BA"/>
+    <path d="M0 155Q67 134 143 156T271 158Q322 138 360 146V201H0Z" fill="#BFD8AA"/>
+    <path d="M0 178Q67 160 142 181T264 178Q320 164 360 177V230H0Z" fill="#E8EDC3"/>
+    <path d="M19 174Q12 139 20 112L30 115Q25 144 35 173Z" fill="#AC846B" stroke="#896B60" stroke-width="2"/>
+    <path d="M15 184q-6-14-12-15m12 15q5-12 15-15m305 24q-7-10-13-9m13 9q-1-12 6-18" stroke="#77976D" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M18 217l9-4m8 4 8-4m244 2 9-3m9 4 9-4" fill="none" stroke="#C79C71" stroke-width="2" stroke-linecap="round"/>
+    <path d="M56 197v-13m-7 7 7 2 7-4m261 24v-12m-5 4 5 2 5-3" stroke="#829974" fill="none" stroke-width="2"/>
+    <circle cx="56" cy="181" r="5" fill="#EF9D98"/><circle cx="324" cy="200" r="4" fill="#D6A6C9"/>`,
+  waterside: `<path d="M32 55Q26 48 36 45Q40 34 51 41Q62 33 71 43Q83 42 85 51Q97 56 88 60H34Z" fill="#F6FAED"/><path d="M0 137Q45 111 86 128T169 127Q234 101 292 130T360 125V183H0Z" fill="#B9D8CA"/>
+    <path d="M0 162Q53 148 98 161T191 153Q263 139 307 156L360 154V203H0Z" fill="#A9CAB1"/>
+    <path d="M0 188Q61 167 140 191Q233 171 280 173Q323 171 360 183V230H0Z" fill="#E6E7BE"/>
+    <path d="M346 151Q339 129 340 100Q336 78 342 65L352 67Q346 117 358 147Q355 151 346 151Z" fill="#AF8D6A" stroke="#8C7864" stroke-width="2"/>
+    <path d="M347 110q-12 6-23 15" fill="none" stroke="#8C7864" stroke-width="4" stroke-linecap="round"/>
+    <path d="M18 209q-4-9-14-12m14 12q1-10 9-15m320 23q-3-11-11-15m11 15q3-10 11-12" stroke="#7B9C75" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M122 217l8-3 10 3m22 2 8-4 9 2" fill="none" stroke="#B89A76" stroke-width="2" stroke-linecap="round"/>`,
+  twilight: `<path d="M0 134Q42 112 79 137T173 138Q220 108 277 132T360 129V199H0Z" fill="#C6B8DC"/>
+    <path d="M0 160Q52 138 103 159T187 157Q272 128 326 153L360 154V206H0Z" fill="#ADAAC9"/>
+    <path d="M0 182Q60 163 131 185T251 185Q313 161 360 174V230H0Z" fill="#CAC8BC"/>
+    <path d="M20 180v-14m305 24v-12" stroke="#777B9C" stroke-width="3"/><path d="m20 121 12 23h-6l13 25H3l13-25h-6zm305 6 15 25h-8l17 29h-48l17-29h-8z" stroke="#777B9C" stroke-width="2" stroke-linejoin="round" fill="#9197B4"/>
+    <path d="M22 209q-3-10-11-14m11 14q2-8 10-12m277 13q-4-11-13-13m13 13q1-10 11-15" stroke="#838A92" fill="none" stroke-width="2.4" stroke-linecap="round"/>
+    <g fill="#FFF4DC"><circle cx="110" cy="35" r="2"/><circle cx="155" cy="58" r="2.5"/><circle cx="224" cy="26" r="2"/>
+    <circle cx="316" cy="95" r="2.5"/><path d="m122 90 3 5 5 2-5 2-3 5-2-5-5-2 5-2zm217-55 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></g>`,
+};
+const farFeet = d => `<path d="${d}" fill="#DED5C2" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`;
 const star = (x, y) => part('star', '별', 'Star', '⭐', 'path', {
   d: `M${x} ${y-24}l7 15 17 3-12 12 3 17-15-8-15 8 3-17-12-12 17-3Z`,
 });
@@ -25,38 +51,43 @@ export const PAINT_PAGES = {
   dino: [
     {
       id: 'dino-garden', ko: '트리케라톱스의 꽃밭', en: 'Triceratops’ garden', icon: '🌼',
-      sky: '#FCE8C7', hint: ['꽃을 노랑으로 칠해 볼까요?', 'Try painting the flower yellow.'],
+      sky: '#FCE8C7', scene: scene.meadow + farFeet('M119 161h17l3 31q-7 7-19 3l-3-21zm63-5h17l5 35q-8 6-19 2l-5-19z'), hint: ['꽃을 노랑으로 칠해 볼까요?', 'Try painting the flower yellow.'],
       parts: [
         part('sun', '해', 'Sun', '☀️', 'circle', { cx:77, cy:57, r:24 }),
+        part('tree', '나뭇잎', 'Tree leaves', '🌳', 'path', { d:'M8 126Q0 120 5 109Q2 97 14 95Q13 83 26 82Q39 81 43 93Q58 92 58 104Q65 115 53 123Q35 132 8 126Z' }),
+        part('garden-cloud', '구름', 'Cloud', '☁️', 'path', { d:'M262 52Q255 46 264 39Q265 30 275 31Q287 22 298 35Q311 34 312 45Q323 50 314 56H265Z' }),
         body('M89 157 Q105 120 148 119 Q191 109 219 130 Q242 177 203 184 L184 183 L181 199 Q170 206 154 199L152 179 129 177 123 197Q108 203 98 194l3-28 Q81 175 63 162Q56 155 65 153Z'),
         part('frill', '목 장식', 'Frill', '🍃', 'path', { d:'M180 133Q164 117 166 102 Q172 92 180 94 Q180 76 193 78 Q200 66 216 78 Q233 72 239 89 Q251 90 254 100 L242 126 Q223 148 190 143Z' }),
         part('head', '얼굴', 'Face', '🙂', 'path', { d:'M193 114Q199 94 219 96Q231 79 245 80 Q243 92 239 101 Q250 103 255 110 Q267 99 275 102 L267 118Q283 126 274 139 Q265 149 244 149L212 148Q193 140 193 114Z' }),
         part('flower', '꽃', 'Flower', '🌼', 'path', { d:'M306 122Q302 105 312 104Q320 103 323 117Q331 106 338 111Q347 119 333 128Q347 132 341 142Q334 150 323 137Q319 155 308 148Q301 145 309 134Q292 135 292 126Q293 117 306 122Z' }),
       ],
-      front: `${eye(239,121)}<path d="M251 136q8 4 13-1 M320 147q-2 20 4 33m-3-12q10-6 16-3m-17 7q-10-5-15-1" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/><circle cx="320" cy="129" r="5" fill="#E4AC62"/>`,
+      front: `${eye(239,121)}<path d="M251 136q8 4 13-1 M101 191q2-4 6-5m3 7q1-4 4-5m39 9q2-4 6-5m3 7q1-4 4-5 M320 147q-2 20 4 33m-3-12q10-6 16-3m-17 7q-10-5-15-1" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/><circle cx="320" cy="129" r="5" fill="#E4AC62"/>`,
     },
     {
       id: 'dino-pond', ko: '긴 목 공룡의 연못', en: 'Long-neck by the pond', icon: '💧',
-      sky: '#DCEEE7', hint: ['연못을 파랑으로 칠해 볼까요?', 'Try painting the pond blue.'],
+      sky: '#DCEEE7', scene: scene.waterside, hint: ['연못을 파랑으로 칠해 볼까요?', 'Try painting the pond blue.'],
       parts: [
-        part('pond', '연못', 'Pond', '💧', 'ellipse', { cx:263, cy:196, rx:73, ry:21 }),
+        part('pond', '연못', 'Pond', '💧', 'path', { d:'M194 199Q199 182 225 178Q247 171 271 177Q291 171 307 181Q336 180 343 195Q348 210 314 216Q284 222 246 217Q210 220 195 208Q189 205 194 199Z' }),
         part('leaf', '잎', 'Leaf', '🍃', 'path', { d:'M313 132 Q294 111 319 92 Q334 85 342 70Q348 104 325 125Z' }),
+        part('pond-reeds', '갈대', 'Reeds', '🌾', 'path', { d:'M320 180Q304 163 306 154Q314 159 320 171Q314 150 322 140Q326 153 324 169Q333 151 340 154Q339 169 325 182Z' }),
+        part('lily', '연잎', 'Lily pad', '🍃', 'path', { d:'M295 198l8-5q11 4 5 10-12 7-24 3-10-6 3-12Z' }),
         body('M48 154 Q83 134 100 138 Q120 114 164 121 Q188 123 194 140 Q198 129 197 107 L194 75 Q189 49 202 42 Q223 28 249 42 Q263 55 258 66 Q251 74 227 70 L231 117 Q237 159 213 177 L211 198 Q201 202 190 198 L187 176 L148 179 L143 202 Q130 207 119 201 L119 173 Q74 176 48 154Z'),
         part('groundflower', '꽃', 'Flower', '🌸', 'path', { d:'M75 191q-13-6-7-14 8-7 14 4 5-13 14-6 7 10-5 15 14 8 7 15-8 5-14-6-6 12-14 6-5-6 5-14Z' }),
       ],
-      front: `${eye(233,51)}<path d="M241 62q6 3 9 0m66 71 21-42m-86 109q9-4 23 0m15-8q8-3 17 0" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/><circle cx="84" cy="192" r="4" fill="#E3AA69"/>`,
+      front: `${eye(233,51)}<path d="M241 62q6 3 9 0m66 71 21-42m-78 111q9-4 23 0m25-17q8-3 17 0m-102 14q2-5 8-7m-80 15q1-4 6-6" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/><circle cx="84" cy="192" r="4" fill="#E3AA69"/>`,
     },
     {
       id: 'dino-night', ko: '별 아래 아기 공룡', en: 'Baby dino under the stars', icon: '🌙',
-      sky: '#E7DBF4', hint: ['밤하늘의 별을 반짝이게 칠해 봐요.', 'Give the night star a bright color.'],
+      sky: '#E7DBF4', scene: scene.twilight + farFeet('M169 171q23 0 30-4l8 23q-8 6-19 2l-7-8-12 0z'), hint: ['밤하늘의 별을 반짝이게 칠해 봐요.', 'Give the night star a bright color.'],
       parts: [
         part('moon', '달', 'Moon', '🌙', 'path', { d:'M65 32 Q52 63 93 67 Q81 94 53 84 Q25 74 38 48 Q47 33 65 32Z' }),
         star(284, 50),
+        part('night-bush', '덤불', 'Bush', '🌿', 'path', { d:'M278 198q-8-5-4-12 3-5 10-3-3-8 4-12 6-4 12 3 4-7 12-3 7 4 4 10 10-2 12 6 1 6-5 11Z' }),
         part('egg', '알', 'Egg', '🥚', 'path', { d:'M79 140 Q93 134 113 161 Q126 179 116 198 Q108 210 87 207 Q65 205 61 191 Q55 169 79 140Z' }),
         body('M133 177 Q144 138 178 143 Q186 140 187 131 Q178 114 182 97 Q185 71 220 74 Q254 72 265 94 Q273 112 255 123 L227 122 Q238 159 215 174Q206 187 192 188L185 201Q176 207 163 201L165 185Q140 194 121 186Q112 181 113 176Q124 171 133 177Z'),
         part('spots', '등무늬', 'Spots', '🔵', 'path', { d:'M151 156 a7 7 0 1 1 0 14 7 7 0 0 1 0-14M174 151a6 6 0 1 1 0 12 6 6 0 0 1 0-12' }),
       ],
-      front: `${eye(238,96)}<path d="M245 110q8 4 13-2M73 180l10 6 8-8 12 9" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`,
+      front: `${eye(238,96)}<path d="M245 110q8 4 13-2m-92 86q2-4 5-4m3 5q2-4 5-4 M73 180l10 6 8-8 12 9" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`,
     },
   ],
   truck: [
@@ -131,7 +162,7 @@ function paintShape(p) {
 }
 function picture(page) {
   return `<svg class="paint-picture" viewBox="0 0 360 230" aria-hidden="true" focusable="false">
-    <rect width="360" height="230" fill="${page.sky}"/>${littleCloud}${ground}${grass}${page.back || ''}
+    <rect width="360" height="230" fill="${page.sky}"/>${page.scene ?? (littleCloud + ground + grass + (page.back || ''))}
     <g stroke="${ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${page.parts.map(paintShape).join('')}</g>
     <g class="paint-front">${page.front || ''}</g>
   </svg>`;

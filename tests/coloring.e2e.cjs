@@ -27,6 +27,15 @@ async function run(browser, theme, width, height) {
   await area.tap();
   assert.equal((await readState(page)).coloring.pages[initial].sun,'blue');
   assert.equal(await area.getAttribute('fill'),'#73AADF');
+  if (theme==='dino') {
+    const tree = page.locator('[data-paint-shape="tree"]');
+    await tree.tap();
+    assert.equal(await tree.getAttribute('fill'),'#73AADF');
+    await page.tap('[data-paint-page="dino-night"]');
+    await page.locator('[data-paint-area="night-bush"]').press('Enter');
+    assert.equal(await page.locator('[data-paint-shape="night-bush"]').getAttribute('fill'),'#73AADF');
+    assert.equal((await readState(page)).coloring.pages['dino-garden'].tree,'blue');
+  }
   await page.tap('[data-paint-page="'+next+'"]');
   await page.locator('[data-paint-area="'+part+'"]').press('Enter');
   assert.equal((await readState(page)).coloring.pages[next][part],'blue');
@@ -58,6 +67,7 @@ async function run(browser, theme, width, height) {
   const browser = await chromium.launch({executablePath:process.env.PW_CHROMIUM || undefined});
   try {
     await run(browser,'dino',390,844);
+    await run(browser,'dino',320,640);
     await run(browser,'truck',844,390);
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
