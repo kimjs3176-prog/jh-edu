@@ -1,3 +1,4 @@
+import { setupDinoCare } from './dino-care-motion.js';
 import { landscape, balloon, emblem, startFlight } from './valley.js';
 import { mountBand } from './band.js';
 import { mountColoring } from './coloring.js';
@@ -5,6 +6,8 @@ import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, hangulFor, abcFor, CHO,
 import { dinoSVG } from './dinos.js';
 import { vehicleSVG } from './trucks.js';
 import { butterfly, habitatSVG, constructionSVG } from './grow-scenes.js';
+import { makeBuildMotion } from './build-motion.js';
+import { constructionPart, mountBuildingGuide } from './build-structure.js';
 import { ENGLISH_LEVELS, englishLevel, englishPreference, englishChoices } from './english.js';
 import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
@@ -2123,7 +2126,7 @@ screens.grow = () => {
   const prizes = () => Array.isArray(g.gardenBadges) ? g.gardenBadges : [];
   const habitatState = () => ({ flowers: prizes().length, stage: stageOf(growPoints(g)), sleeping: !!g.sleeping, inDen, mood: mood() });
   let lastHabitat = truck ? null : JSON.stringify(habitatState());
-  const el = h(`<section class="screen grow${truck ? ' grow--truck' : ''}">
+  const el = h(`<section class="screen grow${truck ? ' grow--truck' : ' grow--dino'}">
     ${truck ? header('건물 짓기', 'Build', '#E9A23B') : header('공룡 키우기', 'Raise a dino', '#6BB38A')}
     ${guided ? `<div class="adventure-progress adventure-actions">${bilingual(truck ? '2 / 2 · 중장비랑 일해 봐요' : '2 / 2 · 친구를 한 번 돌봐요', truck ? '2 / 2 · Work with your truck' : '2 / 2 · Care for your friend')}
       <a class="btn-pill btn-pill--ghost" href="#/" data-adventure-finish>${bilingual('오늘은 여기까지', 'Done for now')}${ICON.check}</a></div>` : ''}
@@ -2133,10 +2136,12 @@ screens.grow = () => {
       ${truck ? '<span class="site-lights" aria-hidden="true"></span>' : `<span class="forest-visitor" aria-hidden="true">${butterfly('#ffa85d')}</span>`}${truck ? '' : habitatSVG(habitatState())}<div class="grow-pet">${truck ? '<div class="grow-build-art"></div><div class="grow-worker-slot"></div>' : ''}</div><p class="grow-bubble" hidden></p><div class="grow-mess"></div></div>
       <div class="grow-side">
         <p class="grow-title"></p>
+        ${truck ? '' : `<div class="grow-actions" role="group" aria-label="공룡 돌보기 / Care for your dino"></div>
+          <details class="dino-notebook"><summary>${bilingual('돌봄 일기', 'Care journal')}</summary>`}
         <div class="grow-guide"><span class="grow-guide-icon" aria-hidden="true"></span><div class="grow-guide-copy"><p class="grow-guide-title"></p><p class="grow-guide-tip"></p></div></div>
         <div class="need-list" role="list"></div>
         <div class="grow-progress"><span id="grow-progress-label" class="grow-progress-label"></span><div class="grow-meter" role="progressbar" aria-labelledby="grow-progress-label" aria-valuemin="0" aria-valuemax="100"><span></span></div><ol class="grow-milestones${truck ? ' grow-milestones--build' : ''}" role="list" aria-label="${truck ? '건물 층수 · Building floors' : '성장 단계 · Growth stages'}"></ol></div>
-        <div class="grow-actions"></div>
+        ${truck ? '<div class="grow-actions"></div>' : '</details>'}
         <p class="grow-count"></p>
       </div>
     </div>
@@ -2251,12 +2256,23 @@ screens.grow = () => {
     return ['forklift', 'ladder', 'crane'];
   };
   let workIdx = Number.isInteger(g.workStep) && g.workStep >= 0 && g.workStep < 3 ? g.workStep : 0;
-  let activeWorker = null, growWorkEnd = 0;
+  let activeWorker = null;
+  const buildMotion = truck ? makeBuildMotion(stageEl) : null;
+  const dinoMotion = truck ? null : setupDinoCare(stageEl, pet, bilingual, reduced);
+  if (!truck) {
+    petEl.setAttribute('role', 'button');
+    petEl.setAttribute('tabindex', '0');
+    petEl.setAttribute('aria-label', '공룡에게 인사하기 / Say hello to your dino');
+    petEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); petEl.click(); }
+    });
+  }
   const nextWorker = () => VEHICLES.find(v => v.id === workPlan(chapter())[workIdx]);
+  const structureGuide = truck ? mountBuildingGuide($('.grow-side', el), () =>
+    chapter() === FLOORS ? 'roof' : constructionPart(nextWorker()?.id, chapter())) : null;
   const stopGrowWork = () => {
-    clearTimeout(growWorkEnd);
-    const shown = $('.grow-truck', petEl);
-    stopWork(shown);
+    buildMotion?.stop();
+    stopWork($('.grow-truck', petEl));
     activeWorker = null;
   };
   // 익룡은 '하늘의 왕', 수장룡은 '바다의 왕' (공룡이 아니에요)
@@ -2363,7 +2379,10 @@ screens.grow = () => {
   };
   const renderWorker = () => {
     const worker = activeWorker || pet;
-    setFragment(workerSlot, worker.id, () => `<div class="grow-truck">${vehicleSVG(worker.id, { ...worker, noShadow: true, label: worker.ko })}</div>`);
+    // 굴착기·지게차·사다리차의 도구가 오른쪽 차고가 아니라 현장 쪽을 향해요.
+    const flip = !!activeWorker && ['excavator', 'forklift', 'ladder'].includes(worker.id);
+    setFragment(workerSlot, `${worker.id}/${flip}`, () =>
+      `<div class="grow-truck">${vehicleSVG(worker.id, { ...worker, flip, noShadow: true, label: worker.ko })}</div>`);
   };
   const milestone = (label, icon, index, currentStep, complete) => {
     const current = index === currentStep;
@@ -2484,163 +2503,55 @@ screens.grow = () => {
     }, 1000);
   };
 
-  // 돌봐 주면 눈으로 보이는 반응: 먹이가 입으로 쏙, 연료가 콸콸, 렌치가 뚝딱, 타이어가 데굴데굴
-  const careFx = (a, btn) => {
-    const reduce = reduced();
-    const chip = a.fill && $(`.need[data-need="${a.fill}"]`, needList);
-    if (chip) { chip.classList.remove('is-up'); void chip.offsetWidth; chip.classList.add('is-up'); }
-    if (reduce) return; // 돌봄·게이지 피드백은 남기고 이동 효과만 건너뛰어요.
-    const target = $('.grow-dino, .grow-truck', petEl);
-    if (!target) return;
-    stageEl.querySelectorAll('.care-fx').forEach((x) => x.remove());
-    const sr = stageEl.getBoundingClientRect(), tr = target.getBoundingClientRect(), br = btn.getBoundingClientRect();
-    const layer = document.createElement('div');
-    layer.className = 'care-fx'; layer.setAttribute('aria-hidden', 'true');
-    stageEl.appendChild(layer);
-    setTimeout(() => layer.remove(), 2600);
-    const px = (fx, fy) => [tr.left - sr.left + tr.width * fx, tr.top - sr.top + tr.height * fy];
-    const bit = (x, y, txt, cls = '') => {
-      const e = document.createElement('span');
-      e.className = `fx-bit ${cls}`; e.textContent = txt; e.style.left = `${x}px`; e.style.top = `${y}px`;
-      layer.appendChild(e); return e;
-    };
-    const anim = (e, frames, ms, delay = 0, easing = 'cubic-bezier(0.23, 1, 0.32, 1)') => e.animate(frames, { duration: reduce ? Math.min(ms, 400) : ms, delay: reduce ? 0 : delay, easing, fill: 'both' });
-    const sparkle = (x, y, n, txt, delay) => {
-      for (let i = 0; i < n; i++) {
-        const ang = (i / n) * Math.PI * 2 + Math.random() * .6, d = 40 + Math.random() * 30;
-        anim(bit(x, y, txt, 'fx-bit--sm'), reduce
-          ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }]
-          : [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .3 },
-            { transform: `translate(calc(-50% + ${Math.cos(ang) * d}px), calc(-50% + ${Math.sin(ang) * d - 20}px)) scale(.8)`, opacity: 0 }], 900, delay + i * 40);
-      }
-    };
-    const hearts = (x, y, delay) => [0, 1, 2].forEach((i) => anim(bit(x + (i - 1) * 34, y, i === 1 ? '💖' : '💕', 'fx-bit--sm'),
-      [{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: `translate(-50%, calc(-50% - ${90 + i * 14}px)) scale(1.1)`, opacity: 0 }], 1300, delay + i * 120));
-    const squish = (delay, n = 2) => anim(target, [{ transform: 'none' }, ...Array.from({ length: n }, () => [{ transform: 'scale(1.06, .92)' }, { transform: 'scale(.97, 1.04)' }]).flat(), { transform: 'none' }], 300 * n, delay, 'ease-in-out');
-    const [bx, by] = [br.left - sr.left + br.width / 2, br.top - sr.top + br.height / 3];
-
-    if (a.id === 'feed') {
-      // 먹이가 버튼에서 입으로 날아가서 냠냠 세 입에 사라져요
-      const [mx, my] = px(.8, .3);
-      const food = bit(mx, my, a.ico, 'fx-bit--lg');
-      anim(food, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
-        { transform: `translate(calc(-50% + ${bx - mx}px), calc(-50% + ${by - my}px)) scale(.7)`, opacity: 0 },
-        { transform: `translate(calc(-50% + ${(bx - mx) / 2}px), calc(-50% + ${(by - my) / 2 - 90}px)) scale(1.1)`, opacity: 1, offset: .35 },
-        { transform: 'translate(-50%,-50%) scale(1)', offset: .6 },
-        { transform: 'translate(-50%,-50%) scale(.75)', offset: .72 },
-        { transform: 'translate(-50%,-50%) scale(.5)', offset: .84 },
-        { transform: 'translate(-50%,-50%) scale(.1)', opacity: 0 }], 1300);
-      squish(780, 3);
-      sparkle(mx, my, 5, '·', 800);
-      hearts(...px(.6, .1), 1400);
-    } else if (a.id === 'fuel') {
-      // 주유기에서 연료 방울이 똑똑, 위에 연료 게이지가 차올라요
-      const [nx, ny] = px(.08, .25);
-      const nozzle = bit(nx, ny, '⛽', 'fx-bit--lg');
-      anim(nozzle, [{ transform: 'translate(-50%,-50%) translateX(-40px)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .2 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .85 }, { transform: 'translate(-50%,-50%) translateX(-40px)', opacity: 0 }], 2000);
-      const [tx, ty] = px(.3, .45);
-      for (let i = 0; i < 5; i++) anim(bit(nx + 20, ny + 10, '💧', 'fx-bit--sm'), reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }]
-        : [{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(calc(-50% + ${tx - nx - 20}px), calc(-50% + ${ty - ny - 10}px)) scale(.9)`, opacity: 0 }], 650, 300 + i * 220, 'ease-in');
-      const [gx, gy] = px(.5, -.12);
-      const gauge = document.createElement('div');
-      gauge.className = 'fx-gauge'; gauge.style.left = `${gx}px`; gauge.style.top = `${gy}px`;
-      gauge.innerHTML = '<span class="fx-gauge-ico">⛽</span><span class="fx-gauge-bar"><i></i></span>';
-      layer.appendChild(gauge);
-      anim(gauge, [{ opacity: 0, transform: 'translate(-50%, -30%)' }, { opacity: 1, transform: 'translate(-50%, -50%)', offset: .15 }, { opacity: 1, transform: 'translate(-50%, -50%)', offset: .85 }, { opacity: 0, transform: 'translate(-50%, -70%)' }], 2300);
-      anim($('i', gauge), [{ transform: 'scaleX(.15)' }, { transform: 'scaleX(1)' }], 1300, 250, 'cubic-bezier(0.77, 0, 0.175, 1)');
-      sparkle(gx, gy, 6, '✨', 1550);
-      squish(1500, 1);
-    } else if (a.id === 'fix') {
-      // 렌치가 뚝딱뚝딱 돌고 불꽃이 튀어요
-      const [wx, wy] = px(.5, .4);
-      const wrench = bit(wx, wy, '🔧', 'fx-bit--lg');
-      anim(wrench, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
-        { transform: 'translate(-50%,-50%) rotate(-40deg) scale(.6)', opacity: 0 },
-        { transform: 'translate(-50%,-50%) rotate(30deg) scale(1)', opacity: 1, offset: .2 },
-        { transform: 'translate(-50%,-50%) rotate(-30deg)', offset: .4 },
-        { transform: 'translate(-50%,-50%) rotate(30deg)', offset: .6 },
-        { transform: 'translate(-50%,-50%) rotate(-30deg)', offset: .8, opacity: 1 },
-        { transform: 'translate(-50%,-50%) rotate(0deg) scale(.6)', opacity: 0 }], 1500, 0, 'ease-in-out');
-      [300, 650, 1000].forEach((d) => sparkle(wx + 20, wy + 10, 3, '✨', d));
-      squish(1400, 1);
-    } else if (a.id === 'parts') {
-      // 새 타이어가 데굴데굴 굴러와서 쏙
-      const [wx, wy] = px(.25, .82);
-      const tire = bit(wx, wy, a.ico, 'fx-bit--lg');
-      anim(tire, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
-        { transform: 'translate(-50%,-50%) translateX(-160px) rotate(-540deg)', opacity: 0 },
-        { opacity: 1, offset: .15 },
-        { transform: 'translate(-50%,-50%) rotate(0deg)', offset: .65, opacity: 1 },
-        { transform: 'translate(-50%,-50%) translateY(-14px) scale(1.1)', offset: .8, opacity: 1 },
-        { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }], 1500, 0, 'ease-out');
-      const [ox, oy] = px(.7, .2);
-      anim(bit(ox, oy, '🛢️', 'fx-bit--lg'), [{ transform: 'translate(-50%,-50%) translateY(-40px)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .3 }, { transform: 'translate(-50%,-50%) rotate(-30deg)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-50%) rotate(-30deg) scale(.6)', opacity: 0 }], 1400, 300);
-      sparkle(wx, wy, 6, '✨', 1150);
-      squish(1200, 1);
-    } else if (a.id === 'bath') {
-      for (let i = 0; i < 8; i++) {
-        const [x, y] = px(.15 + Math.random() * .7, .75 + Math.random() * .2);
-        anim(bit(x, y, '🫧', i % 2 ? 'fx-bit--sm' : ''), [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { opacity: 1, offset: .2 },
-          { transform: `translate(calc(-50% + ${(Math.random() - .5) * 50}px), calc(-50% - ${110 + Math.random() * 60}px)) scale(1.1)`, opacity: 0 }], 1500, i * 110);
-      }
-      squish(200, 2);
-      sparkle(...px(.5, .3), 5, '✨', 1100);
-    } else if (a.id === 'play') {
-      const [x0, y0] = px(.05, .6), [x1] = px(.95, .6);
-      const ball = bit(x0, y0, '⚽', 'fx-bit--lg');
-      anim(ball, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
-        { transform: 'translate(-50%,-50%) rotate(0deg)', opacity: 0 },
-        { transform: `translate(calc(-50% + ${(x1 - x0) * .25}px), calc(-50% - 110px)) rotate(180deg)`, opacity: 1, offset: .25 },
-        { transform: `translate(calc(-50% + ${(x1 - x0) * .5}px), -50%) rotate(360deg)`, offset: .5 },
-        { transform: `translate(calc(-50% + ${(x1 - x0) * .75}px), calc(-50% - 70px)) rotate(540deg)`, offset: .75 },
-        { transform: `translate(calc(-50% + ${x1 - x0}px), -50%) rotate(720deg)`, opacity: 0 }], 1500, 0, 'linear');
-      anim(target, [{ transform: 'none' }, { transform: 'translateY(-18px)' }, { transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], 900, 250, 'ease-in-out');
-      hearts(...px(.5, .05), 900);
-    }
-  };
-
   actions.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const a = ACT.find((x) => x.id === b.dataset.act);
     if (truck) stopGrowWork(); // 새 동작과 이전 작업 포즈를 겹치지 않아요.
+    else dinoMotion.stop();
     hop(b);
     const pts0 = growPoints(g);
     const before = truck ? floorOf(pts0) : stageOf(pts0);
     // 잠자는 중: 재우기/쉬기 버튼은 깨우기, 다른 돌보기는 "쉿"
     if (g.sleeping) {
-      if (a.id === 'sleep' || a.id === 'rest') { wake(); render(false); }
-      else say([ko('쉿, 자고 있어요.'), en('Shh, sleeping.')]);
+      if (a.id === 'sleep' || a.id === 'rest') {
+        wake(); render(false);
+        dinoMotion?.begin('wake', { icon:'☀️' });
+      } else {
+        say([ko('쉿, 자고 있어요.'), en('Shh, sleeping.')]);
+        dinoMotion?.begin(a.id, { refused:['쉿, 자고 있어요.', 'Shh, sleeping.'] });
+      }
       return;
     }
     if (a.id === 'work') {
       const tiredNeed = lowest(15);
-      if (tiredNeed) { sfx.wrong(); say([ko(tiredNeed.call[0]), en(tiredNeed.call[1])]); render(false); return; }
+      if (tiredNeed) {
+        sfx.wrong(); say([ko(tiredNeed.call[0]), en(tiredNeed.call[1])]); render(false);
+        buildMotion.notice(tiredNeed.call);
+        return;
+      }
       sfx.engine();
-      const w = nextWorker();
-      activeWorker = reduced() ? null : w;
+      const w = nextWorker(), reduce = reduced();
+      structureGuide.setJob(constructionPart(w.id, before));
+      activeWorker = reduce ? null : w;
       g.needs.fuel = clamp(g.needs.fuel - 10); g.needs.maint = clamp(g.needs.maint - 8); g.needs.parts = clamp(g.needs.parts - 6);
       // 일을 잘할 수 있을 때(필요한 게 다 괜찮을 때) 한 일만 층이 올라가요
       g.care += NEED.every((n) => g.needs[n.id] >= LOW) ? 1 : 0.5;
       workIdx = (workIdx + 1) % 3;
       g.workStep = workIdx;
       save();
-      if (!levelUp(before)) say([ko(w.job), en(w.enJob)]);
+      const floors = chapter(), rise = floors > before;
       render(true);
-      // 일하는 장비에만 동작을 붙여요. 건물은 새 층이 올라갔을 때만 갱신해요.
       const workerEl = $('.grow-truck', petEl);
-      if (activeWorker && workerEl) {
-        work(workerEl);
-        growWorkEnd = setTimeout(() => {
-          activeWorker = null;
-          if (workerEl.isConnected) {
-            if (fragments.get(workerSlot) !== pet.id) {
-              workerEl.innerHTML = vehicleSVG(pet.id, { ...pet, noShadow: true, label: pet.ko });
-              fragments.set(workerSlot, pet.id);
-            }
-          }
-        }, WORK_MS);
-      }
+      if (activeWorker && workerEl) work(workerEl);
+      const result = rise
+        ? floors === FLOORS ? ['건물이 다 지어졌어요!', 'The building is finished!'] : [`${floors}층 완성!`, `Floor ${floors} is built!`]
+        : ['이번 작업을 마쳤어요!', 'This job is done!'];
+      buildMotion.run({
+        kind: 'work', id: w.id, worker: $('.truck', workerEl), art: $('.build-svg', buildArt), floors, result, reduced: reduce, rise,
+        onArrive: () => { if (!levelUp(before)) say([ko(w.job), en(w.enJob)]); },
+        onEnd: () => { activeWorker = null; renderWorker(); },
+      });
       return;
     }
     if (!hatched()) {
@@ -2649,28 +2560,23 @@ screens.grow = () => {
       const grew = levelUp(before);
       render(true);
       if (!grew) {
-        const sign = $('.grow-act-ico', b).textContent;
-        const egg = $('.grow-egg', petEl);
         if (a.id === 'play') sfx.correct();
         else say(restingWords());
-        if (!reduced()) {
-          stageEl.querySelectorAll('.egg-signal').forEach(node => node.remove());
-          const signal = h(`<span class="egg-signal" aria-hidden="true">${sign}</span>`);
-          stageEl.appendChild(signal);
-          const box = egg.getBoundingClientRect(), area = stageEl.getBoundingClientRect();
-          signal.style.top = (box.top - area.top + box.height * .3) + 'px';
-          signal.animate([{ transform:'translateY(0) scale(.5)' }, { opacity:1, offset:.45 },
-            { transform:'translateY(-80px) scale(1.2)', opacity:0 }], 1050).onfinish = () => signal.remove();
-        }
+        dinoMotion?.begin('egg', { icon:a.ico, finish:inDen ? ['굴 속 아기가 움직여요.', 'The cub stirred!'] : undefined });
       }
       return;
     }
     if (a.id === 'sleep' || a.id === 'rest') {
-      if (g.needs.sleep >= 85) { sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); return; }
-      sfx.pop(); sleepNow(); render(false); return;
+      if (g.needs.sleep >= 85) { sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); dinoMotion?.begin('sleep', { refused:a.full }); return; }
+      sfx.pop(); sleepNow(); render(false); dinoMotion?.begin('sleep', { icon:'🌙' }); return;
     }
     const v = g.needs[a.fill];
-    if (v >= 90) { sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); render(false); hop($('.grow-dino, .grow-truck', petEl) || b); return; }
+    if (v >= 90) {
+      sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); render(false);
+      if (truck) buildMotion.notice(a.full);
+      else dinoMotion.begin(a.id, { refused:a.full });
+      return;
+    }
     if (truck) sfx.engine(); else sfx.pop();
     g.needs[a.fill] = clamp(v + a.gain);
     // 정말 필요했을 때 돌봐 주면 더 많이 자라요
@@ -2679,23 +2585,43 @@ screens.grow = () => {
     if (a.id === 'play') g.needs.sleep = clamp(g.needs.sleep - 6);
     if (a.id === 'bath') g.mess = 0;
     save();
-    if (!levelUp(before)) say([ko(a.say[0]), en(a.say[1])]);
-    render(true);
-    careFx(a, b);
+    if (truck) {
+      const floors = chapter(), rise = floors > before;
+      render(true);
+      const result = rise
+        ? floors === FLOORS ? ['건물이 다 지어졌어요!', 'The building is finished!'] : [`${floors}층 완성!`, `Floor ${floors} is built!`]
+        : a.say;
+      buildMotion.run({
+        kind: a.id, worker: $('.grow-truck .truck', petEl), result, reduced: reduced(),
+        rise, before: v, after: g.needs[a.fill],
+        onArrive: () => { if (!levelUp(before)) say([ko(a.say[0]), en(a.say[1])]); },
+      });
+    } else {
+      if (!levelUp(before)) say([ko(a.say[0]), en(a.say[1])]);
+      render(false);
+      const chip = `.need[data-need="${a.fill}"]`;
+      const feedback = $(chip, needList);
+      if (feedback) { feedback.classList.remove('is-up'); void feedback.offsetWidth; feedback.classList.add('is-up'); }
+      dinoMotion.begin(a.id, { icon:a.ico });
+    }
   });
   // 똥·흙 누르면 치워요 (깨끗함이 올라가요)
   messEl.addEventListener('click', (e) => {
     const m = e.target.closest('[data-mess]');
     if (!m) return;
+    const box = m.getBoundingClientRect?.(), stageBox = stageEl.getBoundingClientRect?.();
     sfx.pop(); g.mess = Math.max(0, (g.mess || 0) - 1); g.needs.clean = clamp(g.needs.clean + 12); save();
     say(truck ? [ko('싹싹, 깨끗해요!'), en('All clean!')] : [ko('영차, 치웠어요!'), en('Cleaned up!')]);
     render(false);
+    dinoMotion?.begin('clean', { icon:'✨', at:box && stageBox ? [box.left - stageBox.left + box.width / 2, box.top - stageBox.top + box.height / 2] : undefined });
   });
   petEl.addEventListener('click', () => {
+    if (truck && ['ready', 'working'].includes(stageEl.dataset.buildPhase)) return;
     if (g.sleeping) { say([ko('쉿, 자고 있어요.'), en('Shh, sleeping.')]); return; }
     const a = $('.grow-dino, .grow-egg, .grow-truck', petEl);
     if (truck) sfx.engine(); else sfx.stomp();
-    a && hop(a);
+    if (truck || !hatched()) a && hop(a);
+    else dinoMotion.begin('hello', { icon:'💛' });
     const low = lowest();
     if (low && hatched()) say([ko(low.call[0]), en(low.call[1])]);
     else if (truck) { const worker = activeWorker || pet; say([ko(`부릉부릉! 나는 ${ieyo(worker.ko)}.`), en(worker.en)]); }
@@ -2708,7 +2634,7 @@ screens.grow = () => {
     NEED.forEach((n) => { g.needs[n.id] = clamp(g.needs[n.id] - n.decay * hrs); });
     save(); render(false);
   }, 30000);
-  el._cleanup = () => { if (dialog.open) dialog.close(); clearInterval(live); clearInterval(sleepTimer); stopGrowWork(); };
+  el._cleanup = () => { if (dialog.open) dialog.close(); clearInterval(live); clearInterval(sleepTimer); stopGrowWork(); structureGuide?.close(); dinoMotion?.stop(); };
   render(false);
   if (g.sleeping) sleepNow(true);
   // 들어오면 제일 필요한 걸 말해 줘요

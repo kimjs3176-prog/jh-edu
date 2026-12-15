@@ -11,6 +11,9 @@ node tests/english.e2e.cjs                                          # 단계, �
 node tests/english-turn.e2e.cjs                                     # 삽화 14장과 책장 넘김
 node tests/band.e2e.cjs                                             # 연주·별 보상·짝 힌트
 node tests/grow.e2e.cjs                                             # 나비·장비 찾기, 성장·완공, 오프라인 이어 하기
+node tests/dino-care.e2e.cjs                                        # 먹이·목욕·놀이·잠, 터치·키보드, 오프라인과 보상
+node tests/build-motion.e2e.cjs                                     # 장비별 소재, 층 맞물림과 정비 동작
+node tests/build-structure.e2e.cjs                                  # 건물 단면, 무게가 전해지는 경로, 키보드와 오프라인
 node tests/flight.e2e.cjs                                           # 홈 화면, 열기구 끌기, 도장·오프라인·같은 여행 두 탭과 의도한 재도전
 node tests/coloring.e2e.cjs                                         # 공룡·중장비 색칠, 터치·키보드, 지우기와 오프라인 이어 하기
 node tests/trace-guide.e2e.cjs                                      # 글자 한 획씩 터치, 화면 회전, 보상·오프라인·자유 쓰기
