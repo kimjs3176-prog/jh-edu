@@ -48,7 +48,7 @@ const top = '#app > .screen:last-child';
   check('Esc로 닫으면 누른 카드로 초점 복귀', await p.evaluate(() => document.activeElement.dataset.i === '2'));
 
   // 따라 쓰기 채점
-  await p.goto(U + '#/trace'); await p.waitForTimeout(1000);
+  await p.goto(U + '#/trace'); await p.locator('[data-write-mode=free]').click(); await p.waitForTimeout(600);
   await p.evaluate(() => {
     const g = document.querySelector('.trace-guide');
     const i = document.querySelector('.trace-ink').getContext('2d');
