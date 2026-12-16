@@ -279,9 +279,11 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
   </div>`;
   const root = $('.trip', body), slot = $('.trip-slot', body), route = $('.trip-route', body), end = $('.trip-end', body), walker = $('.trip-walker', body);
   let step = 0;
+  const helped = new Set(); // 정답을 함께 본 문제: 별 대신 작은 동그라미로 표시해요
   const paint = () => {
-    route.innerHTML = Array.from({ length: len }, (_, i) => `<span class="${i < step ? 'past' : i === step ? 'here' : ''}">${i < step ? '★' : i + 1}</span>`).join('');
-    route.setAttribute('aria-label', `여행 ${len}걸음 가운데 ${step}걸음 왔어요`);
+    route.innerHTML = Array.from({ length: len }, (_, i) => `<span class="${i < step ? (helped.has(i) ? 'helped' : 'past') : i === step ? 'here' : ''}">${i < step ? (helped.has(i) ? '' : '★') : i + 1}</span>`).join('');
+    const stars = step - [...helped].filter((i) => i < step).length;
+    route.setAttribute('aria-label', `여행 ${len}걸음 가운데 ${step}걸음 왔어요. 별 ${stars}개`);
     root.style.setProperty('--go', step / len);
     root.dataset.sky = Math.min(2, Math.floor((step * 3) / len));
   };
@@ -293,7 +295,7 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
     end.hidden = false;
     mount?.(end);
   };
-  const reset = () => { step = 0; paint(); end.hidden = true; end.innerHTML = ''; slot.hidden = false; };
+  const reset = () => { step = 0; helped.clear(); paint(); end.hidden = true; end.innerHTML = ''; slot.hidden = false; };
   const hopWalker = () => { walker.classList.remove('is-step'); void walker.offsetWidth; walker.classList.add('is-step'); };
   const arrive = (next) => {
     finish(`<div class="trip-hero">${art(hero)}</div>
@@ -313,7 +315,12 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
   return {
     root, slot, finish, reset, arrive,
     // 여정의 몇 번째 문제인지 맞춰요 (스스로 문제 순서를 세는 놀이용)
-    set(n) { const moved = n > step; step = Math.max(0, Math.min(len, n)); paint(); if (moved) hopWalker(); },
+    // ok가 false면 방금 마친 문제는 별 없이(정답을 함께 본 문제) 지나가요
+    set(n, ok = true) {
+      const moved = n > step;
+      if (moved && !ok) helped.add(n - 1);
+      step = Math.max(0, Math.min(len, n)); paint(); if (moved) hopWalker();
+    },
     // 정답: 한 걸음 걷고, 다 왔으면 도착 축하, 아니면 다음 문제
     win(next, ms) {
       step++; paint(); hopWalker();
@@ -1460,9 +1467,9 @@ screens.quiz = () => {
 
     let misses = 0;
     let locked = false;
-    const advance = (ms) => {
+    const advance = (ms, ok = true) => {
       const my = alive;
-      stage.set(n + 1); // 문제를 마칠 때마다 친구가 한 걸음
+      stage.set(n + 1, ok); // 문제를 마칠 때마다 친구가 한 걸음 (스스로 맞힌 문제만 별)
       if (!guided) { setTimeout(() => my === alive && nextQ(), ms); return; }
       // 모험은 안내를 읽은 뒤 아이가 다음을 눌러요. 빨리 해야 할 이유가 없어요.
       stage.slot.insertAdjacentHTML('beforeend', `<div class="adventure-actions"><button type="button" class="btn-pill" data-adventure-advance>
@@ -1523,7 +1530,7 @@ screens.quiz = () => {
       feedback.innerHTML = bilingual(`정답은 ${item.ko}, ${item.en}! 같이 말해 봐요`, `It is ${item.en}. Say it with me!`);
       feedback.className = 'quiz-feedback is-reveal';
       say([ko(`정답은 ${ieyo(item.ko)}. 같이 말해 봐요.`), ko(item.ko), en(item.en)]);
-      advance(3600);
+      advance(3600, false);
     }));
   };
   const nextQ = () => {

@@ -2705,3 +2705,7 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 .trip-slot > * { flex-shrink:0 }
 /* 영어 그림 퀴즈의 무대가 남은 화면을 채우게 (좁은 화면에서 납작해지지 않도록) */
 .english-body:has(> .trip) { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:stretch; overflow:visible }
+
+/* 정답을 함께 본 문제: 별 대신 빈 동그라미 (꾸중처럼 보이지 않게 부드러운 색) */
+.trip-route .helped { background:#fffdf4; box-shadow:0 0 0 3px #fff, inset 0 0 0 4px #b9cfe0 }
+.trip-route .helped::before { content:""; width:26%; aspect-ratio:1; border-radius:50%; background:#b9cfe0 }
