@@ -2564,8 +2564,11 @@ screens.stickers = () => {
   const body = $('.tab-body', el);
   const name = (d) => { if (isTruck()) sfx.engine(); else sfx.stomp(); say([ko(d.ko), en(d.en)]); };
   const hop = (b) => { b.classList.remove('is-hop'); void b.offsetWidth; b.classList.add('is-hop'); };
+  // 끌던 스티커(손가락을 따라다니는 그림)는 화면·탭을 떠나면 꼭 치워요
+  let stopDrag = () => {};
 
   const book = () => {
+    stopDrag();
     body.innerHTML = `
       <div class="sticker-progress">
         <p>${stickerCount() >= CAST().length ? bilingual(`모든 ${THEME_WORD().obj} 모았어요!`, 'You collected every one!') : bilingual(`별 5개를 모으면 새 ${THEME_WORD().ko} 스티커가 나와요`, 'Collect 5 stars for a new sticker')}</p>
@@ -2582,6 +2585,7 @@ screens.stickers = () => {
   };
 
   const play = () => {
+    stopDrag();
     body.innerHTML = `
       <div class="sb">
         <div class="sb-scenes" role="radiogroup" aria-label="배경 고르기">
@@ -2628,26 +2632,37 @@ screens.stickers = () => {
     };
     // 끌기: 서랍의 스티커(새로 붙이기)와 판 위 스티커(옮기기·떼기)를 함께 처리해요
     let drag = null;
+    stopDrag = () => {
+      if (!drag) return;
+      const dd = drag; drag = null;
+      dd.ghost.remove(); dd.from.classList.remove('is-dragging'); boardEl.classList.remove('is-over');
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', cancel);
+    };
+    const cancel = (e) => { if (drag && e.pointerId === drag.id) stopDrag(); };
     const pos = (e) => { const r = boardEl.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100, inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom }; };
     const start = (e, src) => {
       e.preventDefault();
+      // 한 번에 하나만 끌어요 (두 번째 손가락은 무시)
+      if (drag) return;
       const ghost = h(`<div class="sb-ghost">${src.innerHTML}</div>`);
       document.body.appendChild(ghost);
-      drag = { ...src.dataset, ghost, sx: e.clientX, sy: e.clientY, moved: false, from: src };
+      drag = { ...src.dataset, id: e.pointerId, ghost, sx: e.clientX, sy: e.clientY, moved: false, from: src };
       move(e);
       src.setPointerCapture?.(e.pointerId);
+      // 스티커가 판에서 다시 그려져도 손을 떼는 순간을 놓치지 않게 창에서 들어요
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', cancel);
     };
     const move = (e) => {
-      if (!drag) return;
+      if (!drag || e.pointerId !== drag.id) return;
       if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true;
       drag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -60%)${drag.k != null ? ` scale(${board.items[+drag.k]?.s || 1})` : ''}`;
       if (drag.k != null && drag.moved) drag.from.classList.add('is-dragging');
       boardEl.classList.toggle('is-over', pos(e).inside);
     };
     const end = (e) => {
-      if (!drag) return;
+      if (!drag || e.pointerId !== drag.id) return;
       const p = pos(e), dd = drag;
-      drag = null; dd.ghost.remove(); boardEl.classList.remove('is-over');
+      stopDrag();
       if (dd.i != null) {
         const d = CAST()[+dd.i];
         if (!dd.moved) { hop(dd.from); name(d); return; }
@@ -2669,9 +2684,6 @@ screens.stickers = () => {
     };
     tray.addEventListener('pointerdown', (e) => { const b = e.target.closest('.sb-item[data-i]'); if (b) start(e, b); });
     boardEl.addEventListener('pointerdown', (e) => { const b = e.target.closest('.sb-stuck'); if (b) start(e, b); else select(null); });
-    body.addEventListener('pointermove', move);
-    body.addEventListener('pointerup', end);
-    body.addEventListener('pointercancel', (e) => { if (drag) { drag.ghost.remove(); drag.from.classList.remove('is-dragging'); drag = null; } });
     tools.addEventListener('click', (e) => {
       const t = e.target.closest('[data-tool]');
       if (!t || selected == null) return;
@@ -2697,6 +2709,7 @@ screens.stickers = () => {
     t.dataset.tab === 'play' ? play() : book();
   }));
   play();
+  el._cleanup = () => stopDrag();
   return el;
 };
 
@@ -2732,6 +2745,8 @@ function route() {
   if (current) {
     const prev = current;
     prev._cleanup?.();
+    // 화면을 떠날 때 몸(body)에 붙은 끌기 그림이 남지 않게
+    $$('.sb-ghost').forEach((g) => g.remove());
     prev.classList.add(forward ? 'leave-fwd' : 'leave-back');
     prev.setAttribute('aria-hidden', 'true');
     prev.inert = true;
