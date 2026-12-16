@@ -4,6 +4,7 @@
 import { DINOS, VEHICLES, FOOD, DIET, HANGUL, CHO, JUNG, compose, NUMBERS, MENU, linesOf, jobLines, hangulFor, abcFor, quizPool, VOWELS, SYLLABLE_WORDS } from '../../js/data.js';
 import { speechParts } from '../../js/audio.js';
 import { ENGLISH_LEVELS } from '../../js/english.js';
+import { PLACES, LINES } from '../../js/globe.js';
 
 const HANGUL_RE = /[가-힣ㄱ-ㅣ]/;
 const LATIN_RE = /[A-Za-z]/;
@@ -40,6 +41,9 @@ export async function collect() {
   CHO.forEach((_, c) => JUNG.forEach((__, j) => ko(compose(c, j))));
   // 한글 듣고 찾기: 틀린 글자를 골랐을 때 그 글자 이름을 알려 주는 말
   HANGUL.forEach((x) => ko(`이건 ${ieyo(x.name)}.`));
+  // 공룡 지구: 장소 이름과 도착했을 때 하는 말
+  PLACES.forEach((p) => { ko(p.ko); en(p.en); });
+  Object.values(LINES).forEach((l) => { ko(l.ko); en(l.en); });
   // 영어 그림책: 동화 문장·질문, 낱말, 그림 퀴즈에서 틀렸을 때 다정한 말
   ENGLISH_LEVELS.forEach((l) => {
     (l.title || []).forEach((t) => walk(t));

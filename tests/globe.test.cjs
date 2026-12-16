@@ -1,0 +1,41 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+
+const load = () => Promise.all([import('../js/globe.js'), import('../js/data.js'), import('../js/globe-land.js')]);
+
+test('공룡 지구: 모든 친구가 꼭 한 곳에 살아요', async () => {
+  const [{ PLACES }, { DINOS }] = await load();
+  const placed = PLACES.flatMap((p) => p.dinos);
+  assert.deepEqual([...placed].sort(), DINOS.map((d) => d.id).sort());
+  assert.equal(new Set(PLACES.map((p) => p.id)).size, PLACES.length);
+  for (const p of PLACES) assert.ok(Math.abs(p.lat) < 60 && Math.abs(p.lon) <= 180 && p.ko && p.en, p.id);
+});
+
+test('공룡 지구: 고른 곳이 화면 한가운데로 와요', async () => {
+  const [{ PLACES, toVec, facing, nearAngle }] = await load();
+  for (const p of PLACES) {
+    const { yaw, pitch } = facing(p.lat, p.lon);
+    const [x, y, z] = toVec(p.lat, p.lon);
+    const x1 = x * Math.cos(yaw) + z * Math.sin(yaw), z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+    const y2 = y * Math.cos(pitch) - z1 * Math.sin(pitch), z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch);
+    assert.ok(Math.abs(x1) < 1e-9 && Math.abs(y2) < 1e-9 && Math.abs(z2 - 1) < 1e-9, p.id);
+  }
+  // 가까운 쪽으로 돌아요: 반 바퀴보다 많이 돌지 않아요
+  for (const [from, to] of [[0, 6], [6, 0], [-3, 3], [10, -10], [1, 1 + Math.PI * 4]]) {
+    const next = nearAngle(from, to);
+    assert.ok(Math.abs(next - from) <= Math.PI + 1e-9);
+    assert.ok(Math.abs(Math.sin(next) - Math.sin(to)) < 1e-9 && Math.abs(Math.cos(next) - Math.cos(to)) < 1e-9);
+  }
+});
+
+test('공룡 지구: 땅 모양 자료와 들려줄 말', async () => {
+  const [{ PLACES, LINES, lineFor }, , { LAND }] = await load();
+  assert.ok(LAND.length > 50);
+  for (const ring of LAND) {
+    assert.ok(ring.length >= 8 && ring.length % 2 === 0);
+    for (let i = 0; i < ring.length; i += 2) assert.ok(Math.abs(ring[i]) <= 900 && Math.abs(ring[i + 1]) <= 450);
+  }
+  assert.equal(lineFor(PLACES.find((p) => p.id === 'korea')), LINES.korea);
+  assert.equal(lineFor(PLACES.find((p) => p.id === 'egypt')), LINES.one);
+  assert.equal(lineFor(PLACES.find((p) => p.id === 'mongolia')), LINES.found);
+});

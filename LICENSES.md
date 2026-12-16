@@ -13,6 +13,8 @@
 | 글꼴 Bagel Fat One | Kyungwon Kim, JAMO — Google Fonts | [SIL Open Font License 1.1](https://openfontlicense.org) | 상업적 사용 가능, 글꼴 단독 판매만 금지 |
 | 글꼴 Pretendard | Kil Hyung-jin (orioncactus) — jsDelivr | [SIL Open Font License 1.1](https://github.com/orioncactus/pretendard/blob/main/LICENSE) | 상업적 사용 가능 |
 | 그림 낱말(🥚🌋 등 이모지) | 기기 OS 내장 이모지 글꼴 | 각 OS 제공 | 이모지 이미지를 파일로 포함하지 않고 문자로만 사용 |
+| 3D 그리기 도구 Three.js r187 (`js/vendor/three.globe.min.js`) | three.js authors — npm `three`, 쓰는 부분만 묶음(`tools/three-globe-entry.js`를 esbuild로) | [MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE) | 파일 맨 위에 저작권 표시 포함 |
+| 지구의 땅 모양(`js/globe-land.js`) | Natural Earth 1:110m land — npm `world-atlas` | 퍼블릭 도메인 | 0.2도 단위로 줄인 테두리 좌표. 지구 그림 자체는 코드로 직접 칠함 |
 | 학습 내용(공룡 이름·사실, 낱말) | 직접 작성 | 프로젝트 소유 | 공룡 학명은 학술 명칭으로 저작권 대상이 아님 |
 
 ## 앞으로 콘텐츠를 추가할 때 지켜 주세요

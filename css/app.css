@@ -2709,3 +2709,89 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 /* 정답을 함께 본 문제: 별 대신 빈 동그라미 (꾸중처럼 보이지 않게 부드러운 색) */
 .trip-route .helped { background:#fffdf4; box-shadow:0 0 0 3px #fff, inset 0 0 0 4px #b9cfe0 }
 .trip-route .helped::before { content:""; width:26%; aspect-ratio:1; border-radius:50%; background:#b9cfe0 }
+
+/* ---------- 공룡 지구 (Three.js 지구본) ---------- */
+.screen.globe {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, #0000 51%), radial-gradient(1.5px 1.5px at 31% 62%, #fff 50%, #0000 51%),
+    radial-gradient(2px 2px at 47% 9%, #ffeeb0 50%, #0000 51%), radial-gradient(1.5px 1.5px at 58% 78%, #fff 50%, #0000 51%),
+    radial-gradient(2px 2px at 71% 30%, #fff 50%, #0000 51%), radial-gradient(1.5px 1.5px at 86% 55%, #cfe4ff 50%, #0000 51%),
+    radial-gradient(1.5px 1.5px at 93% 12%, #fff 50%, #0000 51%), radial-gradient(2px 2px at 6% 82%, #cfe4ff 50%, #0000 51%),
+    radial-gradient(1.5px 1.5px at 22% 40%, #ffeeb0 50%, #0000 51%), radial-gradient(1.5px 1.5px at 78% 88%, #fff 50%, #0000 51%),
+    radial-gradient(circle at 34% 46%, #2b5fae 0, #173a7c 38%, #0d2355 75%);
+  overflow: hidden;
+}
+.screen.globe .bar-title, .screen.globe .bar-title .bi-ko, .screen.globe .bar-title .bi-en { color: #fff; }
+.globe-field {
+  flex: 1; min-height: 0; display: grid; gap: clamp(8px, 1.4vw, 16px);
+  grid-template: "stage card" minmax(0, 1fr) "places places" auto / minmax(0, 1fr) minmax(250px, 34%);
+}
+.globe-stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; container-type: size; }
+.globe-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.globe-canvas:active { cursor: grabbing; }
+.globe-flat { position: absolute; left: 50%; top: 50%; width: min(100cqw, 200cqh); aspect-ratio: 2 / 1; transform: translate(-50%, -50%); }
+.globe-flat canvas { display: block; width: 100%; height: 100%; border-radius: 18px; border: 4px solid #fff; }
+.globe-pin {
+  position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
+}
+.globe-pin::after { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: #FF6B4A; border: 3px solid #fff; box-shadow: 0 2px 4px #0006; transition: transform 160ms var(--ease-out); }
+.globe-pin[aria-pressed=true]::after { background: #FFC83D; transform: scale(1.45); }
+.globe-card {
+  grid-area: card; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+  gap: clamp(6px, 1.2vh, 14px); padding: clamp(12px, 1.8vw, 22px); border-radius: clamp(20px, 2.6vw, 32px); background: var(--paper); border: 4px solid #fff;
+  box-shadow: 0 6px 0 #0b1c44; text-align: center; color: var(--ink);
+}
+.globe-card.is-in > * { animation: globe-in 240ms var(--ease-out) backwards; }
+.globe-card.is-in > :nth-child(2) { animation-delay: 50ms; }
+.globe-card.is-in > :nth-child(3) { animation-delay: 100ms; }
+@keyframes globe-in { from { opacity: 0; transform: translateY(10px); } }
+.globe-guide { width: min(70%, 240px); }
+.globe-guide svg { display: block; width: 100%; height: auto; }
+.globe-place { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(24px, 2.8vw, 38px); line-height: 1.15; outline: 0; }
+.globe-place .bi-en, .globe-line .bi-en { display: block; font-family: var(--font-body); font-weight: 700; font-size: .55em; color: var(--en-text); }
+.globe-line { margin: 0; font-weight: 700; font-size: clamp(16px, 1.7vw, 22px); line-height: 1.35; }
+.globe-line .bi-en { font-size: .8em; }
+.globe-dinos { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; width: 100%; }
+.globe-dino {
+  display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 8px 6px; border: 0; border-radius: 18px; cursor: pointer; font: inherit; color: var(--ink);
+  background: color-mix(in srgb, var(--tone) 16%, white); box-shadow: 0 3px 0 color-mix(in srgb, var(--tone) 55%, #6b5a4a);
+  transition: transform 140ms var(--ease-out);
+}
+.globe-dino:active { transform: scale(.97); }
+.globe-dino svg { width: 100%; height: clamp(54px, 9vh, 92px); }
+.globe-dino .bi { font-weight: 800; font-size: clamp(13px, 1.25vw, 16px); line-height: 1.2; word-break: keep-all; }
+.globe-dino .bi-en { display: block; font-size: .82em; color: var(--en-text); }
+.globe-foot { font-size: clamp(54px, 9vh, 96px); line-height: 1; }
+.globe-places { grid-area: places; display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; touch-action: pan-x; }
+.globe-places::-webkit-scrollbar { display: none; }
+.globe-chip {
+  flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 16px 6px 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: #fff; color: var(--ink); font: inherit; font-weight: 800; font-size: clamp(15px, 1.5vw, 19px); box-shadow: 0 4px 0 #0b1c44; text-align: left;
+  transition: transform 140ms var(--ease-out);
+}
+.globe-chip:active { transform: scale(.97); }
+.globe-chip .bi-en { display: block; font-size: .72em; color: var(--en-text); }
+.globe-chip i { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #FF6B4A; border: 3px solid #fff; box-shadow: 0 0 0 2px #FF6B4A; }
+.globe-chip.is-done i { background: #FFC83D; box-shadow: 0 0 0 2px #D9A400; }
+.globe-chip[aria-pressed=true] { background: var(--egg); box-shadow: inset 0 0 0 3px #D9A400, 0 4px 0 #0b1c44; }
+@media (orientation: portrait), (max-width: 700px) {
+  .globe-field { grid-template: "stage" minmax(0, 1fr) "card" auto "places" auto / minmax(0, 1fr); }
+  .globe-card { max-height: 42vh; justify-content: flex-start; }
+  .globe-guide { display: none; }
+  .globe-dino svg { height: clamp(44px, 7vh, 72px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes globe-in { from { opacity: 0; } }
+}
+/* 첫 화면의 지구 단추 (하늘 여행 풍선의 반대쪽) */
+.globe-go { position: absolute; z-index: 2; bottom: 3%; right: 2.5%; display: grid; justify-items: center; color: #fff; text-align: center; text-decoration: none; }
+.globe-go svg { height: clamp(40px, 15cqh, 108px); width: auto; filter: drop-shadow(0 3px 2px #54341d28); }
+.globe-go .bi { margin-top: -6px; background: #1f5fb4; color: #fff; border: 2px solid #fff; border-radius: 18px; padding: 5px 12px; box-shadow: 0 3px #173a7c; font-size: clamp(13px, 3.5cqw, 20px); }
+.globe-go .bi-ko { color: #fff; }
+.globe-go .bi-en { color: #d9ecff; }
+/* 풍경이 낮으면 풍선과 겹치지 않게 왼쪽 아래로 */
+@container (max-height: 250px) {
+  .globe-go { right: auto; left: 2.5%; }
+  .globe-go svg { height: clamp(34px, 22cqh, 52px); }
+  .globe-go .bi { padding: 3px 9px; font-size: 12px; }
+}

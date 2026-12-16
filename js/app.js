@@ -15,6 +15,7 @@ import { initAutoUpdate, updating } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
 import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst, clearNotes, clearSceneFx } from './fun.js';
 import { mountGuidedWriting } from './trace-guide.js';
+import { mountGlobe } from './globe.js';
 
 // 테마: 공룡(dino) 또는 중장비(truck). 첫 화면에서 아이가 골라요.
 const isTruck = () => store.get().theme === 'truck';
@@ -330,6 +331,9 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
 }
 
 /* ---------- 화면들 ---------- */
+const EARTH_ICON = `<svg viewBox="0 0 100 100" aria-hidden="true" class="earth-icon"><circle cx="50" cy="50" r="46" fill="#4AA8E0" stroke="#fff" stroke-width="4"/>
+  <path d="M22 34c8-10 20-13 28-9 5 3 2 9-4 11-7 2-6 9-12 12-7 3-14-4-12-14z" fill="#86CB6C"/><path d="M56 48c9-5 22-3 26 5 3 8-3 19-12 23-8 3-13-3-12-11 1-7-8-12-2-17z" fill="#86CB6C"/>
+  <path d="M30 66c5-3 12 0 12 6s-6 10-11 8-6-11-1-14z" fill="#EBD493"/><circle cx="64" cy="27" r="6" fill="#FF6B4A" stroke="#fff" stroke-width="2.5"/></svg>`;
 const screens = {};
 // 선택한 동안에만 이어지는 짧은 두 단계 놀이. 날짜·연속기록·시간 제한은 없어요.
 let adventurePhase = null;
@@ -353,6 +357,23 @@ screens.flight = () => {
     store, shuffle, bi:bilingual, pilot:art(friend), sfx, reduced,
     speak:([k,e])=>say([ko(k),en(e)]),
     celebrate:()=>{ confetti(); sfx.fanfare(); flushCelebration(); },
+  });
+  return el;
+};
+
+// 공룡 지구: Three.js로 만든 지구를 돌려 친구들의 뼈가 발견된 곳으로 가 봐요
+screens.globe = () => {
+  const el = h(`<section class="screen globe">
+    ${header('공룡 지구', 'Dino Earth', '#16356b')}
+    <div class="globe-field"></div>
+  </section>`);
+  const friend = DINOS[Math.floor(Math.random() * DINOS.length)];
+  el._cleanup = mountGlobe($('.globe-field', el), {
+    store, bi: bilingual, sfx, reduced, dino: dinoById,
+    art: (d) => dinoSVG(d.type, { ...d, noShadow: true }),
+    guide: dinoSVG(friend.type, { ...friend, noShadow: true }),
+    speak: (pairs) => say(pairs.flatMap(([k, e]) => [ko(k), en(e)])),
+    celebrate: () => { confetti(); sfx.fanfare(); flushCelebration(); },
   });
   return el;
 };
@@ -386,6 +407,7 @@ screens.home = () => {
       <div class="hero">
         ${landscape(isTruck())}
         <a href="#/flight" class="trip-go">${balloon}${s.skyTrip ? bilingual('이어 가기','Sky ride') : bilingual('하늘 여행','Sky ride')}</a>
+        ${isTruck() ? '' : `<a href="#/globe" class="globe-go">${EARTH_ICON}${bilingual('공룡 지구', 'Dino Earth')}</a>`}
         <button class="hero-dino" aria-label="${isTruck() ? '중장비에게' : '공룡에게'} 인사하기 (Say hello)"></button>
         <div class="bubble" aria-live="polite"></div>
       </div>
@@ -2973,10 +2995,10 @@ function route() {
   const make = screens[name] || screens.home;
   const menu = MENU.find((m) => m.id === name);
   const label = isTruck() && name === 'grow' ? '건물 짓기' : isTruck() && name === 'trucks' ? '중장비 도감' : menu?.ko;
-  document.title = name === 'flight' ? '하늘 여행 · Sky ride' : name === 'english' ? '영어 그림책 · English storybook' : menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
+  document.title = name === 'flight' ? '하늘 여행 · Sky ride' : name === 'globe' ? '공룡 지구 · Dino Earth' : name === 'english' ? '영어 그림책 · English storybook' : menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
   tabGen++;
   const next = make();
-  if (name !== 'home' && name !== 'flight') next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
+  if (name !== 'home' && name !== 'flight' && name !== 'globe') next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
   // 놀이 중에 생긴 새 친구 축하는 첫 화면으로 돌아오면 보여 줘요
   if (pendingSticker && name === 'home') setTimeout(flushCelebration, 900);
   const forward = name !== 'home';
