@@ -2795,3 +2795,17 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
   .globe-go svg { height: clamp(34px, 22cqh, 52px); }
   .globe-go .bi { padding: 3px 9px; font-size: 12px; }
 }
+
+/* 퀴즈 메뉴가 없어져 첫 화면 메뉴는 여덟 칸: 도감이 두 칸을 차지해요 */
+.home .tile--book { grid-column: span 2; }
+.home .tile--book .tile-art { width: 52%; }
+/* 탭이 늘어난 한글·숫자 놀이: 한 줄에 다 안 들어가면 두 줄로(숨는 탭이 없게) */
+.hangul .seg, .numbers .seg { flex-wrap: wrap; gap: 6px; }
+.hangul .seg [role=tab], .numbers .seg [role=tab] { flex: 1 1 auto; min-width: 0; padding-inline: clamp(8px, 1.3vw, 24px); }
+@media (max-width: 720px) {
+  .hangul .seg [role=tab], .numbers .seg [role=tab] { font-size: clamp(14px, 3.6vw, 19px); min-height: 52px; }
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  .hangul .seg [role=tab], .numbers .seg [role=tab] { min-height: 44px; font-size: 15px; padding-block: 3px; }
+  .numbers:has(.band) { gap: 6px; padding-block: 6px; }
+}

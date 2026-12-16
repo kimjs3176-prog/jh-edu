@@ -262,7 +262,7 @@ test('guided mode shows two questions, waits for an explicit Next, and leads to 
   game.setAdventure();
   const screen = game.screens.quiz();
   assert.equal(screen.querySelectorAll('.trip-route span').length, 2); // 두 걸음짜리 여정
-  assert.equal(screen.querySelector('.seg').hidden, true);
+  assert.equal(screen.querySelector('.seg'), null); // 모험 화면에는 놀이 탭이 없어요
   for (let i = 0; i < 2; i++) {
     const name = screen.querySelector('.quiz-prompt').kids[0].kids[0].getAttribute('aria-label');
     screen.querySelectorAll('.opt').find((x) => x.getAttribute('aria-label') === name).click();

@@ -188,7 +188,7 @@ const top = '#app > .screen:last-child';
   // 휴대폰 너비에서 가로 넘침 없음
   const q = await b.newPage({ viewport: { width: 375, height: 740 } });
   let overflow = [];
-  for (const r of ['', 'book', 'quiz', 'trace', 'numbers', 'stickers']) {
+  for (const r of ['', 'book', 'hangul/quiz', 'hangul/match', 'numbers/band', 'globe', 'trace', 'numbers', 'stickers']) {
     await q.goto(U + '#/' + r); await q.waitForTimeout(700);
     if (await q.evaluate(() => { const s = document.querySelector('#app > .screen:last-child'); return s.scrollWidth > s.clientWidth + 1; })) overflow.push(r || 'home');
   }

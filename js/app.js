@@ -45,7 +45,7 @@ const saveIdx = (key, i) => store.update((s) => ({ resume: { ...s.resume, idx: {
 const BRAND = () => (isTruck() ? { ko: '중장비 말놀이', en: 'Truck Words' } : { ko: '공룡 말놀이', en: 'Dino Words' });
 // 공룡 자리에 들어갈 중장비: 공룡 순서대로 8종을 돌려 써요
 const vehicleFor = (dinoId) => VEHICLES[Math.max(0, DINOS.findIndex((x) => x.id === dinoId)) % VEHICLES.length];
-const TILE_VEHICLE = { hangul: 'dump', abc: 'ladder', numbers: 'mixer', quiz: 'loader', trace: 'roller', stickers: 'forklift', baby: 'bulldozer', trucks: 'excavator', grow: 'crane' };
+const TILE_VEHICLE = { hangul: 'dump', abc: 'ladder', numbers: 'mixer', trace: 'roller', stickers: 'forklift', baby: 'bulldozer', trucks: 'excavator', grow: 'crane' };
 const mascotSVG = (d, opts = {}) => {
   if (!isTruck()) return dinoSVG(d.type, { ...d, ...opts });
   const v = vehicleFor(d.id);
@@ -794,6 +794,8 @@ screens.hangul = () => {
       <button role="tab" aria-selected="false" data-tab="vowels">${bilingual('모음 카드', 'Vowels')}</button>
       <button role="tab" aria-selected="false" data-tab="build">${bilingual('글자 만들기', 'Make a syllable')}</button>
       <button role="tab" aria-selected="false" data-tab="find">${bilingual('듣고 찾기', 'Listen & find')}</button>
+      <button role="tab" aria-selected="false" data-tab="quiz">${bilingual('낱말 퀴즈', 'Word quiz')}</button>
+      <button role="tab" aria-selected="false" data-tab="match">${bilingual('짝 맞추기', 'Match pairs')}</button>
     </div>
     <div class="tab-body"></div>
   </section>`);
@@ -903,9 +905,14 @@ screens.hangul = () => {
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
     sfx.pop();
-    ({ cards, vowels: () => cards(VOWELS_T), build, find })[t.dataset.tab]();
+    openTab(t.dataset.tab);
   }));
-  cards();
+  // 낱말 퀴즈와 짝 맞추기는 예전 퀴즈 화면에서 옮겨 왔어요
+  const games = quizGames(body);
+  const tabs = { cards, vowels: () => cards(VOWELS_T), build, find, quiz: games.word, match: games.match };
+  const openTab = (name) => { games.leave(); body.classList.toggle('quiz-body', name === 'quiz' || name === 'match'); tabs[name](); };
+  openTab('cards');
+  el._cleanup = games.leave;
   return el;
 };
 
@@ -1236,6 +1243,7 @@ screens.numbers = () => {
       <button role="tab" aria-selected="false" data-tab="count">${bilingual(`몇 ${UNIT()}일까?`, 'How many?')}</button>
       <button role="tab" aria-selected="false" data-tab="more">${bilingual('어느 쪽이 많아?', 'Which has more?')}</button>
       <button role="tab" aria-selected="false" data-tab="math">${bilingual('더하기·빼기', 'Add & take away')}</button>
+      <button role="tab" aria-selected="false" data-tab="band">${bilingual('따라 연주', 'Echo band')}</button>
     </div>
     <div class="tab-body"></div>
   </section>`);
@@ -1421,29 +1429,38 @@ screens.numbers = () => {
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
     sfx.pop();
-    ({ cards, count, more, math })[t.dataset.tab]();
+    openTab(t.dataset.tab);
   }));
-  cards();
+  // 따라 연주(차례 기억하기)는 예전 퀴즈 화면에서 옮겨 왔어요
+  const games = quizGames(body);
+  const tabs = { cards, count, more, math, band: games.band };
+  const openTab = (name) => { games.leave(); body.classList.toggle('quiz-body', name === 'band'); tabs[name](); };
+  openTab('cards');
+  el._cleanup = games.leave;
   return el;
 };
 
-// 5) 퀴즈 (듣고 고르기 · 그림 보고 고르기 · 번역 고르기)
+// 5) 퀴즈 놀이(낱말 퀴즈 · 짝 맞추기 · 따라 연주)
+// 첫 화면의 퀴즈 메뉴는 없어졌어요: 낱말 퀴즈와 짝 맞추기는 한글 놀이, 따라 연주는 숫자 놀이의 탭이에요.
+// 이 화면은 '짧은 모험'의 첫 단계(낱말 두 개)로만 열려요. 옛 주소 #/quiz는 한글 놀이의 낱말 퀴즈로 가요.
 screens.quiz = () => {
   const guided = adventurePhase === 'quiz';
+  const el = h(`<section class="screen quiz">
+    ${header(guided ? '짧은 모험' : '낱말 퀴즈', guided ? 'Little adventure' : 'Word quiz', '#F2A516')}
+    ${guided ? `<p class="adventure-progress">${bilingual('1 / 2 · 그림 두 개 찾기', '1 / 2 · Find two pictures')}</p>` : ''}
+    <div class="quiz-body"></div>
+  </section>`);
+  const games = quizGames($('.quiz-body', el), guided);
+  games.word();
+  el._cleanup = games.leave;
+  return el;
+};
+
+// body 안에서 세 놀이를 열어요. 다른 탭으로 갈 때는 leave()로 예약된 동작과 연주를 멈춰요.
+function quizGames(body, guided = false) {
   const ROUND = guided ? 2 : 5; // 모험은 두 낱말만, 자유 놀이는 한 판 다섯 문제
   const pool = quizPool(isTruck(), OPEN().map((x) => x.id));
   let qs, n, got, learned, stage;
-  const el = h(`<section class="screen quiz">
-    ${header(guided ? '짧은 모험' : '퀴즈', guided ? 'Little adventure' : 'Quiz', '#F2A516')}
-    ${guided ? `<p class="adventure-progress">${bilingual('1 / 2 · 그림 두 개 찾기', '1 / 2 · Find two pictures')}</p>` : ''}
-    <div class="seg" role="tablist"${guided ? ' hidden' : ''}>
-      <button role="tab" aria-selected="true" data-tab="quiz">${bilingual('낱말 퀴즈', 'Word quiz')}</button>
-      <button role="tab" aria-selected="false" data-tab="match">${bilingual('짝 맞추기', 'Match pairs')}</button>
-      <button role="tab" aria-selected="false" data-tab="band">${bilingual('따라 연주', 'Echo band')}</button>
-    </div>
-    <div class="quiz-body"></div>
-  </section>`);
-  const body = $('.quiz-body', el);
   let alive = 0; // 탭을 바꾸면 이전 놀이의 예약된 동작은 취소
 
   const makeQ = (item) => {
@@ -1669,22 +1686,13 @@ screens.quiz = () => {
   };
 
   let stopBand;
-  $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
-    $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
-    sfx.pop();
-    alive++;
-    stopBand?.();
-    stopBand = null;
-    if (t.dataset.tab === 'band') {
-      const ids = isTruck() ? ['dump', 'excavator', 'mixer'] : ['trex', 'stego', 'tri'];
-      stopBand = mountBand(body, ids.map(id => art(CAST().find(x => x.id === id))), bilingual);
-    } else if (t.dataset.tab === 'match') match();
-    else start();
-  }));
-  start();
-  el._cleanup = () => { alive++; stopBand?.(); };
-  return el;
-};
+  const leave = () => { alive++; stopBand?.(); stopBand = null; };
+  const band = () => {
+    const ids = isTruck() ? ['dump', 'excavator', 'mixer'] : ['trex', 'stego', 'tri'];
+    stopBand = mountBand(body, ids.map(id => art(CAST().find(x => x.id === id))), bilingual);
+  };
+  return { leave, word: () => { leave(); start(); }, match: () => { leave(); match(); }, band: () => { leave(); band(); } };
+}
 
 // 6) 따라 쓰기
 screens.trace = () => {
@@ -2992,6 +3000,7 @@ function route() {
   if (isTruck() && name === 'book') name = 'trucks';
   if (!isTruck() && name === 'trucks') name = 'book';
   if (adventurePhase !== name) adventurePhase = null;
+  if (name === 'quiz' && !adventurePhase) name = 'hangul'; // 퀴즈 메뉴는 한글 놀이로 들어갔어요
   const make = screens[name] || screens.home;
   const menu = MENU.find((m) => m.id === name);
   const label = isTruck() && name === 'grow' ? '건물 짓기' : isTruck() && name === 'trucks' ? '중장비 도감' : menu?.ko;
@@ -3025,6 +3034,10 @@ function route() {
   root.appendChild(next);
   // 이어 하기: 지난번에 고른 탭으로 열고, 탭을 바꾸면 기억해요
   if (resume().route !== name) saveResume({ route: name });
+  // 주소로 탭을 바로 열 수도 있어요: #/hangul/quiz, #/hangul/match, #/numbers/band. 옛 #/quiz는 낱말 퀴즈예요.
+  const [hashName, hashTab] = location.hash.replace(/^#\/?/, '').split('/');
+  const asked = hashName === 'quiz' && name === 'hangul' ? 'quiz' : hashTab;
+  if (asked && next.querySelector(`.seg [data-tab="${asked}"]`)) saveResume({ tabs: { ...(resume().tabs || {}), [name]: asked } });
   const tab = adventurePhase ? null : resume().tabs?.[name];
   const tabBtn = tab && next.querySelector(`.seg [data-tab="${tab}"]`);
   if (tabBtn && tabBtn.getAttribute('aria-selected') !== 'true') tabBtn.click();

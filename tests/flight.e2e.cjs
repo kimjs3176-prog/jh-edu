@@ -14,7 +14,7 @@ async function run(browser, width, height, theme, reducedMotion) {
   const state = ()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dino-words-v1')));
   await page.goto(process.env.APP_URL || 'http://localhost:8123/');
   await page.waitForSelector('.trip-go');
-  assert.equal(await page.locator('.tile').count(),9);
+  assert.equal(await page.locator('.tile').count(),8);
   assert.ok(await page.locator('.home').evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1),'Home '+width);
   await page.tap('.trip-go');
   const card = await page.locator('.air-clue strong').textContent();

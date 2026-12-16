@@ -11,7 +11,7 @@ async function test(browser, theme, width, height) {
     if (localStorage.getItem('dino-words-v1')) return;
     localStorage.setItem('dino-words-v1', JSON.stringify({ theme, sound: theme === 'dino' }));
   }, theme);
-  await page.goto((process.env.APP_URL || 'http://localhost:8123/') + '#/quiz');
+  await page.goto((process.env.APP_URL || 'http://localhost:8123/') + '#/numbers');
   await page.tap('[data-tab=band]');
   const stars = () => page.evaluate(() => JSON.parse(localStorage.getItem('dino-words-v1')).stars);
   const tap = i => page.tap('[data-note="' + i + '"]');
@@ -34,7 +34,10 @@ async function test(browser, theme, width, height) {
   await tap(1);
   assert.equal(await stars(), 2);
   await page.tap('[data-play]');
-  await page.tap('[data-tab=match]');
+  // 짝 맞추기는 이제 한글 놀이의 탭이에요
+  await page.evaluate(() => { location.hash = '#/hangul/match'; });
+  await page.waitForSelector('.screen.hangul:not([aria-hidden]) .mcard');
+  await page.waitForFunction(() => document.querySelectorAll('.screen').length === 1);
   const sameSide = await page.locator('.mcard-face--ko').evaluateAll(els => els.map(el => el.closest('button').dataset.i));
   for (let i = 0; i < 2; i++) {
     for (const idx of sameSide.slice(0, 2)) await page.tap('.mcard[data-i="' + idx + '"]');
@@ -47,7 +50,9 @@ async function test(browser, theme, width, height) {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.context().setOffline(true);
   await page.reload();
-  await page.tap('[data-tab=band]');
+  await page.evaluate(() => { location.hash = '#/numbers/band'; }); // 오프라인에서도 숫자 놀이의 따라 연주가 열려요
+  await page.waitForSelector('.screen.numbers:not([aria-hidden]) .band');
+  await page.waitForFunction(() => document.querySelectorAll('.screen').length === 1);
   await tap(2);
   assert.equal(await stars(), 2);
   assert.deepEqual(errors, []);
