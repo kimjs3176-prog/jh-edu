@@ -296,10 +296,11 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
     end.hidden = false;
     confetti(); sfx.fanfare();
     say([ko('도착했어요! 참 잘했어요!'), en('You made it! Great job!')]);
-    flushCelebration();
     const again = $('[data-again]', end);
     again.onclick = () => { sfx.pop(); step = 0; paint(); end.hidden = true; slot.hidden = false; next(); };
+    // 먼저 초점을 두어야, 새 스티커 창을 닫았을 때 초점이 이 버튼으로 돌아와요
     again.focus({ preventScroll: true });
+    flushCelebration();
   };
   paint();
   return {
