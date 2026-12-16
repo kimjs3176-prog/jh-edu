@@ -32,6 +32,10 @@ async function run() {
           await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:a.x+(z.x-a.x)*j/8,y:a.y+(z.y-a.y)*j/8}]});
         }
       }
+      // 움직이던 속도 그대로 손을 떼면 Chromium이 튕기기(fling)로 보고, 바로 다음 탭을 '튕기기 멈춤'으로 써 버려 click이 생기지 않아요.
+      // 끝점에서 잠깐 멈췄다가 떼어 속도를 0으로 만들어요.
+      await page.waitForTimeout(150);
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pts.at(-1)]});
       await cdp.send('Input.dispatchTouchEvent',{type: cancel ? 'touchCancel' : 'touchEnd',touchPoints:[]});
     };
     assert.equal(await page.locator('[data-write-mode=guided]').getAttribute('aria-pressed'),'true');
@@ -67,7 +71,6 @@ async function run() {
     assert.equal((await state()).stars,9, '이미 완료한 알파벳은 별을 다시 주지 않아요.');
     const freeMode = page.locator('[data-write-mode=free]');
     await freeMode.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(350); // Let the preceding touch scroll settle before tapping a top control.
     await freeMode.tap();
     await page.locator('.trace-free canvas').first().waitFor({ state:'visible' });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
