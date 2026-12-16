@@ -123,6 +123,11 @@ function harness(state = {}, fraction = 0, { truck = false, reduced = false } = 
     $: (s, root) => root?.querySelector(s), $$: (s, root) => root?.querySelectorAll(s) || [],
     h: (html) => parse(html).firstElementChild,
     header: () => '<header></header>',
+    // Stage double: the scenery, walker and arrival party are checked in the browser.
+    tripStage: (body) => {
+      body.innerHTML = '<div class="trip"><div class="trip-slot"></div></div>';
+      return { slot: body.querySelector('.trip-slot'), win: (next, ms) => timers.push({ run: next, ms }) };
+    },
     bilingual: (k, e) => `<span lang="ko">${k}</span><span lang="en">${e}</span>`,
     ko: (x) => x, en: (x) => x, say: (x) => { if (data.sound) calls.push(x); },
     sfx: new Proxy({}, { get: () => fn }),
@@ -214,7 +219,7 @@ test('ABC offers matching the same letter shapes or explicitly turning sound on'
   const game = harness({ sound: false });
   const screen = game.screens.abc();
   screen.querySelector('[data-tab=find]').click();
-  assert.match(screen.querySelector('.tab-body').innerHTML, /Find the matching capital letter/);
+  assert.match(screen.querySelector('.trip-slot').innerHTML, /Find the matching capital letter/);
   const enable = screen.querySelector('[data-enable-sound]');
   assert.ok(enable);
   enable.click();

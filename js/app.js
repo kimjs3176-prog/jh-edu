@@ -123,8 +123,8 @@ function toast(html, ms = 2800) {
 
 /* ---------- 아이 잠금 모드 ----------
    켜면: 앱 밖으로 나가지 못하게 화면을 고정하고(안드로이드 앱: 화면 고정, 웹: 전체 화면),
-   소리·음악 끄기 버튼을 숨겨요. 풀 때는 자물쇠를 3초 동안 꾹 눌러야 해요(어른용). */
-const HOLD_MS = 3000;
+   소리·음악 끄기 버튼을 숨겨요. 풀 때는 자물쇠를 1.5초 동안 꾹 눌러야 해요(어른용). */
+const HOLD_MS = 1500;
 // 웹에서는 전체 화면 + 화면 방향 고정 + 뒤로 가기 막기를 함께 써요.
 // 아이가 쓸어 올리기·뒤로 가기로 전체 화면을 빠져나가면, 화면을 덮는 '눌러서 계속하기' 판이 나와
 // 아무 곳이나 누르면 다시 전체 화면으로 들어가요(브라우저는 누르는 순간에만 전체 화면을 허락해요).
@@ -196,13 +196,13 @@ function lockButton(btn) {
     const locked = !!store.get().locked;
     btn.innerHTML = locked ? ICON.lock : ICON.unlock;
     btn.classList.toggle('is-on', locked);
-    btn.setAttribute('aria-label', locked ? '잠금 풀기: 3초 동안 꾹 누르세요' : '아이 잠금 켜기');
+    btn.setAttribute('aria-label', locked ? '잠금 풀기: 1.5초 동안 꾹 누르세요' : '아이 잠금 켜기');
   };
   paint();
   let start = 0, raf = 0;
   const reset = () => { cancelAnimationFrame(raf); start = 0; btn.style.setProperty('--p', 0); btn.classList.remove('is-holding'); };
   btn.addEventListener('click', () => {
-    if (store.get().locked) { toast(bilingual('잠금을 풀려면 자물쇠를 3초 동안 꾹 눌러요', 'Hold the lock for 3 seconds to unlock')); return; }
+    if (store.get().locked) { toast(bilingual('잠금을 풀려면 자물쇠를 1.5초 동안 꾹 눌러요', 'Hold the lock for 1.5 seconds to unlock')); return; }
     store.set({ locked: true }); applyLock(true); paint(); sfx.pop();
     toast(bilingual('아이 잠금이 켜졌어요', 'Kid lock is on'));
   });
@@ -263,6 +263,56 @@ function openSheet(inner, onOpen) {
   return close;
 }
 
+/* ---------- 여행 무대 ---------- */
+// 고르기 놀이를 하늘 여행처럼: 풍경 무대 위에서 문제를 맞힐 때마다 친구가 한 걸음씩 걸어가고,
+// 정해진 걸음을 다 가면 밤하늘 아래 도착 축하가 나와요. 끝없이 이어지는 문제 대신 짧은 여행 한 번.
+const TRIP_FLAG = `<svg viewBox="0 0 60 80" aria-hidden="true"><path d="M14 6v70" stroke="#7a4b3a" stroke-width="6" stroke-linecap="round"/><path d="M17 8h34l-9 13 9 13H17Z" fill="#ff624d" stroke="#fff8dc" stroke-width="3"/><path d="M27 21l2.6 5.2 5.8.8-4.2 4 1 5.7-5.2-2.7-5.2 2.7 1-5.7-4.2-4 5.8-.8Z" fill="#ffde70" transform="translate(5 -6) scale(.8)"/><ellipse cx="14" cy="76" rx="12" ry="3.5" fill="#467a64" opacity=".3"/></svg>`;
+function tripStage(body, { len = 5, later = laterTab } = {}) {
+  const crew = OPEN();
+  const hero = crew[Math.floor(Math.random() * crew.length)];
+  body.innerHTML = `<div class="trip" data-sky="0">
+    ${landscape(isTruck())}
+    <div class="trip-route" role="img"></div>
+    <div class="trip-slot"></div>
+    <div class="trip-track" aria-hidden="true"><span class="trip-walker">${art(hero, { noShadow: true })}</span><span class="trip-goal">${TRIP_FLAG}</span></div>
+    <div class="trip-end" hidden></div>
+  </div>`;
+  const root = $('.trip', body), slot = $('.trip-slot', body), route = $('.trip-route', body), end = $('.trip-end', body), walker = $('.trip-walker', body);
+  let step = 0;
+  const paint = () => {
+    route.innerHTML = Array.from({ length: len }, (_, i) => `<span class="${i < step ? 'past' : i === step ? 'here' : ''}">${i < step ? '★' : i + 1}</span>`).join('');
+    route.setAttribute('aria-label', `여행 ${len}걸음 가운데 ${step}걸음 왔어요`);
+    root.style.setProperty('--go', step / len);
+    root.dataset.sky = Math.min(2, Math.floor((step * 3) / len));
+  };
+  const arrive = (next) => {
+    root.dataset.sky = '3';
+    slot.hidden = true; slot.innerHTML = '';
+    end.innerHTML = `<div class="trip-hero">${art(hero)}</div>
+      <h2>${bilingual('도착했어요!', 'You made it!')}</h2>
+      <p class="trip-stars" aria-label="별 ${len}개">${ICON.star.repeat(len)}</p>
+      <div class="air-actions"><button class="btn-pill" data-again>${bilingual('또 떠나요', 'Go again')}</button>
+      <a class="btn-pill btn-pill--ghost" href="#/home">${bilingual('다른 놀이', 'More games')}</a></div>`;
+    end.hidden = false;
+    confetti(); sfx.fanfare();
+    say([ko('도착했어요! 참 잘했어요!'), en('You made it! Great job!')]);
+    flushCelebration();
+    const again = $('[data-again]', end);
+    again.onclick = () => { sfx.pop(); step = 0; paint(); end.hidden = true; slot.hidden = false; next(); };
+    again.focus({ preventScroll: true });
+  };
+  paint();
+  return {
+    slot,
+    // 정답: 한 걸음 걷고, 다 왔으면 도착 축하, 아니면 다음 문제
+    win(next, ms) {
+      step++; paint();
+      walker.classList.remove('is-step'); void walker.offsetWidth; walker.classList.add('is-step');
+      later(step < len ? next : () => arrive(next), ms);
+    },
+  };
+}
+
 /* ---------- 화면들 ---------- */
 const screens = {};
 // 선택한 동안에만 이어지는 짧은 두 단계 놀이. 날짜·연속기록·시간 제한은 없어요.
@@ -312,7 +362,7 @@ screens.home = () => {
         <span class="star-count big" aria-label="모은 별">${ICON.star}<b data-stars>${s.stars}</b></span>
         <button class="btn-round parent-only" data-music aria-label="배경음악 켜기/끄기" aria-pressed="${s.music !== false}">${s.music !== false ? ICON.music : ICON.musicOff}</button>
         <button class="btn-round parent-only" data-sound aria-label="소리 켜기/끄기">${s.sound ? ICON.speaker : ICON.mute}</button>
-        <button class="btn-round btn-lock" data-lock aria-label="${s.locked ? '잠금 풀기: 3초 동안 꾹 누르세요' : '아이 잠금 켜기'}">${s.locked ? ICON.lock : ICON.unlock}</button>
+        <button class="btn-round btn-lock" data-lock aria-label="${s.locked ? '잠금 풀기: 1.5초 동안 꾹 누르세요' : '아이 잠금 켜기'}">${s.locked ? ICON.lock : ICON.unlock}</button>
       </div>
     </header>
     <div class="home-main">
@@ -810,6 +860,7 @@ screens.abc = () => {
   // 틀리면 그 글자 이름을 알려 주고, 정답 낱말 그림을 단서로 보여 줘요.
   const find = () => {
     let solved = 0, last = null;
+    const stage = tripStage(body);
     const round = (again) => {
       let x = again;
       if (!x) { do { x = ABC_T()[Math.floor(Math.random() * ABC_T().length)]; } while (x === last); }
@@ -817,7 +868,7 @@ screens.abc = () => {
       const visual = !store.get().sound;
       const n = solved >= 5 ? 3 : 2;
       const opts = shuffle([x, ...shuffle(ABC_T().filter((o) => o !== x)).slice(0, n - 1)]);
-      body.innerHTML = `
+      stage.slot.innerHTML = `
         <div class="who-body">
           <p class="quiz-q">${visual ? bilingual('짝이 되는 큰 글자를 찾아요', 'Find the matching capital letter') : bilingual('잘 듣고 글자를 찾아요', 'Listen and find the letter')}</p>
           ${visual
@@ -825,7 +876,6 @@ screens.abc = () => {
             : `<button class="listen listen--en" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`}
           <div class="abc-find options--${n}">${opts.map((o, i) => `<button class="letter abc-opt" data-i="${i}" aria-label="${o.ch}"><span class="letter-ch" lang="en">${o.ch}<small>${o.ch.toLowerCase()}</small></span></button>`).join('')}</div>
           <div class="abc-hint" aria-live="polite"></div>
-          <p class="count-solved">${ICON.star}${bilingual(`맞힌 문제 ${solved}개`, `${solved} correct`)}</p>
         </div>`;
       const ask = () => say([en(x.ch), en(`${x.ch} is for ${x.word}`)]);
       if (!visual) { ask(); $('[data-replay]', body).onclick = ask; }
@@ -841,7 +891,7 @@ screens.abc = () => {
           b.classList.add('is-right'); sfx.correct(); store.addStars(1);
           $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}${bilingual(x.ko, x.word)}`;
           say([en(`${x.ch}! ${x.word}`), ko(x.ko)]);
-          laterTab(round, 2600);
+          stage.win(round, 2600);
         } else {
           b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
           $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}<span class="bi"><span class="bi-en" lang="en">${x.word}</span></span>`;
@@ -1133,20 +1183,24 @@ screens.numbers = () => {
 
   // 어느 쪽이 많아요?: 두 둥지의 공룡 수를 비교해요. 처음엔 차이가 크게(3 이상), 익숙해지면 작게(1~2).
   const more = () => {
-    let solved = 0;
+    let solved = 0, lastPair = '';
+    const stage = tripStage(body);
     const round = () => {
-      const gap = solved >= 4 ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 2);
-      const small = 1 + Math.floor(Math.random() * (8 - gap));
-      const big = small + gap;
+      let gap, small, big, guard = 0;
+      do {
+        gap = solved >= 4 ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 2);
+        small = 1 + Math.floor(Math.random() * (8 - gap));
+        big = small + gap;
+      } while (`${small}-${big}` === lastPair && ++guard < 8);
+      lastPair = `${small}-${big}`;
       const [d1, d2] = shuffle(isTruck() ? DINOS.slice(0, openCount()) : OPEN()).slice(0, 2);
       const sides = shuffle([{ n: big, d: d1 }, { n: small, d: d2 }]);
-      body.innerHTML = `
+      stage.slot.innerHTML = `
         <div class="who-body">
           <p class="quiz-q">${bilingual(`어느 쪽 ${THEME_WORD().sub} 더 많아요?`, `Which side has more ${THEME_WORD().en}?`)}</p>
           <div class="more-row">${sides.map((sd, i) => `<button class="more-side" data-i="${i}" aria-label="${i ? '오른쪽' : '왼쪽'}">
             <span class="more-dinos">${miniDinos(sd.n, sd.d.id).replace(/<button class="count-dino"/g, '<span class="count-dino"').replace(/<\/button>/g, '</span>')}</span>
             <span class="more-n" aria-hidden="true">${sd.n}</span></button>`).join('')}</div>
-          <p class="count-solved">${ICON.star}${bilingual(`맞힌 문제 ${solved}개`, `${solved} correct`)}</p>
         </div>`;
       say([ko('어느 쪽이 더 많아요?'), en('Which has more?')]);
       let locked = false;
@@ -1159,10 +1213,12 @@ screens.numbers = () => {
           b.classList.add('is-right'); el.querySelector('.more-row').classList.add('is-shown');
           sfx.correct(); store.addStars(1);
           say([ko(`${bn.native} ${UNIT()}가 ${sn.native} ${UNIT()}보다 많아요!`), en(`${bn.en} is more than ${sn.en}!`)]);
-          laterTab(round, 3200);
+          stage.win(round, 3200);
         } else {
           b.classList.add('is-wrong'); sfx.wrong();
           setTimeout(() => b.classList.remove('is-wrong'), 600);
+          // 틀리면 양쪽 숫자를 보여 줘서 견주어 볼 수 있게 도와요
+          el.querySelector('.more-row').classList.add('is-shown');
           say([ko('하나씩 세어 볼까요?'), en("Let's count!")]);
         }
       }));
@@ -1172,19 +1228,19 @@ screens.numbers = () => {
 
   const count = () => {
     let solved = 0, lastX = null;
+    const stage = tripStage(body);
     const round = () => {
       let x;
       do { x = NUMBERS[Math.floor(Math.random() * (solved < 3 ? 5 : NUMBERS.length))]; } while (x === lastX);
       lastX = x;
       const d = DINOS[Math.floor(Math.random() * (isTruck() ? openCount() : OPEN().length))];
       const opts = shuffle([x, ...shuffle(NUMBERS.filter((o) => o !== x)).slice(0, 2)]);
-      body.innerHTML = `
+      stage.slot.innerHTML = `
         <p class="quiz-q">${isTruck()
           ? bilingual(`${iga(vehicleFor(d.id).ko)} 몇 대예요?`, `How many ${vehicleFor(d.id).en.toLowerCase()}s?`)
           : bilingual(`${iga(d.ko)} 몇 마리예요?`, `How many ${d.en}?`)}</p>
         <div class="count-field" aria-label="10칸 상자">${miniDinos(x.n, d.id)}${'<span class="ten-empty" aria-hidden="true"></span>'.repeat(10 - x.n)}</div>
-        <div class="options">${opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="opt-num">${o.n}</span><span class="opt-word opt-word--ko" lang="ko">${o.native}</span></button>`).join('')}</div>
-        <p class="count-solved">${ICON.star}${bilingual(`맞힌 문제 ${solved}개`, `${solved} correct`)}</p>`;
+        <div class="options">${opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="opt-num">${o.n}</span><span class="opt-word opt-word--ko" lang="ko">${o.native}</span></button>`).join('')}</div>`;
       say([ko(`몇 ${UNIT()}예요?`), en('How many?')]);
       let locked = false;
       $$('.count-field .count-dino', body).forEach((c) => (c.onclick = () => { sfx.pop(); c.classList.remove('is-hop'); void c.offsetWidth; c.classList.add('is-hop'); }));
@@ -1197,7 +1253,7 @@ screens.numbers = () => {
           b.insertAdjacentHTML('beforeend', `<span class="opt-mark">${ICON.check}</span>`);
           sfx.correct(); store.addStars(1);
           say([ko(`${x.native}! ${x.n}${UNIT()}`), en(x.en)]);
-          laterTab(round, 2000);
+          stage.win(round, 2000);
         } else {
           b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
           say([ko('다시 세어 볼까요?'), en('Count again!')]);
@@ -1214,6 +1270,7 @@ screens.numbers = () => {
     const minis = (n, d, gone = 0) => Array.from({ length: n }, (_, i) =>
       `<span class="count-dino${i >= n - gone ? ' is-gone' : ''}" style="--i:${i}">${mascotSVG(d, { noShadow: true })}</span>`).join('');
     let lastAns = null;
+    const stage = tripStage(body);
     const round = () => {
       const max = solved >= 6 ? 10 : 5;
       const sub = solved >= 3 && Math.random() < 0.5;
@@ -1232,7 +1289,7 @@ screens.numbers = () => {
         ? { ko: `${a}${U} 중에 ${b}${U}가 ${isTruck() ? '일하러 떠났어요' : '집에 갔어요'}. 몇 ${U} 남았어요?`, en: `${N(a).en} take away ${N(b).en}. How many are left?` }
         : { ko: `${a}${U}가 있는데 ${b}${U}가 더 왔어요. 모두 몇 ${U}예요?`, en: `${N(a).en} and ${N(b).en} more. How many in all?` };
       q.en = q.en[0].toUpperCase() + q.en.slice(1);
-      body.innerHTML = `
+      stage.slot.innerHTML = `
         <div class="who-body math-body">
           <p class="quiz-q">${bilingual(q.ko, q.en)}</p>
           <div class="math-eq" aria-label="${a} ${sub ? '빼기' : '더하기'} ${b}">
@@ -1242,7 +1299,6 @@ screens.numbers = () => {
           </div>
           <p class="math-line" aria-hidden="true"><b>${a}</b> ${sub ? '−' : '+'} <b>${b}</b> = <b class="math-ans">?</b></p>
           <div class="options">${opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="opt-num">${o.n}</span><span class="opt-word opt-word--ko" lang="ko">${o.native}</span></button>`).join('')}</div>
-          <p class="count-solved">${ICON.star}${bilingual(`맞힌 문제 ${solved}개`, `${solved} correct`)}</p>
         </div>`;
       say([ko(q.ko), en(q.en)]);
       let locked = false;
@@ -1258,7 +1314,7 @@ screens.numbers = () => {
           say(sub
             ? [ko(`${N(a).native} 빼기 ${eun(N(b).native)} ${N(ans).native}!`), en(`${N(a).en} minus ${N(b).en} is ${N(ans).en}!`)]
             : [ko(`${N(a).native} 더하기 ${eun(N(b).native)} ${N(ans).native}!`), en(`${N(a).en} plus ${N(b).en} is ${N(ans).en}!`)]);
-          laterTab(round, 3400);
+          stage.win(round, 3400);
         } else {
           btn.classList.add('is-wrong'); btn.disabled = true; sfx.wrong();
           say([ko('하나씩 세어 볼까요?'), en("Let's count together!")]);
@@ -1878,17 +1934,17 @@ screens.baby = () => {
   // 어디 있지?: 두 그림 중 하나 고르기 (보기 2개, 목소리로 물어봐요)
   const find = () => {
     alive++;
-    let streak = 0, lastA = null;
+    let lastA = null;
+    const stage = tripStage(body, { len: 3, later });
     const round = () => {
       const pool = OPEN().length > 2 ? OPEN().filter((d) => d !== lastA) : OPEN();
       const [a] = shuffle(pool);
       const b = shuffle(OPEN().filter((d) => d !== a))[0];
       lastA = a;
       const opts = shuffle([a, b]);
-      body.innerHTML = `
+      stage.slot.innerHTML = `
         <button class="find-ask" data-replay aria-label="다시 듣기">${ICON.speaker}<span>${bilingual(`${a.ko} 어디 있지?`, `Where is ${isTruck() ? 'the ' + a.en.toLowerCase() : a.en}?`)}</span></button>
-        <div class="find-row">${opts.map((d, i) => `<button class="find-opt" data-i="${i}" aria-label="${d.ko}">${art(d)}</button>`).join('')}</div>
-        <div class="baby-dots" aria-hidden="true">${[0, 1, 2].map((i) => `<i class="${i < streak ? 'on' : ''}"></i>`).join('')}</div>`;
+        <div class="find-row">${opts.map((d, i) => `<button class="find-opt" data-i="${i}" aria-label="${d.ko}">${art(d)}</button>`).join('')}</div>`;
       const ask = () => say([ko(`${a.ko} 어디 있지?`), en(`Where is ${isTruck() ? 'the ' + a.en.toLowerCase() : a.en}?`)]);
       ask();
       $('[data-replay]', body).onclick = ask;
@@ -1898,11 +1954,11 @@ screens.baby = () => {
         const d = opts[+btn.dataset.i];
         hop(btn);
         if (d === a) {
-          done = true; streak = (streak + 1) % 4;
+          done = true;
           btn.classList.add('is-right');
           sfx.correct(); store.addStars(1);
           say([ko(`맞아요! ${a.ko}!`), en(a.en)]);
-          later(round, 2200);
+          stage.win(round, 2200);
         } else {
           // 틀려도 괜찮아요: 고른 공룡의 이름을 알려 주고 다시 찾아요 (고른 그림은 잠가서 같은 걸 또 누르지 않게)
           btn.disabled = true; btn.classList.add('is-wrong');
@@ -2006,19 +2062,19 @@ screens.trucks = () => {
   };
 
   const who = () => {
-    let solved = 0, lastV = null;
+    let lastV = null;
+    const stage = tripStage(body);
     const round = () => {
       const pool = OPEN();
       const fresh = pool.length > 1 ? pool.filter((o) => o !== lastV) : pool;
       const v = fresh[Math.floor(Math.random() * fresh.length)];
       lastV = v;
       const opts = shuffle([v, shuffle(pool.filter((o) => o !== v))[0]]);
-      body.innerHTML = `
+      stage.slot.innerHTML = `
         <div class="who-body">
           <p class="quiz-q who-q">${bilingual(v.ask, v.enAsk)}</p>
           <button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>
           <div class="find-row">${opts.map((o, i) => `<button class="find-opt who-opt" data-i="${i}" aria-label="${o.ko}">${vehicleSVG(o.id, { ...o, label: o.ko })}</button>`).join('')}</div>
-          <p class="count-solved">${ICON.star}${bilingual(`맞힌 문제 ${solved}개`, `${solved} correct`)}</p>
         </div>`;
       const ask = () => say([ko(v.ask), en(v.enAsk)]);
       ask();
@@ -2028,11 +2084,11 @@ screens.trucks = () => {
         if (locked) return;
         const o = opts[+b.dataset.i];
         if (o === v) {
-          locked = true; solved++;
+          locked = true;
           b.classList.add('is-right'); sfx.engine(); work(b); store.addStars(1);
           laterTab(() => sfx.correct(), 500);
           say([ko(`맞아요! ${ieyo(v.ko)}.`), ko(v.job), en(v.en)]);
-          laterTab(round, 3400);
+          stage.win(round, 3400);
         } else {
           // 틀려도 꾸중 없이, 고른 중장비 이름을 알려 줘요
           b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();

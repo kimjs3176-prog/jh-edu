@@ -2567,3 +2567,90 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
   .write-card { flex-direction: column; }
   .write-paper { height: clamp(225px, 37svh, 360px); }
 }
+
+/* ---------- 여행 무대: 고르기 놀이를 하늘 여행처럼 ---------- */
+.trip { position:relative; flex:1; min-height:0; align-self:stretch; display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.2vh,12px); padding:clamp(8px,1.6vmin,18px); border-radius:clamp(20px,4vw,45px); overflow:hidden; isolation:isolate; container-type:size; --w:clamp(48px,11cqh,92px) }
+.trip [hidden] { display:none }
+.trip .valley { z-index:-1 }
+.trip .valley::after { content:""; position:absolute; inset:0; transition:opacity 1s; background:linear-gradient(#b14a9b,#ffc17a 58%,#fa8171); opacity:0 }
+.trip[data-sky="1"] .valley::after { opacity:.2 }
+.trip[data-sky="2"] .valley::after { opacity:.42 }
+.trip[data-sky="3"] .valley::after { background:radial-gradient(circle at 18% 26%,white 0 1px,transparent 2px) 0 0/77px 63px,linear-gradient(#192c58,#483867 60%,#342a52); opacity:.86 }
+.trip .near-hills,.trip .far-hills { width:120%; transition:translate 1.3s ease-in-out }
+.trip[data-sky="1"] .near-hills { translate:-8% }
+.trip[data-sky="2"] .near-hills { translate:-16% }
+.trip[data-sky="1"] .far-hills { translate:-4% }
+.trip[data-sky="2"] .far-hills { translate:-8% }
+.trip-route { flex:none; display:flex; gap:6px }
+.trip-route span { display:grid; place-items:center; width:clamp(26px,4.4vmin,44px); aspect-ratio:1; color:#365474; border-radius:50%; font-weight:900; background:#ffffffb5; transition:background-color .3s ease, transform .3s var(--ease-out) }
+.trip-route .here,.trip-route .past { background:#ffdc62; box-shadow:0 0 0 3px white }
+.trip-route .here { transform:scale(1.12) }
+.trip-slot { flex:1; min-height:0; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:clamp(8px,1.6vh,18px); overflow-y:auto }
+.trip-slot > .who-body { flex:none; width:100%; gap:clamp(8px,1.6vh,18px) }
+/* 선명한 풍경 위에서도 글이 잘 읽히게: 물음은 말풍선에 담아요 */
+.trip .quiz-q { background:#fffdf4; color:#243f50; border-radius:22px; box-shadow:0 5px #484c6930; padding:8px 22px; max-width:min(94%,900px) }
+.trip .math-line { background:#fffdf4; border-radius:999px; box-shadow:0 4px #484c6930; padding:2px 22px; margin:0 }
+.trip .abc-hint:not(:empty) { background:#fffdf4; border-radius:22px; box-shadow:0 4px #484c6930; padding:6px 18px }
+.trip :is(.opt,.find-opt,.more-side,.abc-opt,.count-field,.math-eq) { box-shadow:0 6px #484c6938, inset 0 0 0 3px #fff8dc }
+.trip :is(.opt,.find-opt,.more-side,.abc-opt).is-right { box-shadow:0 0 0 5px #fff, 0 0 30px #fff3a1, inset 0 0 0 4px var(--leaf) }
+/* 발밑 길: 맞힐 때마다 친구가 깃발 쪽으로 한 걸음 */
+.trip-track { flex:none; position:relative; width:92cqw; height:var(--w) }
+.trip-track::before { content:""; position:absolute; left:calc(var(--w) * .5); right:calc(var(--w) * .35); bottom:8%; border-bottom:5px dotted #fff8dcd9 }
+.trip-walker,.trip-goal { position:absolute; bottom:0; height:100% }
+.trip-walker { left:0; width:var(--w); translate:calc(var(--go,0) * (92cqw - var(--w) * 1.7)) 0; transition:translate .9s var(--ease-in-out); filter:drop-shadow(0 4px 2px #3a2a1f40) }
+.trip-walker :is(.dino,.truck,svg) { width:100%; height:100%; display:block }
+.trip-goal { right:0; width:calc(var(--w) * .75) }
+.trip-goal svg { width:100%; height:100% }
+.trip-end { position:absolute; left:50%; top:50%; translate:-50% -50%; width:min(92%,560px); max-height:92%; overflow:auto; background:#fffdf4; color:#243f50; border-radius:28px; box-shadow:0 6px #484c6930; padding:clamp(12px,2.4vmin,28px); display:grid; justify-items:center; gap:clamp(6px,1.4vmin,14px); text-align:center }
+.trip-end h2 { margin:0; font-family:var(--font-display); font-weight:400; font-size:clamp(24px,4.4vmin,44px) }
+.trip-hero { width:min(46cqh,60%,260px) }
+.trip-hero :is(.dino,.truck,svg) { width:100%; height:auto; display:block }
+.trip-stars { margin:0; display:flex; gap:6px; color:var(--egg) }
+.trip-stars svg { width:clamp(26px,5vmin,44px); height:clamp(26px,5vmin,44px) }
+.trip .air-actions .btn-pill { font-size:clamp(16px,2.2vmin,22px); padding:8px 18px; min-height:52px }
+@media (prefers-reduced-motion:no-preference) {
+  .trip-walker.is-step > * { animation:trip-step .9s var(--ease-out) }
+  .trip-end:not([hidden]) { animation:trip-end-in .32s var(--ease-out) }
+  .trip-end:not([hidden]) .trip-stars svg { animation:bloom-in .5s var(--ease-out) backwards; animation-delay:calc(var(--n,0) * 60ms + 180ms) }
+}
+@keyframes trip-step { 0%,100% { transform:translateY(0) } 25%,65% { transform:translateY(-16%) } 45%,85% { transform:translateY(0) } }
+@keyframes trip-end-in { from { opacity:0; transform:scale(.95) } }
+@media (prefers-reduced-motion:reduce) {
+  .trip *,.trip .valley::after { transition:none!important; animation:none!important }
+}
+/* 낮은 화면(가로로 든 휴대폰): 길은 접고 문제에 자리를 줘요 */
+@media (max-height:540px) {
+  .trip { padding:6px; gap:4px }
+  .trip-track { display:none }
+  .trip-route span { width:24px; font-size:13px }
+}
+/* 소리 끔 안내 버튼이 큰 글자 크기를 물려받아 화면을 덮던 것 바로잡기 */
+.listen-visual-clue .listen-mode-switch { font-family:var(--font-body); font-size:clamp(15px,2vmin,20px); line-height:1.2 }
+.trip .listen-visual-clue { grid-auto-flow:column; gap:14px; min-height:0 }
+.trip .listen-visual-clue > .letter-ch { display:grid; place-items:center; min-width:1.5em; aspect-ratio:1; padding:0 .2em; border-radius:28%; background:#fffcdf; border:4px solid #f6c16a; box-shadow:0 5px #c07942 }
+/* 낮은 화면에서는 무대가 내용만큼 길어지고, 화면 전체를 밀어 올려 봐요 */
+@media (max-height:540px) {
+  .trip { flex:none; container-type:inline-size; overflow:visible; --w:44px }
+  .trip .valley { border-radius:22px }
+  .trip-slot { flex:none; overflow:visible }
+}
+/* 무대 높이에 맞춰 그림 카드 크기를 줄여 한 화면에 담아요 */
+.trip .find-row { width:min(900px,100%,max(280px,calc((100cqh - var(--w) - 185px) * 2.6))) }
+.trip .abc-find { width:min(560px,100%,max(240px,calc((100cqh - var(--w) - 290px) * 2 + 28px))) }
+.trip .abc-find.options--3 { width:min(780px,100%,max(300px,calc((100cqh - var(--w) - 290px) * 3 + 56px))) }
+/* 도착 축하 동안에도 길과 깃발이 제자리에 있게 문제 자리는 비워만 둬요 */
+.trip-slot[hidden] { display:flex; visibility:hidden }
+@media (prefers-reduced-motion:no-preference) {
+  .trip-end:not([hidden]) .trip-stars svg:nth-child(2) { animation-delay:240ms }
+  .trip-end:not([hidden]) .trip-stars svg:nth-child(3) { animation-delay:300ms }
+  .trip-end:not([hidden]) .trip-stars svg:nth-child(4) { animation-delay:360ms }
+  .trip-end:not([hidden]) .trip-stars svg:nth-child(5) { animation-delay:420ms }
+}
+@media (max-height:540px) {
+  .trip-slot[hidden] { display:none }
+  .trip-end { position:relative; left:auto; top:auto; translate:none; max-height:none }
+  .trip-hero { width:min(30vh,40%) }
+}
+/* 무대 안의 다시 듣기 버튼은 조금 작게, 그림 카드에 자리를 줘요 */
+.trip .listen { width:clamp(72px,min(15cqh,14vh),120px); box-shadow:0 5px #484c6938, 0 0 0 4px #fff8dc }
+.trip .who-body .find-row { width:min(900px,100%,max(280px,calc((100cqh - var(--w) - 245px) * 2.6))) }

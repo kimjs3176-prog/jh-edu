@@ -166,15 +166,15 @@ const top = '#app > .screen:last-child';
   await p.click('.food[data-food=meat]'); await p.waitForTimeout(100);
   check('맞는 먹이를 주면 냠냠', await p.locator('.card-art.is-chomp').count() === 1);
 
-  // 아이 잠금: 누르면 켜지고, 3초 꾹 눌러야 풀림
+  // 아이 잠금: 누르면 켜지고, 1.5초 꾹 눌러야 풀림
   await p.goto(U + '#/'); await p.waitForTimeout(700);
   await p.click('[data-lock]'); await p.waitForTimeout(200);
   check('잠금을 켜면 소리 끄기 버튼이 숨음', await p.evaluate(() => document.body.classList.contains('is-locked') && getComputedStyle(document.querySelector('[data-sound]')).display === 'none'));
   await p.click('[data-lock]'); await p.waitForTimeout(200);
   check('잠금은 한 번 눌러서는 안 풀림', await p.evaluate(() => JSON.parse(localStorage.getItem('dino-words-v1')).locked === true));
   const lb = await p.locator('[data-lock]').boundingBox();
-  await p.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2); await p.mouse.down(); await p.waitForTimeout(3300); await p.mouse.up();
-  check('3초 꾹 누르면 잠금 풀림', await p.evaluate(() => JSON.parse(localStorage.getItem('dino-words-v1')).locked === false));
+  await p.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2); await p.mouse.down(); await p.waitForTimeout(1800); await p.mouse.up();
+  check('1.5초 꾹 누르면 잠금 풀림', await p.evaluate(() => JSON.parse(localStorage.getItem('dino-words-v1')).locked === false));
 
   // 공룡 24종
   check('공룡 26종', await p.evaluate(async () => (await import('./js/data.js')).DINOS.length) === 26);
