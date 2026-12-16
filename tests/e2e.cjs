@@ -23,7 +23,9 @@ const top = '#app > .screen:last-child';
   await p.click('.tile--abc'); await p.waitForTimeout(600);
   check('메뉴를 누르면 해당 화면으로 전환', await p.locator(`${top}.abc`).count() === 1);
   check('화면마다 탭 제목이 바뀜', (await p.title()).startsWith('ABC 놀이'), await p.title());
-  await p.goBack(); await p.waitForTimeout(600);
+  await p.goBack();
+  await p.waitForSelector('#app > .home:not([inert])', { timeout: 2000 });
+  await p.waitForSelector('#app > .screen[inert]', { state: 'detached', timeout: 2000 });
   check('뒤로 가기 후 화면이 하나만 남음', await p.locator('#app > .screen').count() === 1);
 
   // 도감: 손가락 끌기로 넘기기
@@ -46,7 +48,7 @@ const top = '#app > .screen:last-child';
   check('Esc로 닫으면 누른 카드로 초점 복귀', await p.evaluate(() => document.activeElement.dataset.i === '2'));
 
   // 따라 쓰기 채점
-  await p.goto(U + '#/trace'); await p.waitForTimeout(1000);
+  await p.goto(U + '#/trace'); await p.locator('[data-write-mode=free]').click(); await p.waitForTimeout(600);
   await p.evaluate(() => {
     const g = document.querySelector('.trace-guide');
     const i = document.querySelector('.trace-ink').getContext('2d');
@@ -108,6 +110,18 @@ const top = '#app > .screen:last-child';
 
   // 간격 반복: 한 번 맞힌 낱말(상자 1)이 있으면 다음 판 첫 문제로 나옴(성공 경험 먼저)
   const known = Object.entries(m2).filter(([, v]) => v.box >= 1).map(([k]) => k);
+  // 무작위 보기 순서에 따라 다섯 문제 모두 힌트를 받을 수 있어요.
+  // 이 경우 새 낱말 하나를 정답으로 기록해 첫 문제 검사의 전제조건을 만들어요.
+  if (!known.length) {
+    const opener = await p.evaluate(async () => {
+      const { record, boxOf } = await import('./js/learning.js');
+      const { quizPool } = await import('./js/data.js');
+      const word = quizPool().find(item => boxOf(item) < 0);
+      record(word, 'right');
+      return word.en;
+    });
+    known.push(opener);
+  }
   const firstPick = await p.evaluate(async () => {
     const { pickRound } = await import('./js/learning.js');
     const { quizPool } = await import('./js/data.js');

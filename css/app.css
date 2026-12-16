@@ -2175,3 +2175,395 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 }
 /* 어디 있지?: 이미 골라 본 그림은 흐리게 잠가요 */
 .find-opt.is-wrong { opacity: .5; }
+
+/* 퀴즈 · 숲과 공사장의 작은 연주회 */
+.quiz .seg[hidden], .band [hidden] { display:none }
+.quiz .seg { gap: 6px }
+.quiz .seg [role=tab] { padding-inline:clamp(6px, 2vw, 24px); min-width:0 }
+.band {
+  width:min(940px,100%); border-radius:var(--r-lg); box-shadow:var(--shadow);
+  background: #cceadd url(scenes/story-forest.webp) center/cover;
+  display:grid; justify-items:center; gap:clamp(16px,4vh,48px); padding:clamp(12px,2vw,24px);
+}
+[data-theme=truck] .band { background-image:url(scenes/story-town.webp) }
+.band-score {
+  border-radius:24px; background:#fffdf3f5; display:grid; align-content:center;
+  justify-items:center; padding:10px 20px; text-align:center; box-shadow:var(--shadow);
+  font-size:clamp(18px,2.2vw,26px); min-height:6em;
+}
+.band-score .bi-ko { font-family:var(--font-display) }
+.band-track, .band-controls { display:flex; gap:10px; justify-content:center }
+.band-track { margin-top:8px }
+.band-track b, .band-key b { border-radius:50%; width:1.55em; line-height:1.55; background:#e7e4dc }
+.band-track .lit { background:#ffcc43 }
+.band-track .played { background:#ade7c5 }
+.band-keys { width:100%; display:grid; grid-template-columns:repeat(3,1fr); gap:3% }
+.band-key { --key:#ffae94; background:none; min-width:0; padding:0; opacity:1; color:#233849 }
+.band-key:nth-child(2) { --key:#ffda69 }
+.band-key:nth-child(3) { --key:#91d6fa }
+.band-key > span { display:grid; place-items:end center; height:clamp(88px,min(22vh,23vw),210px); pointer-events:none }
+.band-key svg.dino { width:100%; height:100%; min-height:0; max-width:100% }
+.band-key strong {
+  display:flex; align-items:center; justify-content:center; gap:8%; background:var(--key);
+  border:3px solid #fff9ed; border-radius:22px; padding:6px 0; box-shadow:0 6px #344451;
+  font-size:clamp(17px,2vw,26px)
+}
+.band-key b { background:white }
+.band-key .bi-en { color:inherit }
+.band-key:is(.ring,:active) strong { background:white; box-shadow:0 0 0 5px var(--key),0 0 32px 12px #fff4a7 }
+.band-key.hint strong, .mcard.is-clue .mcard-back { outline:5px dashed #245a49; outline-offset:2px; background:#fff2a6; color:#ad581d }
+@media (prefers-reduced-motion:no-preference) {
+  .band-key.ring > span { animation:band-hop .46s ease-out }
+  .band-key.ring strong { transform:translateY(4px) }
+  .mcard.is-clue .mcard-in { animation:band-hop .5s ease-out }
+}
+@keyframes band-hop { 42% { transform:translateY(-12%) rotate(-4deg) } 78% { transform:translateY(0) scale(1.04,.96) } }
+.match-grid { max-width:min(760px, max(480px, 105vh)) }
+.mcard-face .mcard-label { overflow-wrap:anywhere; word-break:normal }
+@media(max-width:720px) {
+  .quiz .seg [role=tab] { flex:1; font-size:clamp(14px,3.6vw,19px); min-height:52px }
+  .band-controls .btn-pill { font-size:16px; padding:6px 14px; min-height:52px }
+  .match-grid { gap:10px }
+  .mcard { aspect-ratio:auto; height:clamp(118px,26vw,174px) }
+  .mcard-face { padding:4px; gap:2px }
+  .mcard-face .pic--dino.mcard-pic .dino { width:min(22vw,110px); max-height:14vw }
+  .mcard-face .pic--emoji.mcard-pic { font-size:clamp(32px,9vw,52px) }
+  .mcard-face .mcard-label { font-size:clamp(13px,3.3vw,18px) }
+}
+@media (orientation:landscape) and (max-height:650px) {
+  .quiz:has(.band) { gap:6px; padding-block:6px }
+  .quiz:has(.band) .seg { margin:0 }
+  .quiz:has(.band) .seg [role=tab] { min-height:44px; font-size:15px; padding-block:3px }
+  .quiz-body:has(.band) { padding-bottom:0 }
+  .band { grid-template-columns:1fr 2fr; gap:10px; padding:10px }
+  .band-score { font-size:16px; padding:6px; min-height:5em }
+  .band-keys { grid-column:2; grid-row:1/3 }
+  .band-key > span { height:clamp(78px,25vh,150px) }
+  .band-controls { flex-wrap:wrap; gap:6px }
+  .band-controls .btn-pill { padding:4px 8px; font-size:15px; min-height:44px }
+}
+
+/* 성장 무대와 작은 탐험 */
+.grow .grow-body { flex:1 0 auto; grid-template-rows:auto; align-items:center }
+.grow .grow-stage { min-height:310px; padding-top:68px; cursor:default; container-type:inline-size }
+.grow .grow-pet { min-width:0; max-width:100% }
+.grow .grow-truck { bottom:5%; right:0; width:32% }
+.grow .build-svg { overflow:visible; filter:drop-shadow(0 4px 2px #57362024) }
+.grow .grow-egg { max-height:32vh; filter:drop-shadow(0 7px 3px #673a2926) }
+.grow .grow-dino { scale:calc(.25 + var(--size) * .75) }
+.grow .grow-dino .dino { max-height:52vh }
+.grow .grow-bubble { top:10px; right:10px; max-width:52%; font-size:clamp(14px,4cqw,20px); padding:7px }
+.grow .grow-bubble[hidden], .grow-stage button[hidden], .grow-game:not([open]) { display:none }
+.grow-quest,.town-switch {
+  position:absolute; left:10px; top:10px; z-index:2; min-height:48px; display:flex; gap:5px;
+  align-items:center; padding:5px 12px; background:#fff9e9; border:2px solid white;
+  box-shadow:0 3px #9f7755,0 6px 10px #52453726; border-radius:18px; font-size:15px
+}
+.grow-quest > span:first-child { font-size:23px }
+.grow-quest:active,.town-switch:active { translate:0 2px }
+.forest-visitor { position:absolute; width:13%; right:17%; top:30%; pointer-events:none }
+.is-night .forest-visitor,.grow-stage:has(.grow-bubble:not([hidden])) .forest-visitor { display:none }
+.grow-stage.town-night {
+  background:radial-gradient(circle at 80% 16%,#fff9cc 0 4%,#ffe4813a 4.2% 7%,transparent 7.3%),
+    linear-gradient(#15234bea,#37347198 60%,#512c4866),var(--story-stage) center/cover
+}
+.town-night .build-pane { fill:#ffeb9e; transition:fill .4s var(--delay) }
+.town-night .floor-light { fill:#ffbc58 }
+.town-night .build-svg { filter:drop-shadow(0 0 10px #fff0ac66) }
+.grow-game {
+  width:min(660px,94vw); max-height:94dvh; padding:clamp(12px,3vw,26px); margin:auto;
+  border:4px solid #fff9ec; border-radius:26px; background:#fff7e7 var(--grain); color:var(--ink);
+  box-shadow:0 16px 50px #28233e52; text-align:center
+}
+.grow-game::backdrop { background:#27223580; backdrop-filter:blur(5px) }
+.quest-head,.quest-picks,.grow-game h2,.quest-reply { display:flex; align-items:center; justify-content:center; gap:10px }
+.quest-head { justify-content:space-between; color:#5a5149 }
+.quest-head button { width:46px; height:46px; border-radius:50%; background:white; font-size:28px }
+.grow-game h2 { margin:4px 0 18px; font-size:clamp(17px,4vw,26px) }
+.grow-game h2 svg { width:56px; flex:none }
+.quest-picks { align-items:stretch }
+.quest-picks button { flex:1; display:grid; justify-items:center; align-content:center; min-width:0; padding:10px 4px; border-radius:18px; background:white; box-shadow:0 4px #e2cfb1; font-size:clamp(14px,3vw,20px); overflow-wrap:anywhere }
+.quest-picks svg { width:94%; height:clamp(60px,20vh,136px) }
+.quest-picks .quest-clue { outline:4px dashed #497a63 }
+.quest-picks .quest-right { outline:4px solid #497a63; background:#d5f3cc; opacity:1 }
+.quest-reply { min-height:64px; margin-top:16px }
+.quest-reply button { font-size:clamp(16px,3vw,21px) }
+@media (orientation:portrait) {
+  .grow .grow-body { grid-template-columns:minmax(0,1fr) }
+  .grow .grow-stage { height:clamp(305px,38vh,510px); padding-bottom:10px }
+  .grow .grow-pet { height:100%; min-height:0; align-self:stretch; grid-template-rows:minmax(0,1fr); align-items:end }
+  .grow .grow-egg,.grow .grow-dino,.grow .build-svg { max-height:100% }
+  .grow .grow-dino .dino { max-height:clamp(195px,25vh,340px) }
+  .grow .grow-truck { max-width:30%; max-height:38%; bottom:10% }
+  .grow .grow-truck svg { max-height:100% }
+}
+@media (orientation:landscape) and (max-height:560px) {
+  .grow .grow-body { align-items:start }
+  .grow .grow-stage { position:sticky; top:0; height:calc(100dvh - 26px); min-height:280px }
+  .grow .grow-side { gap:6px }
+  .grow .grow-guide { padding:6px }
+  .grow-game { padding-block:6px }
+  .grow-game h2 { margin:0 0 6px }
+  .quest-reply { margin-top:6px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .forest-visitor { animation:meander 9s ease-in-out infinite alternate }
+  .wing { animation:wings .65s ease-in-out infinite alternate }
+  .prize-bloom { transform-origin:bottom; transform-box:fill-box; animation:bloom-in .65s ease-out, nod 4s ease-in-out .65s infinite alternate }
+  .grow-egg:not(.grow-den) { transform-origin:50% 95%; animation:rock-egg 4s ease-in-out infinite }
+  .grow-egg.is-hop { animation:hop 520ms var(--ease-out) }
+  .crane-trolley { animation:convey .95s ease-in-out both }
+  .crane-lamp,.habitat-firefly { animation:beacon 1.8s ease-in-out infinite alternate }
+  .build-flag { transform-origin:bottom; transform-box:fill-box; animation:nod 2s ease-in-out infinite alternate }
+  .quest-right svg { animation:band-hop .55s ease-out }
+}
+@keyframes rock-egg { 0%,65%,100% { rotate:0deg } 73%,88% { rotate:4deg } 81%,94% { rotate:-4deg } }
+@keyframes convey { from { transform:translateX(calc(var(--travel) + 28px)) } to { transform:translateX(var(--travel)) } }
+@keyframes beacon { to { opacity:.32 } }
+@keyframes wings { to { transform:scaleX(.42) } }
+@keyframes meander { 0% { translate:0 0 } 38% { translate:-135% 50% } 73% { translate:-265% -10% } 100% { translate:-390% 60% } }
+@keyframes bloom-in { from { transform:scale(0) } 70% { transform:scale(1.15) } }
+@keyframes nod { from { rotate:-5deg } to { rotate:5deg } }
+.egg-signal { position:absolute; pointer-events:none; font-size:36px; left:55% }
+.site-lights { position:absolute; right:3%; top:14px; display:flex; gap:clamp(1px,1cqw,8px); pointer-events:none }
+.site-lights i { display:block; border-top:4px solid #985932; margin-top:var(--drop); width:clamp(8px,3cqw,17px); aspect-ratio:4/5; border-radius:40% 40% 55% 55%; background:#ffd966; box-shadow:0 0 0 1px #a36138,0 0 10px 3px #ffef92 }
+.site-lights i:nth-child(even) { background:#ff9770 }
+.grow-stage:has(.grow-bubble:not([hidden])) .site-lights { visibility:hidden }
+.grow-stage.town-night::before {
+  content:""; display:block; position:absolute; inset:0; pointer-events:none; z-index:-1;
+  background:radial-gradient(1.5px 1.5px at 13% 21%,#fff9c7 95%,transparent),
+    radial-gradient(1px 1px at 83% 48%,white 95%,transparent),radial-gradient(2px 2px at 42% 74%,#fff9c7 95%,transparent);
+  background-size:97px 85px; mask-image:linear-gradient(black,transparent 65%)
+}
+@media (max-width:420px) {
+  .grow .grow-actions { gap:6px }
+  .grow .grow-act { font-size:14px; padding:8px 3px }
+  .grow .grow-act-ico .dino { width:60px }
+  .grow .need { padding:7px; gap:4px; flex-wrap:wrap }
+  .grow .need-pips { gap:2px }
+  .grow .need-pips i { width:9px; height:9px }
+  .grow .grow-quest { padding:4px 7px; font-size:14px }
+}
+.crane-trolley { transform:translateX(var(--travel)) }
+
+/* 하늘 여행 · 놀이 마을 */
+.valley,.valley > svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.valley { overflow:hidden; background:linear-gradient(#63c5f3,#bcf0fb 44%,#fff1b8 71%) }
+.valley .sun-disc { position:absolute; top:19%; right:24%; width:14%; aspect-ratio:1; border-radius:50%; background:#ffdf70; box-shadow:0 0 0 10px #fff5ba50,0 0 0 24px #fff5ba33 }
+.valley .sky-clouds { width:114%; left:-7% }
+.screen.home { --gap:clamp(10px,1.65vmin,20px); gap:var(--gap); background:radial-gradient(ellipse at top left,#fff4d5,transparent 64%),#f9f7ee; color:#223c45 }
+.home .home-top,.home .home-status { gap:var(--gap); flex-wrap:nowrap }
+.home .brand { display:grid; gap:3px; flex:none }
+.home .brand-ko { font-weight:900; letter-spacing:-.06em; font-size:clamp(24px,3vw,44px); color:#235454 }
+.home .brand-en { font:850 clamp(11px,1.3vw,18px)/1.1 var(--font-body); color:#976038; letter-spacing:.06em }
+.home .theme-switch { margin:0 auto 0 0; padding:3px }
+.home .theme-switch button { width:clamp(55px,7vw,88px); height:clamp(45px,6vh,64px) }
+.home .home-main { flex:1 0 auto; grid-template-columns:minmax(0,1fr) minmax(0,1.26fr); grid-template-rows:auto; gap:var(--gap); min-height:380px }
+.home-left { display:grid; grid-template-rows:1fr auto; min-width:0; gap:var(--gap) }
+.screen.home .hero { min-height:0; border:4px solid white; border-radius:clamp(20px,3vw,40px); container-type:size }
+.home .hero-dino { width:66%; bottom:9%; height:48% }
+.screen.home .hero .bubble { top:5%; left:4%; max-width:66%; padding:9px 14px; font-size:clamp(13px,min(4cqw,4cqh),23px); text-wrap:balance; word-break:keep-all; border:0; border-bottom:4px solid #e4d6bd }
+.home .hero .bubble [lang=en] { font-size:.82em; color:#346581 }
+.trip-go { position:absolute; z-index:2; top:3%; right:2.5%; display:grid; justify-items:center; color:#fff; text-align:center }
+.trip-go svg { height:clamp(55px,22cqh,164px); width:auto; filter:drop-shadow(0 3px 2px #54341d28) }
+.trip-go .bi { margin-top:-3px; background:#bd422a; color:white; border:2px solid #fff; border-radius:18px; padding:5px 12px; box-shadow:0 3px #773728; font-size:clamp(13px,3.5cqw,20px) }
+.trip-go .bi-en { color:#ffebc2 }
+.home .home-stories { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap) }
+.home .home-adventure { border-radius:18px; padding:5px; min-width:0; gap:6px; font-size:clamp(15px,1.55vw,24px); min-height:clamp(56px,10vh,96px); background:#ffe4a0; border:2px solid white; box-shadow:0 4px #e5c075 }
+.home .home-english { background:#dbefcd; box-shadow:0 4px #aecf9d }
+.home-adventure span[aria-hidden] { font-size:1.6em }
+.home .home-adventure .bi-en { color:#405665; font-size:.7em }
+.home .tiles { grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr)); gap:var(--gap) }
+.home .tile { grid-area:auto; min-height:0; min-width:0; border:3px solid #fff; border-radius:clamp(17px,2vw,34px); background:linear-gradient(155deg,#fffcf5 2%,color-mix(in srgb,var(--tone) 38%,white)); box-shadow:0 4px color-mix(in srgb,var(--tone) 58%,#e5dfd0),0 9px 14px #49302a0b; padding:0; container-type:size }
+.home .tile::before { content:""; position:absolute; width:118%; height:42%; left:-6%; bottom:-19%; border-radius:50%; background:color-mix(in srgb,var(--tone) 56%,white) }
+.home .tile .tile-text { max-width:none; position:absolute; left:7%; top:6%; font-size:clamp(14px,min(13cqw,15cqh),34px); line-height:1.05; letter-spacing:-.04em }
+.home .tile-text .bi-ko { font-weight:900 }
+.home .tile-text .bi-en { font-size:.62em; color:#405260; letter-spacing:.01em }
+.home .tile .tile-art { width:78%; right:2%; bottom:4%; height:60% }
+.play-symbol { position:absolute; left:7%; bottom:16%; rotate:-12deg; color:color-mix(in srgb,var(--tone) 85%,#571d28); font:1000 min(30cqw,35cqh)/1 var(--font-body); text-shadow:0 3px 0 white; -webkit-text-stroke:1.5px #fff }
+.home .tile:active { transform:translateY(4px); box-shadow:0 1px #cbbd97 }
+.home .home-progress { display:flex; justify-content:center; align-items:center; gap:10px; margin-top:3px; font-size:clamp(13px,1.3vw,20px) }
+.star-strip { display:flex; color:#ded9ca }
+.star-strip svg { width:1.55em; height:1.55em; display:block }
+.star-strip .lit { color:#ffb600; filter:drop-shadow(0 2px #d58b10) }
+@media (orientation:portrait) {
+  .home .home-main { grid-template-columns:1fr; grid-template-rows:minmax(240px,41fr) minmax(316px,59fr); min-height:566px }
+  .home .home-adventure { min-height:52px }
+  .home .hero-dino { width:46%; height:54% }
+  .home .tile .tile-text { font-size:clamp(14px,min(12.5cqw,15cqh),30px) }
+  .home .tile .tile-art { height:59% }
+}
+@media (max-width:640px) and (orientation:portrait) {
+  .screen.home { padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); --gap:9px }
+  .home .home-top { display:grid; grid-template-columns:1fr auto; gap:6px }
+  .home .brand { display:flex; gap:6px; grid-column:1/-1 }
+  .home .home-status { gap:5px }
+  .home .home-status > * { min-width:44px; height:44px; width:44px }
+  .home .home-status .star-count { width:auto; padding:0 7px; font-size:17px }
+  .home .home-status .btn-round svg { width:22px }
+  .home .theme-switch button { width:clamp(44px,14vw,64px); height:44px; padding:3px }
+  .home .home-adventure { font-size:14px; gap:3px }
+  .home .home-progress .bi { display:grid; gap:0; text-align:left }
+  .home .tile .tile-text { font-size:clamp(13px,12.8cqw,18px) }
+  .home .tile { border-width:2px }
+  .home .home-adventure > svg { width:15px }
+}
+@media (orientation:landscape) and (max-height:580px) {
+  .screen.home { --gap:8px; padding:8px 12px }
+  .home .home-main { min-height:245px; grid-template-columns:1fr 1.32fr }
+  .home .home-status > * { height:44px; min-width:44px; width:auto; font-size:16px }
+  .home .theme-switch button { height:44px; width:56px }
+  .home .home-adventure { min-height:46px; font-size:13px; gap:3px }
+  .home .home-adventure > svg { display:none }
+  .home .tile .tile-text { font-size:clamp(13px,17cqh,20px) }
+  .home .tile .tile-art { right:0; height:57%; width:66% }
+  .home .home-progress { font-size:12px }
+  .home .hero .bubble { padding:6px 9px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .wind-vanes { animation:wind-spin 18s linear infinite }
+  .valley .sky-clouds { animation:sky-breeze 22s ease-in-out infinite alternate }
+  .trip-go svg { animation:float-air 3.2s ease-in-out infinite }
+  .home .tile:hover .play-symbol { rotate:4deg; scale:1.1 }
+  .play-symbol { transition:rotate .25s,scale .25s }
+}
+@keyframes sky-breeze { to { translate:6% 2% } }
+@keyframes wind-spin { to { rotate:1turn } }
+@keyframes float-air { 50% { translate:0 -5%; rotate:3deg } }
+.home .play-symbol { z-index:1; left:5%; bottom:23%; -webkit-text-stroke:0; font-size:min(22cqw,28cqh); color:color-mix(in srgb,var(--tone) 68%,#30263b) }
+.home .tile .tile-art { width:71%; right:0 }
+.screen.flight { background:#fff7e7; padding:clamp(8px,1.6vmin,22px); gap:10px }
+.flight-field { position:relative; flex:1; min-height:240px; border-radius:clamp(20px,4vw,45px); overflow:hidden; isolation:isolate; container-type:size }
+.flight-field [hidden] { display:none }
+.flight-field .valley { z-index:-1 }
+.flight-field .valley::after { content:""; position:absolute; inset:0; transition:opacity 1s; background:linear-gradient(#b14a9b,#ffc17a 58%,#fa8171); opacity:0 }
+.flight-field[data-sky="1"] .valley::after { opacity:.28 }
+.flight-field[data-sky="2"] .valley::after { opacity:.53 }
+.flight-field[data-sky="3"] .valley::after { background:radial-gradient(circle at 18% 26%,white 0 1px,transparent 2px) 0 0/77px 63px,linear-gradient(#192c58,#483867 60%,#342a52); opacity:.86 }
+.flight-field .near-hills,.flight-field .far-hills { width:120%; transition:translate 1.3s ease-in-out }
+.flight-field[data-sky="1"] .near-hills { translate:-8% }
+.flight-field[data-sky="2"] .near-hills { translate:-16% }
+.flight-field[data-sky="1"] .far-hills { translate:-4% }
+.flight-field[data-sky="2"] .far-hills { translate:-8% }
+.air-route { position:absolute; left:3%; top:4%; display:flex; gap:6px }
+.air-route span { display:grid; place-items:center; width:clamp(26px,5vmin,52px); aspect-ratio:1; color:#365474; border-radius:50%; font-weight:900; background:#ffffffb5 }
+.air-route .here,.air-route .past { background:#ffdc62; box-shadow:0 0 0 3px white }
+.flight-guide,.air-info,.flight-album { position:absolute; left:50%; translate:-50% 0; background:#fffdf4; border-radius:22px; box-shadow:0 5px #484c6930; text-align:center; color:#243f50 }
+.flight-guide { display:flex; align-items:center; justify-content:center; top:4%; padding:8px 22px; gap:16px; max-width:65%; font-size:clamp(17px,3vmin,34px); min-height:50px; white-space:nowrap }
+.flight-guide .bi-en,.air-info .bi-en { color:#43737a; font-size:.72em }
+.air-clue { font-weight:900; font-size:clamp(24px,5vmin,60px) }
+.air-clue b { color:#be4026 }
+.ship { position:absolute; width:min(23cqw,27cqh); height:32%; top:23%; left:50%; margin-left:max(-11.5cqw,-13.5cqh); cursor:grab; touch-action:none; user-select:none; z-index:3; transition:translate .62s cubic-bezier(.16,.72,.32,1) }
+.ship.in-hand { transition:none; pointer-events:none }
+.ship svg,.ship .pilot { pointer-events:none; width:100%; height:100% }
+.ship .air-balloon { filter:drop-shadow(0 6px 4px #62372e30) }
+.ship .pilot { position:absolute; left:23%; top:65%; height:26%; width:54% }
+.docks { position:absolute; inset:auto 5% 13%; display:flex; justify-content:space-evenly; gap:3%; height:27% }
+.dock { width:min(30%,33cqh); position:relative; color:#2e445f; display:grid; justify-items:center; align-content:end; transition:transform .2s }
+.dock svg { width:100%; height:min(15cqh,13cqw); pointer-events:none; filter:drop-shadow(0 7px 1px #34554829) }
+.dock strong { display:grid; place-items:center; background:#fffcdf; width:clamp(50px,min(16cqw,14cqh),150px); aspect-ratio:1; border-radius:22%; z-index:1; font:900 clamp(34px,min(10cqw,10cqh),100px)/1 var(--font-body); box-shadow:0 5px #c07942; border:4px solid #f6c16a; margin-bottom:max(-3.5cqh,-3cqw) }
+.dock.over,.dock.landed { transform:translateY(-5px) }
+.dock:is(.over,.beacon,.landed) strong { background:#ffdd68; outline:5px solid white; box-shadow:0 0 30px #fff3a1 }
+.air-info { bottom:2%; padding:6px 18px; font-size:clamp(15px,2.5vmin,25px); white-space:nowrap }
+.flight-album { top:46%; translate:-50% -50%; padding:clamp(10px,2vmin,26px); width:min(94%,700px); max-height:78%; overflow:auto }
+.flight-album h2 { margin:0 0 10px; font-size:clamp(17px,3vmin,28px) }
+.air-stamps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:14px }
+.air-stamps > * { background:#efece3; border-radius:18px; padding:6px 2px; display:grid; place-items:center; color:#8b7667; min-height:52px }
+.air-stamps button { font-size:clamp(13px,2vmin,19px); background:#e1f0cd; color:#234248 }
+.air-stamps button > span:first-child { font-size:clamp(22px,5vmin,52px) }
+.air-stamps button.new-stamp { background:#ffe89d; outline:3px dashed #cd754c }
+.air-actions { display:flex; justify-content:center; gap:10px }
+.air-actions .btn-pill { font-size:clamp(15px,2vmin,20px); padding:7px 14px; min-height:46px }
+@container (aspect-ratio < 1) {
+  .flight-guide { top:11%; max-width:94%; gap:3px; flex-direction:column; padding:8px 16px }
+  .air-route { left:50%; translate:-50% 0; top:3% }
+  .ship { width:38%; margin-left:-19%; top:32%; height:26% }
+  .docks { inset:auto 1% 17%; gap:1% }
+  .air-info { bottom:4%; font-size:clamp(13px,4.2cqw,21px) }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  .flight .bar { height:44px }
+  .flight .bar-title .bi,.flight .air-info .bi { flex-direction:row; align-items:center; gap:8px }
+  .flight .bar-title { font-size:22px }
+  .flight .bar > :is(.btn-round,.star-count) { min-height:44px; height:44px; min-width:44px }
+  .flight .flight-guide { top:3%; padding:4px 16px; font-size:15px; min-height:44px }
+  .flight .air-info { font-size:13px }
+  .flight .flight-album { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px; top:45%; max-height:84% }
+  .flight .flight-album[hidden] { display:none }
+  .flight .flight-album h2 { grid-column:1/-1; margin:0 }
+  .flight .air-stamps { margin:0 }
+  .flight .air-actions { flex-direction:column }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ship:not(.in-hand) .air-balloon,.ship:not(.in-hand) .pilot { animation:float-air 3s ease-in-out infinite }
+  .dock.landed svg { animation:band-hop .7s ease-out }
+  .new-stamp { animation:bloom-in .65s ease-out }
+}
+@media (prefers-reduced-motion:reduce) {
+  .flight-field *,.flight-field .valley::after { transition:none!important; animation:none!important }
+}
+@container (aspect-ratio < 1) {
+  .flight-field .valley>svg { height:65%; top:auto; bottom:0 }
+  .flight-field .valley .sky-clouds { height:48%; top:0 }
+  .flight-field .valley .sun-disc { top:30%; right:12% }
+}
+@media (orientation:portrait) and (max-height:780px) {
+  .home .home-main { grid-template-rows:minmax(196px,41fr) minmax(277px,59fr); min-height:482px }
+}
+@media (max-width:359px) {
+  .screen.home { padding-inline:6px; --gap:6px }
+  .home .home-status { gap:2px }
+  .home .home-top { gap:3px }
+  .home .theme-switch { gap:0 }
+  .home .home-status .star-count { padding-inline:2px; font-size:14px }
+  .home .home-adventure > svg { display:none }
+  .home .home-adventure { font-size:13px; min-height:44px }
+}
+@media (orientation:portrait) and (max-height:650px) {
+  .home .home-main { grid-template-rows:minmax(182px,44fr) minmax(211px,56fr); min-height:402px }
+  .home .home-adventure { min-height:44px }
+  .home .tile .tile-art { height:51% }
+  .home .tile .tile-text { font-size:12px }
+  .home .tile .tile-text .bi-en { font-size:10px }
+  .home .hero .bubble { font-size:11px; padding:5px 8px; max-width:62% }
+  .home .home-progress { font-size:11px }
+}
+
+/* 또박또박 연습장: 화면은 동화책 속 종이, 쓰는 자리는 높은 대비로. */
+.trace-free { display: flex; flex-direction: column; gap: var(--pad); flex: 1 0 auto; }
+.trace-free[hidden], .guided-writing[hidden], .write-actions [hidden] { display: none; }
+.write-modes, .write-languages, .write-actions, .write-letters {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem;
+}
+.write-modes .chip, .write-languages .chip, .write-letters .chip, .write-actions button {
+  min-width: 44px; min-height: 44px; touch-action: manipulation;
+}
+.write-modes .chip, .write-languages .chip { height: 48px; padding: .35rem .7rem; font-size: 16px; }
+.guided-writing {
+  display: grid; gap: .55rem; width: min(100%, 44rem); flex: none;
+  margin-inline: auto; padding: clamp(.55rem, 2vw, 1rem); border-radius: 25px;
+  background: #fff5df; color: #493426; border: 2px solid #d4a972;
+  box-shadow: 0 8px 0 rgb(131 83 44 / .14);
+}
+.write-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .45rem 1rem; }
+.write-example { display: flex; gap: .6rem; align-items: center; height: auto; min-height: 52px; max-width: 100%; font-size: 16px; text-align: left; }
+.write-glyph { display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 .24rem; border-radius: 12px; background: #d6e8de; color: #234f46; font-size: 1.3rem; }
+.write-example .pic { width: 2rem; height: 2rem; min-width: 2rem; display: grid; place-items: center; font-size: 1.35rem; }
+.write-example .pic svg { width: 100%; height: 100%; }
+.write-instruction, .write-feedback { margin: 0; text-align: center; }
+.write-feedback { min-height: 2.4rem; display: grid; place-items: center; }
+.write-feedback.is-good .bi-ko { color: #286052; }
+.write-paper {
+  height: clamp(240px, 42svh, 430px); position: relative; overflow: hidden;
+  border-radius: 18px; border: 1px solid #dfc19b;
+  background: linear-gradient(90deg, transparent calc(50% - .5px), #ead8ba calc(50% - .5px), #ead8ba calc(50% + .5px), transparent calc(50% + .5px)),
+    linear-gradient(transparent calc(50% - .5px), #ead8ba calc(50% - .5px), #ead8ba calc(50% + .5px), transparent calc(50% + .5px)), #fffdf6;
+}
+.write-paper canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.write-actions button { padding: .36rem .7rem; }
+.write-letters .chip { height: 48px; padding: .3rem .55rem; font-size: 26px; }
+@media (max-width: 430px) {
+  .write-languages .chip, .write-modes .chip { padding: .35rem .55rem; }
+  .write-card { flex-direction: column; }
+  .write-paper { height: clamp(225px, 37svh, 360px); }
+}

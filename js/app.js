@@ -1,13 +1,20 @@
+import { setupDinoCare } from './dino-care-motion.js';
+import { landscape, balloon, emblem, startFlight } from './valley.js';
+import { mountBand } from './band.js';
+import { mountColoring } from './coloring.js';
 import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, hangulFor, abcFor, CHO, JUNG, compose, NUMBERS, quizPool, MENU, VOWELS, SYLLABLE_WORDS } from './data.js';
 import { dinoSVG } from './dinos.js';
 import { vehicleSVG } from './trucks.js';
-import { habitatSVG, constructionSVG } from './grow-scenes.js';
+import { butterfly, habitatSVG, constructionSVG } from './grow-scenes.js';
+import { makeBuildMotion } from './build-motion.js';
+import { constructionPart, mountBuildingGuide } from './build-structure.js';
 import { ENGLISH_LEVELS, englishLevel, englishPreference, englishChoices } from './english.js';
 import { say, ko, en, sfx, music } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate, updating } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
 import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst, clearNotes, clearSceneFx } from './fun.js';
+import { mountGuidedWriting } from './trace-guide.js';
 
 // 테마: 공룡(dino) 또는 중장비(truck). 첫 화면에서 아이가 골라요.
 const isTruck = () => store.get().theme === 'truck';
@@ -261,6 +268,29 @@ const screens = {};
 // 선택한 동안에만 이어지는 짧은 두 단계 놀이. 날짜·연속기록·시간 제한은 없어요.
 let adventurePhase = null;
 
+screens.flight = () => {
+  const el = h(`<section class="screen flight">
+    ${header('하늘 여행', 'Sky ride', '#1e6575')}
+    <div class="flight-field">
+      ${landscape(isTruck())}
+      <div class="air-route" aria-label="여행 순서"></div>
+      <button class="flight-guide" aria-live="polite"></button>
+      <button class="ship" aria-label="열기구 · Balloon"></button>
+      <div class="docks"></div>
+      <div class="flight-album" hidden></div>
+      <div class="air-info" role="status"></div>
+    </div>
+  </section>`);
+  const crew = OPEN();
+  const friend = crew[Math.floor(Math.random() * crew.length)];
+  el._cleanup = startFlight(el, {
+    store, shuffle, bi:bilingual, pilot:art(friend), sfx, reduced,
+    speak:([k,e])=>say([ko(k),en(e)]),
+    celebrate:()=>{ confetti(); sfx.fanfare(); flushCelebration(); },
+  });
+  return el;
+};
+
 // 1) 대시보드(인트로)
 screens.home = () => {
   const s = store.get();
@@ -285,38 +315,22 @@ screens.home = () => {
         <button class="btn-round btn-lock" data-lock aria-label="${s.locked ? '잠금 풀기: 3초 동안 꾹 누르세요' : '아이 잠금 켜기'}">${s.locked ? ICON.lock : ICON.unlock}</button>
       </div>
     </header>
-    <div class="home-stories">
-    <button type="button" class="home-adventure" data-adventure>
-      <span aria-hidden="true">${isTruck() ? '🏗️' : '🥚'}</span>${bilingual('오늘의 짧은 모험', 'A little adventure')}${ICON.next}
-    </button>
-      <a href="#/english" class="home-adventure home-english">
-        <span aria-hidden="true">📖</span>${bilingual('영어 그림책 · ' + englishLevel(s).age, 'English storybook')}${ICON.next}
-      </a>
-    </div>
     <div class="home-main">
+      <div class="home-left">
       <div class="hero">
-        <svg class="hero-bg" viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <circle cx="326" cy="62" r="54" fill="#FFF0C4" opacity=".55"/>
-          <circle cx="326" cy="62" r="34" fill="#FFE09C"/>
-          <g fill="#fff"><path d="M40 70 a16 16 0 0 1 30 -6 a12 12 0 0 1 20 10 h-56 a10 10 0 0 1 6 -4z"/><path d="M250 120 a12 12 0 0 1 22 -4 a9 9 0 0 1 15 8 h-42 a8 8 0 0 1 5 -4z" opacity=".85"/></g>
-          <g fill="#F4EDF2"><circle cx="232" cy="78" r="16"/><circle cx="248" cy="60" r="20"/><circle cx="270" cy="44" r="15"/></g>
-          <path d="M-10 236 L60 160 L110 210 L170 150 L240 226 Z" fill="#D6E6EF"/>
-          <path d="M150 232 L212 100 Q228 86 244 100 L312 232 Z" fill="#DCC3CA"/>
-          <path d="M212 100 Q228 86 244 100 L262 140 Q246 128 238 142 Q228 126 216 140 Q206 128 196 136 Z" fill="#F7B39C"/>
-          <path d="M196 136 Q206 128 216 140 Q228 126 238 142 Q246 128 262 140 L270 156 Q250 150 240 160 Q228 148 214 158 Q200 150 190 152 Z" fill="#CDAEB7"/>
-          <path d="M0 250 Q90 196 200 236 T400 220 V320 H0 Z" fill="#CBE7CE"/>
-          <g transform="translate(330 150)"><path d="M10 0 q-6 40 4 96" stroke="#CDB09C" stroke-width="8" fill="none" stroke-linecap="round"/>
-            <g fill="#9DCAA5"><path d="M10 0 q-30 -6 -44 18 q22 -14 44 -18z"/><path d="M10 0 q30 -10 46 12 q-24 -10 -46 -12z"/><path d="M10 0 q-14 -26 -40 -24 q24 6 40 24z"/><path d="M10 0 q18 -24 42 -18 q-24 2 -42 18z"/></g></g>
-          <path d="M0 280 Q110 246 230 274 T400 266 V320 H0 Z" fill="#B4DCBA"/>
-          <g fill="#9DCAA5"><path d="M30 284 q-4 -34 -24 -46 q24 6 30 46z"/><path d="M40 284 q6 -36 28 -44 q-20 14 -22 44z"/><path d="M36 284 q0 -40 4 -56 q6 20 2 56z"/>
-            <path d="M372 290 q-6 -26 -22 -34 q20 4 26 34z"/><path d="M380 290 q6 -28 22 -34 q-16 12 -16 34z"/></g>
-          <g transform="translate(88 292)"><ellipse cx="0" cy="8" rx="26" ry="7" fill="#DCC6A8"/>
-            <ellipse cx="-10" cy="0" rx="8" ry="10" fill="#FFF6DC" stroke="#E6D6B8" stroke-width="1.5"/><ellipse cx="8" cy="-1" rx="8" ry="10" fill="#FFF6DC" stroke="#E6D6B8" stroke-width="1.5"/>
-            <circle cx="6" cy="-4" r="1.8" fill="#CBE7CE"/><circle cx="-12" cy="2" r="1.5" fill="#CBE7CE"/>
-            <path d="M-26 6 q8 -6 14 2 q6 -8 12 0 q6 -8 12 0 q6 -6 14 -2" fill="none" stroke="#BEA07E" stroke-width="3" stroke-linecap="round"/></g>
-        </svg>
+        ${landscape(isTruck())}
+        <a href="#/flight" class="trip-go">${balloon}${s.skyTrip ? bilingual('이어 가기','Sky ride') : bilingual('하늘 여행','Sky ride')}</a>
         <button class="hero-dino" aria-label="${isTruck() ? '중장비에게' : '공룡에게'} 인사하기 (Say hello)"></button>
         <div class="bubble" aria-live="polite"></div>
+      </div>
+    <div class="home-stories">
+    <button type="button" class="home-adventure" data-adventure>
+      <span aria-hidden="true">${isTruck() ? '🏗️' : '🥚'}</span>${bilingual('짧은 모험', 'A little adventure')}${ICON.next}
+    </button>
+      <a href="#/english" class="home-adventure home-english">
+        <span aria-hidden="true">📖</span>${bilingual('영어 그림책', 'Story · ' + englishLevel(s).age)}${ICON.next}
+      </a>
+    </div>
       </div>
       <nav class="tiles" aria-label="메뉴">
         ${MENU.filter((m0) => m0.id !== 'trucks').map((m0, i) => {
@@ -330,12 +344,12 @@ screens.home = () => {
           const d = !v && dinoById(m.dino);
           return `<a class="tile tile--${m.area || m.id}" href="#/${m.id}" style="--tone:${m.color}; --i:${i}">
             <span class="tile-text">${bilingual(m.ko, m.en)}</span>
-            <span class="tile-art">${v ? vehicleSVG(v.id, { ...v, par: 'xMidYMax meet' }) : dinoSVG(d.type, { ...d, flip: i % 2 === 1, par: 'xMidYMax meet' })}</span>
+            ${emblem(m.area || m.id)}<span class="tile-art">${v ? vehicleSVG(v.id, { ...v, par: 'xMidYMax meet' }) : dinoSVG(d.type, { ...d, flip: i % 2 === 1, par: 'xMidYMax meet' })}</span>
           </a>`;
         }).join('')}
       </nav>
     </div>
-    <p class="home-progress">${unlocked >= CAST().length
+    <p class="home-progress"><span class="star-strip" aria-hidden="true">${Array.from({length:STARS_PER_STICKER},(_,i)=>`<i class="${i < s.stars % STARS_PER_STICKER || unlocked >= CAST().length ? 'lit' : ''}">${ICON.star}</i>`).join('')}</span>${unlocked >= CAST().length
       ? bilingual('스티커를 모두 모았어요!', 'You found every sticker!')
       : bilingual(`별 ${next}개를 더 모으면 새 스티커!`, `${next} more stars for a new sticker!`)}</p>
   </section>`);
@@ -471,7 +485,7 @@ screens.home = () => {
   }) : null;
   resize?.observe(hero);
   hero.addEventListener('click', (e) => {
-    if (e.target.closest('.hero-dino, .bubble')) return;
+    if (e.target.closest('.hero-dino, .bubble, .trip-go')) return;
     lastTouch = Date.now();
     clearTimeout(heroTimer);
     const r = hero.getBoundingClientRect();
@@ -1275,6 +1289,7 @@ screens.quiz = () => {
     <div class="seg" role="tablist"${guided ? ' hidden' : ''}>
       <button role="tab" aria-selected="true" data-tab="quiz">${bilingual('낱말 퀴즈', 'Word quiz')}</button>
       <button role="tab" aria-selected="false" data-tab="match">${bilingual('짝 맞추기', 'Match pairs')}</button>
+      <button role="tab" aria-selected="false" data-tab="band">${bilingual('따라 연주', 'Echo band')}</button>
     </div>
     <div class="quiz-body"></div>
   </section>`);
@@ -1434,7 +1449,7 @@ screens.quiz = () => {
     const PAIRS = 3; // 만 4세: 카드 6장
     const words = shuffle(pool.filter((w) => w.pic.startsWith('dino:') || w.pic.startsWith('truck:') || HANGUL_T().some((x) => x.word === w.ko))).slice(0, PAIRS);
     const cards = shuffle(words.flatMap((w, k) => [{ k, side: 'ko', w }, { k, side: 'en', w }]));
-    let open = [], found = 0, tries = 0, busy = false;
+    let open = [], found = 0, tries = 0, busy = false, misses = 0;
     body.innerHTML = `
       <p class="quiz-q">${bilingual('같은 그림 두 장을 찾아요', 'Find the same pictures')}</p>
       <div class="match-grid">${cards.map((c, i) => `
@@ -1452,6 +1467,11 @@ screens.quiz = () => {
     $$('.mcard', body).forEach((b) => (b.onclick = () => {
       const c = cards[+b.dataset.i];
       if (busy || b.classList.contains('is-open')) return;
+      body.querySelector('.is-clue')?.classList.remove('is-clue');
+      if (misses >= 2 && !open.length) {
+        const other = cards.findIndex((card, i) => card.k === c.k && i !== +b.dataset.i);
+        $('.mcard[data-i="' + other + '"]', body).classList.add('is-clue');
+      }
       b.classList.add('is-open');
       b.setAttribute('aria-label', c.side === 'ko' ? c.w.ko : c.w.en);
       sfx.pop();
@@ -1462,7 +1482,7 @@ screens.quiz = () => {
       const [a, z] = open.map((x) => cards[+x.dataset.i]);
       const pair = open; open = [];
       if (a.k === z.k) {
-        found++;
+        found++; misses = 0;
         pair.forEach((x) => { x.classList.add('is-found'); x.disabled = true; });
         setTimeout(() => { if (my === alive) { sfx.correct(); say([ko(a.w.ko), en(a.w.en)]); } }, 350);
         status.innerHTML = bilingual(`찾은 짝 ${found} / ${PAIRS}`, `${found} of ${PAIRS} pairs`);
@@ -1486,6 +1506,7 @@ screens.quiz = () => {
         }
       } else {
         busy = true;
+        if (++misses >= 2) status.innerHTML = bilingual('한 장을 열면 짝이 반짝여요', 'Flip one to see its partner glow');
         setTimeout(() => {
           if (my !== alive) return;
           pair.forEach((x) => { x.classList.remove('is-open'); x.setAttribute('aria-label', `${+x.dataset.i + 1}번 카드`); });
@@ -1495,23 +1516,36 @@ screens.quiz = () => {
     }));
   };
 
-  const startQuiz = () => { alive++; start(); };
+  let stopBand;
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
     sfx.pop();
-    t.dataset.tab === 'match' ? match() : startQuiz();
+    alive++;
+    stopBand?.();
+    stopBand = null;
+    if (t.dataset.tab === 'band') {
+      const ids = isTruck() ? ['dump', 'excavator', 'mixer'] : ['trex', 'stego', 'tri'];
+      stopBand = mountBand(body, ids.map(id => art(CAST().find(x => x.id === id))), bilingual);
+    } else if (t.dataset.tab === 'match') match();
+    else start();
   }));
-  startQuiz();
-  el._cleanup = () => { alive++; };
+  start();
+  el._cleanup = () => { alive++; stopBand?.(); };
   return el;
 };
 
 // 6) 따라 쓰기
 screens.trace = () => {
-  let set = 'ko', cur = 0;
+  let set = 'ko', cur = 0, traceTimer;
   const sets = { ko: [...HANGUL_T().map((x) => x.ch), ...VOWELS.map((x) => x.ch)], en: ABC_T().map((x) => x.ch), num: NUMBERS.map((x) => String(x.n)) };
   const el = h(`<section class="screen trace">
     ${header('따라 쓰기', 'Writing', '#E8664A')}
+    <div class="write-modes" role="group" aria-label="쓰기 방법 / Writing mode">
+      <button type="button" class="chip is-on" data-write-mode="guided" aria-pressed="true">${bilingual('또박또박', 'Step by step')}</button>
+      <button type="button" class="chip" data-write-mode="free" aria-pressed="false">${bilingual('자유 쓰기', 'Free writing')}</button>
+    </div>
+    <div class="guided-writing"></div>
+    <div class="trace-free" hidden>
     <div class="seg" role="tablist">
       <button role="tab" aria-selected="true" data-set="ko">${bilingual('한글', 'Korean')}</button>
       <button role="tab" aria-selected="false" data-set="en">${bilingual('알파벳', 'Alphabet')}</button>
@@ -1525,7 +1559,32 @@ screens.trace = () => {
       </div>
     </div>
     <div class="trace-strip"></div>
+    </div>
   </section>`);
+  const lesson = $('.guided-writing', el), free = $('.trace-free', el);
+  const cardFor = (kind, ch) => {
+    if (kind === 'en') {
+      const v = ABC_T().find(x => x.ch === ch);
+      return { ko: v.ko, en: v.word, pic: pic(v.pic), sounds: [en(ch), ko(v.ko), en(v.word)] };
+    }
+    if (kind === 'num') {
+      const v = NUMBERS.find(x => String(x.n) === ch);
+      return { ko: v.native, en: v.en, pic: pic('🔢'), sounds: [ko(v.native), en(v.en)] };
+    }
+    const v = [...HANGUL_T(), ...VOWELS].find(x => x.ch === ch);
+    const [word, english, icon] = v ? [v.word, v.en, v.pic] : SYLLABLE_WORDS[ch];
+    return { ko: word, en: english, pic: pic(icon), sounds: [ko(v?.name || ch), ko(word), en(english)] };
+  };
+  const coach = mountGuidedWriting(lesson, { bi: bilingual, cardFor, pronounce: (kind, ch) => say(cardFor(kind, ch).sounds), store, sfx, reduced });
+  $$('[data-write-mode]', el).forEach(b => { b.onclick = () => {
+    const guided = b.dataset.writeMode === 'guided';
+    $$('[data-write-mode]', el).forEach(x => { x.setAttribute('aria-pressed', x === b); x.classList.toggle('is-on', x === b); });
+    clearTimeout(traceTimer);
+    lesson.hidden = !guided; free.hidden = guided;
+    if (guided) drawing = false;
+    else coach.hide();
+    sfx.pop();
+  }; });
   const pad = $('.trace-pad', el);
   const guide = $('.trace-guide', el);
   const ink = $('.trace-ink', el);
@@ -1549,6 +1608,7 @@ screens.trace = () => {
     return [ch, W / 2 - ((R - L) * k) / 2, H / 2 - ((D - A) * k) / 2];
   };
   const drawGuide = () => {
+    if (!W || !H) return;
     gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     gctx.clearRect(0, 0, W, H);
     const [ch, gx, gy] = place(gctx);
@@ -1571,7 +1631,7 @@ screens.trace = () => {
   const strip = () => {
     $('.trace-strip', el).innerHTML = sets[set].map((ch, i) =>
       `<button class="chip ${i === cur ? 'is-on' : ''} ${store.get().traced.includes(ch) ? 'is-done' : ''}" data-i="${i}" lang="${set === 'en' ? 'en' : 'ko'}" aria-pressed="${i === cur}">${ch}</button>`).join('');
-    $$('.trace-strip .chip', el).forEach((b) => (b.onclick = () => { cur = +b.dataset.i; sfx.pop(); strip(); drawGuide(); clearInk(); say([set === 'ko' ? ko([...HANGUL_T(), ...VOWELS][cur].name) : set === 'num' ? ko(NUMBERS[cur].native) : en(ABC_T()[cur].ch)]); }));
+    $$('.trace-strip .chip', el).forEach((b) => (b.onclick = () => { clearTimeout(traceTimer); cur = +b.dataset.i; sfx.pop(); strip(); drawGuide(); clearInk(); say([set === 'ko' ? ko([...HANGUL_T(), ...VOWELS][cur].name) : set === 'num' ? ko(NUMBERS[cur].native) : en(ABC_T()[cur].ch)]); }));
   };
 
   // 손가락으로 그리기
@@ -1623,7 +1683,7 @@ screens.trace = () => {
     return { coverage: glyph ? covered / glyph : 0, precision: painted ? inside / painted : 0, painted };
   };
 
-  $('[data-clear]', el).onclick = () => { sfx.pop(); clearInk(); };
+  $('[data-clear]', el).onclick = () => { clearTimeout(traceTimer); sfx.pop(); clearInk(); };
   $('[data-done]', el).onclick = () => {
     const { coverage, precision, painted } = score();
     if (!painted) { msg.innerHTML = bilingual('손가락으로 글자를 따라 써 봐요', 'Trace the letter with your finger'); msg.className = 'trace-msg is-show'; return; }
@@ -1634,7 +1694,8 @@ screens.trace = () => {
       msg.innerHTML = bilingual('와, 멋지게 썼어요!', 'Wow, well done!');
       msg.className = 'trace-msg is-show is-good';
       say([ko('와, 멋지게 썼어요!'), en('Well done!')]);
-      setTimeout(() => { cur = (cur + 1) % sets[set].length; strip(); drawGuide(); clearInk(); }, 1600);
+      clearTimeout(traceTimer);
+      traceTimer = setTimeout(() => { cur = (cur + 1) % sets[set].length; strip(); drawGuide(); clearInk(); }, 1600);
     } else {
       sfx.wrong();
       msg.innerHTML = bilingual('조금만 더 선을 따라가 볼까요?', 'Follow the lines a little more');
@@ -1644,14 +1705,14 @@ screens.trace = () => {
   };
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
-    set = t.dataset.set; cur = 0; sfx.pop(); strip(); drawGuide(); clearInk();
+    clearTimeout(traceTimer); set = t.dataset.set; cur = 0; sfx.pop(); strip(); drawGuide(); clearInk();
   }));
 
   strip();
   const ro = new ResizeObserver(() => resize());
   ro.observe(pad);
   document.fonts?.ready.then(() => drawGuide());
-  el._cleanup = () => ro.disconnect();
+  el._cleanup = () => { ro.disconnect(); coach.dispose(); clearTimeout(traceTimer); };
   return el;
 };
 
@@ -1664,6 +1725,7 @@ screens.baby = () => {
     <div class="seg seg--icons" role="tablist">
       <button role="tab" aria-selected="true" data-tab="egg"><span class="seg-ico" aria-hidden="true">${isTruck() ? '📦' : '🥚'}</span>${isTruck() ? bilingual('상자 열기', 'Open') : bilingual('알 깨기', 'Hatch')}</button>
       <button role="tab" aria-selected="false" data-tab="color"><span class="seg-ico" aria-hidden="true">🎨</span>${bilingual('색깔', 'Colors')}</button>
+      <button role="tab" aria-selected="false" data-tab="paint"><span class="seg-ico" aria-hidden="true">🖍️</span>${bilingual('색칠 놀이', 'Coloring')}</button>
       <button role="tab" aria-selected="false" data-tab="find"><span class="seg-ico" aria-hidden="true">🔍</span>${bilingual('어디 있지?', 'Where is it?')}</button>
     </div>
     <div class="tab-body baby-body"></div>
@@ -1852,7 +1914,11 @@ screens.baby = () => {
     round();
   };
 
-  const tabs = { egg, color, find };
+  const paint = () => {
+    alive++;
+    mountColoring(body, { truck: isTruck(), announce: (k, e) => say([ko(k), en(e)]), tick: () => sfx.pop() });
+  };
+  const tabs = { egg, color, paint, find };
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
     sfx.pop();
@@ -2057,20 +2123,25 @@ screens.grow = () => {
   const hatched = () => truck || growPoints(g) >= GROW_STAGES[1].at;
   const lowest = (limit = LOW) => NEED.filter((n) => g.needs[n.id] < limit).sort((a, b) => g.needs[a.id] - g.needs[b.id])[0];
   const mood = () => (g.sleeping ? 'sleep' : lowest() ? 'sad' : Object.values(g.needs).every((v) => v >= 70) ? 'happy' : 'ok');
-  const habitatState = () => ({ stage: stageOf(growPoints(g)), sleeping: !!g.sleeping, inDen, mood: mood() });
+  const prizes = () => Array.isArray(g.gardenBadges) ? g.gardenBadges : [];
+  const habitatState = () => ({ flowers: prizes().length, stage: stageOf(growPoints(g)), sleeping: !!g.sleeping, inDen, mood: mood() });
   let lastHabitat = truck ? null : JSON.stringify(habitatState());
-  const el = h(`<section class="screen grow${truck ? ' grow--truck' : ''}">
+  const el = h(`<section class="screen grow${truck ? ' grow--truck' : ' grow--dino'}">
     ${truck ? header('건물 짓기', 'Build', '#E9A23B') : header('공룡 키우기', 'Raise a dino', '#6BB38A')}
     ${guided ? `<div class="adventure-progress adventure-actions">${bilingual(truck ? '2 / 2 · 중장비랑 일해 봐요' : '2 / 2 · 친구를 한 번 돌봐요', truck ? '2 / 2 · Work with your truck' : '2 / 2 · Care for your friend')}
       <a class="btn-pill btn-pill--ghost" href="#/" data-adventure-finish>${bilingual('오늘은 여기까지', 'Done for now')}${ICON.check}</a></div>` : ''}
     <div class="grow-body">
-      <div class="grow-stage">${truck ? '' : habitatSVG(habitatState())}<div class="grow-pet">${truck ? '<div class="grow-build-art"></div><div class="grow-worker-slot"></div>' : ''}</div><p class="grow-bubble" hidden></p><div class="grow-mess"></div></div>
+      <dialog class="grow-game" aria-labelledby="mission-title"></dialog>
+      <div class="grow-stage"><button type="button" class="grow-quest"></button><button type="button" class="town-switch" hidden></button>
+      ${truck ? '<span class="site-lights" aria-hidden="true"></span>' : `<span class="forest-visitor" aria-hidden="true">${butterfly('#ffa85d')}</span>`}${truck ? '' : habitatSVG(habitatState())}<div class="grow-pet">${truck ? '<div class="grow-build-art"></div><div class="grow-worker-slot"></div>' : ''}</div><p class="grow-bubble" hidden></p><div class="grow-mess"></div></div>
       <div class="grow-side">
         <p class="grow-title"></p>
+        ${truck ? '' : `<div class="grow-actions" role="group" aria-label="공룡 돌보기 / Care for your dino"></div>
+          <details class="dino-notebook"><summary>${bilingual('돌봄 일기', 'Care journal')}</summary>`}
         <div class="grow-guide"><span class="grow-guide-icon" aria-hidden="true"></span><div class="grow-guide-copy"><p class="grow-guide-title"></p><p class="grow-guide-tip"></p></div></div>
         <div class="need-list" role="list"></div>
         <div class="grow-progress"><span id="grow-progress-label" class="grow-progress-label"></span><div class="grow-meter" role="progressbar" aria-labelledby="grow-progress-label" aria-valuemin="0" aria-valuemax="100"><span></span></div><ol class="grow-milestones${truck ? ' grow-milestones--build' : ''}" role="list" aria-label="${truck ? '건물 층수 · Building floors' : '성장 단계 · Growth stages'}"></ol></div>
-        <div class="grow-actions"></div>
+        ${truck ? '<div class="grow-actions"></div>' : '</details>'}
         <p class="grow-count"></p>
       </div>
     </div>
@@ -2087,6 +2158,88 @@ screens.grow = () => {
   const setHTML = (node, html) => setFragment(node, html, () => html);
 
   // 돌보기 버튼: 채우는 게이지(fill), 채우는 양(gain), 꽉 찼을 때 사양하는 말(full)
+  const quest = $('.grow-quest', el);
+  const nightSwitch = $('.town-switch', el);
+  const dialog = $('.grow-game', el);
+  const chapter = () => truck ? floorOf(growPoints(g)) : stageOf(growPoints(g));
+  const updateQuest = () => {
+    const won = prizes().includes(chapter());
+    quest.hidden = !!g.sleeping || truck && chapter() === FLOORS;
+    nightSwitch.hidden = !truck || chapter() !== FLOORS;
+    setHTML(quest, `<span aria-hidden="true">${won ? '✓' : truck ? '🚧' : '🦋'}</span>` +
+      (truck ? bilingual('장비 찾기', 'Find a truck') : bilingual('나비 찾기', 'Find a butterfly')));
+    const lanterns = $('.site-lights', el);
+    if (lanterns) setHTML(lanterns, prizes().map((_, i) => `<i style="--drop:${Math.round(Math.sin(i * Math.PI / 9) * 14)}px"></i>`).join(''));
+    setHTML(nightSwitch, stageEl.classList.contains('town-night') ? bilingual('아침 보기','Daytime') : bilingual('불 켜기','Lights on'));
+  };
+  nightSwitch.onclick = () => {
+    stageEl.classList.toggle('town-night');
+    sfx.pop();
+    updateQuest();
+  };
+  quest.onclick = () => {
+    const start = chapter();
+    const colors = [
+      ['빨간', 'Red', '#f96858'], ['파란', 'Blue', '#539ae6'], ['노란', 'Yellow', '#ffd842'],
+      ['보라', 'Purple', '#af85ed'], ['초록', 'Green', '#70c982'],
+    ].map(([ko, en, color]) => ({ ko, en, color, ask: ko + ' 나비는 어디 있을까?', enAsk: 'Find the ' + en.toLowerCase() + ' butterfly.' }));
+    const pool = truck ? VEHICLES.filter(v => v.ask && v.enAsk) : colors;
+    const round = shuffle(pool).slice(0, 3);
+    let index = 0;
+    const draw = () => {
+      const target = round[index];
+      const options = shuffle([target, ...shuffle(pool.filter(x => x !== target)).slice(0, start ? 2 : 1)]);
+      dialog.innerHTML = `<div class="quest-head"><b>${index+1} / 3</b>
+        <button data-close aria-label="닫기 · Close">×</button></div>
+        <h2 id="mission-title">${!truck ? butterfly(target.color) : ''}${bilingual(target.ask, target.enAsk)}</h2>
+        <div class="quest-picks">${options.map((o,i) => `
+          <button data-pick="${i}">${truck ? art(o) : butterfly(o.color)}${bilingual(o.ko, o.en)}</button>`).join('')}</div>
+        <div class="quest-reply" role="status"></div>`;
+      $('[data-close]', dialog).onclick = () => dialog.close();
+      say([ko(target.ask), en(target.enAsk)]);
+      const picks = $$('[data-pick]', dialog);
+      const reply = $('.quest-reply', dialog);
+      picks.forEach((button, i) => button.onclick = () => {
+        if (button.disabled) return;
+        if (options[i] !== target) {
+          sfx.pop();
+          picks[options.indexOf(target)].classList.add('quest-clue');
+          reply.innerHTML = bilingual('테두리가 있는 그림을 찾아요', 'Try the outlined picture');
+          return;
+        }
+        picks.forEach(b => { b.disabled = true; });
+        button.classList.add('quest-right');
+        sfx.correct();
+        say([ko(truck ? target.job : target.ko + ' 나비'), en(truck ? target.enJob : target.en + ' butterfly')]);
+        index++;
+        const last = index === round.length;
+        let next = ['다음 그림', 'Next'];
+        if (last) {
+          next = ['한 판 완성!', 'Well done!'];
+          // 한 성장 단계 또는 공사 층마다 첫 완주만 기록해요.
+          if (!prizes().includes(start) && start === chapter()) {
+            g.gardenBadges = [...prizes(), start];
+            if (!truck && start < GROW_STAGES.length - 1) g.care++;
+            save();
+            render(true);
+            if (!truck && chapter() > start) levelUp(start);
+            next = truck ? ['창문 불빛을 모았어요', 'Window light earned'] : ['꽃이 피었어요', 'A new flower!'];
+          }
+        }
+        reply.innerHTML = `<button class="btn-pill">${bilingual(...next)}${ICON.next}</button>`;
+        const proceed = $('button', reply);
+        proceed.onclick = () => {
+          proceed.disabled = true;
+          if (last) { dialog.close(); confetti(35); }
+          else draw();
+        };
+        proceed.focus();
+      });
+      if (dialog.open) picks[0].focus();
+    };
+    draw();
+    dialog.showModal();
+  };
   const ACT = truck
     ? [{ id: 'work', v: 'excavator', ko: '일하기', en: 'Work' },
       { id: 'fuel', ico: '⛽', fill: 'fuel', gain: 55, ko: '연료 넣기', en: 'Fuel up', say: ['꿀꺽꿀꺽, 연료 가득!', 'Full tank!'], full: ['연료가 가득해요!', 'My tank is full!'] },
@@ -2096,12 +2249,30 @@ screens.grow = () => {
       { id: 'bath', ico: '🫧', fill: 'clean', gain: 55, ko: '목욕하기', en: 'Bath', say: ['보글보글, 깨끗해요!', 'Splash!'], full: ['벌써 반짝반짝 깨끗해요!', 'I am already clean!'] },
       { id: 'play', ico: '⚽', fill: 'fun', gain: 35, ko: '놀아 주기', en: 'Play', say: ['헤헤, 신나요!', 'Hehe, fun!'], full: ['조금 쉬었다 놀래요!', 'Let me rest a bit!'] },
       { id: 'sleep', ico: '🌙', fill: 'sleep', ko: '재우기', en: 'Sleep', full: ['아직 안 졸려요!', 'I am not sleepy!'] }];
-  const WORK = [{ v: 'excavator', ko: '영차영차, 땅을 파요!', en: 'Dig, dig!' }, { v: 'mixer', ko: '빙글빙글, 시멘트를 부어요!', en: 'Pour the cement!' }, { v: 'crane', ko: '번쩍! 높이 올려요!', en: 'Lift it up!' }];
-  let workIdx = 0, activeWorker = null, growWorkEnd = 0;
+  const workPlan = floors => {
+    if (!floors) return ['excavator', 'mixer', 'crane'];
+    if (floors < 4) return ['dump', 'mixer', 'crane'];
+    if (floors < 9) return ['forklift', 'pump', 'crane'];
+    return ['forklift', 'ladder', 'crane'];
+  };
+  let workIdx = Number.isInteger(g.workStep) && g.workStep >= 0 && g.workStep < 3 ? g.workStep : 0;
+  let activeWorker = null;
+  const buildMotion = truck ? makeBuildMotion(stageEl) : null;
+  const dinoMotion = truck ? null : setupDinoCare(stageEl, pet, bilingual, reduced);
+  if (!truck) {
+    petEl.setAttribute('role', 'button');
+    petEl.setAttribute('tabindex', '0');
+    petEl.setAttribute('aria-label', '공룡에게 인사하기 / Say hello to your dino');
+    petEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); petEl.click(); }
+    });
+  }
+  const nextWorker = () => VEHICLES.find(v => v.id === workPlan(chapter())[workIdx]);
+  const structureGuide = truck ? mountBuildingGuide($('.grow-side', el), () =>
+    chapter() === FLOORS ? 'roof' : constructionPart(nextWorker()?.id, chapter())) : null;
   const stopGrowWork = () => {
-    clearTimeout(growWorkEnd);
-    const shown = $('.grow-truck', petEl);
-    stopWork(shown);
+    buildMotion?.stop();
+    stopWork($('.grow-truck', petEl));
     activeWorker = null;
   };
   // 익룡은 '하늘의 왕', 수장룡은 '바다의 왕' (공룡이 아니에요)
@@ -2142,15 +2313,15 @@ screens.grow = () => {
         '한 채 더 짓고 싶으면 새 건물 버튼을 눌러요.', 'Tap Build a new one if you want to build again.', 'new']
         : need ? [held ? 'held' : 'slow', need.ico, held ? '잠깐, 공사를 쉬어요' : '천천히 짓고 있어요', held ? 'Work is on hold' : 'Work is going slowly',
           ...carePrompts[need.id], ACT.find((a) => a.fill === need.id).id]
-        : ['work', icon, phase, phaseEn, '일하기 버튼을 눌러 다음 층을 지어요.', 'Tap Work to build the next floor.', 'work'];
+        : ['work', icon, phase, phaseEn, nextWorker().ko + ' · ' + nextWorker().job, nextWorker().enJob, 'work'];
     } else if (g.sleeping) {
       tip = ['sleep', '💤', '친구가 자고 있어요', 'Your friend is sleeping',
         '기운이 차면 스스로 일어나요. 지금 깨우고 싶으면 달 버튼을 눌러요.', 'Your friend will wake up when rested. Tap Wake up to wake them now.', 'sleep'];
     } else if (!hatched()) {
       tip = inDen ? ['warm', '🪨', '굴에서 쉬는 아기', 'A cub resting in the den',
-        '먹이 버튼을 눌러 굴 속 아기를 돌봐요.', 'Tap Feed to care for the cub in its den.', 'feed']
+        '돌보기를 눌러 굴 속 아기를 돌봐요.', 'Tap Care to help the cub.', 'feed']
         : ['warm', '🥚', '알을 따뜻하게 해요', 'Keep the egg warm',
-          '먹이 버튼을 눌러 알을 따뜻하게 품어 줘요.', 'Tap Feed to keep the egg warm.', 'feed'];
+          '품어 주기를 눌러 알을 깨워요.', 'Tap Warm up to help the egg hatch.', 'feed'];
     } else {
       const need = lowest(70);
       if (g.mess && (!need || g.needs[need.id] >= LOW || need.id === 'clean')) {
@@ -2178,20 +2349,27 @@ screens.grow = () => {
   };
 
   const renderActions = (doneNow = false) => {
-    const buttons = ACT.map((a) => `<button type="button" class="grow-act${a.id === 'work' ? ' grow-act--work' : ''}" data-act="${a.id}"><span class="grow-act-ico" aria-hidden="true">${a.ico || ''}</span><span class="grow-act-label">${bilingual(a.ko, a.en)}</span></button>`).join('');
+    const early = [
+      ['☀️', inDen ? '돌보기' : '품어 주기', inDen ? 'Care' : 'Warm up'],
+      ['🪶', '간질간질', 'Tickle'], ['🎵', '노래하기', 'Sing'], ['💗', '토닥토닥', 'Pat'],
+    ];
+    const choices = hatched() ? ACT : ACT.map(({ id }, i) => ({
+      id, ico: early[i][0], ko: early[i][1], en: early[i][2],
+    }));
+    const buttons = choices.map((a) => `<button type="button" class="grow-act${a.id === 'work' ? ' grow-act--work' : ''}" data-act="${a.id}"><span class="grow-act-ico" aria-hidden="true">${a.ico || ''}</span><span class="grow-act-label">${bilingual(a.ko, a.en)}</span></button>`).join('');
     const newButton = `<button type="button" class="btn-pill grow-new" data-new>${ICON.again}${truck ? bilingual('새 건물 짓기', 'Build a new one') : bilingual('새 알 키우기', 'Raise a new egg')}</button>`;
     setHTML(actions, `${truck && doneNow ? '' : buttons}${doneNow ? newButton : ''}`);
     const workIcon = $('[data-act=work] .grow-act-ico', actions);
     if (workIcon) {
-      const next = VEHICLES.find((x) => x.id === WORK[workIdx].v);
+      const next = nextWorker();
       setFragment(workIcon, next.id, () => vehicleSVG(next.id, { ...next, noShadow: true }));
     }
     const sleepLabel = $('[data-act=sleep] .grow-act-label', actions);
-    if (sleepLabel) setHTML(sleepLabel, g.sleeping ? bilingual('깨우기', 'Wake up') : bilingual('재우기', 'Sleep'));
+    if (sleepLabel && hatched()) setHTML(sleepLabel, g.sleeping ? bilingual('깨우기', 'Wake up') : bilingual('재우기', 'Sleep'));
     const fresh = $('[data-new]', actions);
     if (fresh) fresh.onclick = () => {
       // done은 이미 마치고 다음 새 판을 시작한 횟수예요. 현재 판은 표시만 더하고 여기서만 저장해요.
-      g = { ...g, care: 0, start: store.get().stars, done: g.done + 1 };
+      g = { ...g, gardenBadges: [], workStep: 0, sleeping: false, care: 0, start: store.get().stars, done: g.done + 1 };
       if (!truck) {
         const pool = EGG_FRIENDS();
         Object.assign(g, { kind: pool[Math.floor(Math.random() * pool.length)].id, born: Date.now(), needs: freshNeeds(false), mess: 0 });
@@ -2201,15 +2379,19 @@ screens.grow = () => {
   };
   const renderWorker = () => {
     const worker = activeWorker || pet;
-    setFragment(workerSlot, worker.id, () => `<div class="grow-truck">${vehicleSVG(worker.id, { ...worker, noShadow: true, label: worker.ko })}</div>`);
+    // 굴착기·지게차·사다리차의 도구가 오른쪽 차고가 아니라 현장 쪽을 향해요.
+    const flip = !!activeWorker && ['excavator', 'forklift', 'ladder'].includes(worker.id);
+    setFragment(workerSlot, `${worker.id}/${flip}`, () =>
+      `<div class="grow-truck">${vehicleSVG(worker.id, { ...worker, flip, noShadow: true, label: worker.ko })}</div>`);
   };
   const milestone = (label, icon, index, currentStep, complete) => {
     const current = index === currentStep;
     return `<li class="grow-milestone${current ? ' is-current' : ''}${complete ? ' is-complete' : ''}"${current ? ' aria-current="step"' : ''}><span class="${truck ? 'grow-floor-number' : 'grow-milestone-icon'}" aria-hidden="true">${icon}</span>${label}</li>`;
   };
-  let lastFloors = null;
+  let lastFloors = null, lastBuild = null;
   const render = (bump) => {
     const pts = growPoints(g);
+    updateQuest();
     stageEl.dataset.mood = mood();
     stageEl.classList.toggle('is-night', !!g.sleeping);
     setHTML(needList, needsHTML());
@@ -2228,9 +2410,12 @@ screens.grow = () => {
     if (truck) {
       const floors = floorOf(pts), doneNow = floors === FLOORS;
       const [, phase, phaseEn] = floorPhase(floors);
-      if (floors !== lastFloors) {
+      const step = Math.floor(pts % PER_FLOOR);
+      const buildKey = [floors, step, prizes().length].join('/');
+      if (buildKey !== lastBuild) {
+        lastBuild = buildKey;
         const newFloor = !reduced() && bump && lastFloors !== null && floors > lastFloors;
-        buildArt.innerHTML = constructionSVG({ floors, totalFloors: FLOORS, done: doneNow, newFloor: !!newFloor });
+        buildArt.innerHTML = constructionSVG({ floors, step, lights: prizes().length, totalFloors: FLOORS, done: doneNow, newFloor: !!newFloor });
         lastFloors = floors;
       }
       renderWorker();
@@ -2318,176 +2503,80 @@ screens.grow = () => {
     }, 1000);
   };
 
-  // 돌봐 주면 눈으로 보이는 반응: 먹이가 입으로 쏙, 연료가 콸콸, 렌치가 뚝딱, 타이어가 데굴데굴
-  const careFx = (a, btn) => {
-    const reduce = reduced();
-    const chip = a.fill && $(`.need[data-need="${a.fill}"]`, needList);
-    if (chip) { chip.classList.remove('is-up'); void chip.offsetWidth; chip.classList.add('is-up'); }
-    if (reduce) return; // 돌봄·게이지 피드백은 남기고 이동 효과만 건너뛰어요.
-    const target = $('.grow-dino, .grow-truck', petEl);
-    if (!target) return;
-    stageEl.querySelectorAll('.care-fx').forEach((x) => x.remove());
-    const sr = stageEl.getBoundingClientRect(), tr = target.getBoundingClientRect(), br = btn.getBoundingClientRect();
-    const layer = document.createElement('div');
-    layer.className = 'care-fx'; layer.setAttribute('aria-hidden', 'true');
-    stageEl.appendChild(layer);
-    setTimeout(() => layer.remove(), 2600);
-    const px = (fx, fy) => [tr.left - sr.left + tr.width * fx, tr.top - sr.top + tr.height * fy];
-    const bit = (x, y, txt, cls = '') => {
-      const e = document.createElement('span');
-      e.className = `fx-bit ${cls}`; e.textContent = txt; e.style.left = `${x}px`; e.style.top = `${y}px`;
-      layer.appendChild(e); return e;
-    };
-    const anim = (e, frames, ms, delay = 0, easing = 'cubic-bezier(0.23, 1, 0.32, 1)') => e.animate(frames, { duration: reduce ? Math.min(ms, 400) : ms, delay: reduce ? 0 : delay, easing, fill: 'both' });
-    const sparkle = (x, y, n, txt, delay) => {
-      for (let i = 0; i < n; i++) {
-        const ang = (i / n) * Math.PI * 2 + Math.random() * .6, d = 40 + Math.random() * 30;
-        anim(bit(x, y, txt, 'fx-bit--sm'), reduce
-          ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }]
-          : [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .3 },
-            { transform: `translate(calc(-50% + ${Math.cos(ang) * d}px), calc(-50% + ${Math.sin(ang) * d - 20}px)) scale(.8)`, opacity: 0 }], 900, delay + i * 40);
-      }
-    };
-    const hearts = (x, y, delay) => [0, 1, 2].forEach((i) => anim(bit(x + (i - 1) * 34, y, i === 1 ? '💖' : '💕', 'fx-bit--sm'),
-      [{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: `translate(-50%, calc(-50% - ${90 + i * 14}px)) scale(1.1)`, opacity: 0 }], 1300, delay + i * 120));
-    const squish = (delay, n = 2) => anim(target, [{ transform: 'none' }, ...Array.from({ length: n }, () => [{ transform: 'scale(1.06, .92)' }, { transform: 'scale(.97, 1.04)' }]).flat(), { transform: 'none' }], 300 * n, delay, 'ease-in-out');
-    const [bx, by] = [br.left - sr.left + br.width / 2, br.top - sr.top + br.height / 3];
-
-    if (a.id === 'feed') {
-      // 먹이가 버튼에서 입으로 날아가서 냠냠 세 입에 사라져요
-      const [mx, my] = px(.8, .3);
-      const food = bit(mx, my, a.ico, 'fx-bit--lg');
-      anim(food, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
-        { transform: `translate(calc(-50% + ${bx - mx}px), calc(-50% + ${by - my}px)) scale(.7)`, opacity: 0 },
-        { transform: `translate(calc(-50% + ${(bx - mx) / 2}px), calc(-50% + ${(by - my) / 2 - 90}px)) scale(1.1)`, opacity: 1, offset: .35 },
-        { transform: 'translate(-50%,-50%) scale(1)', offset: .6 },
-        { transform: 'translate(-50%,-50%) scale(.75)', offset: .72 },
-        { transform: 'translate(-50%,-50%) scale(.5)', offset: .84 },
-        { transform: 'translate(-50%,-50%) scale(.1)', opacity: 0 }], 1300);
-      squish(780, 3);
-      sparkle(mx, my, 5, '·', 800);
-      hearts(...px(.6, .1), 1400);
-    } else if (a.id === 'fuel') {
-      // 주유기에서 연료 방울이 똑똑, 위에 연료 게이지가 차올라요
-      const [nx, ny] = px(.08, .25);
-      const nozzle = bit(nx, ny, '⛽', 'fx-bit--lg');
-      anim(nozzle, [{ transform: 'translate(-50%,-50%) translateX(-40px)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .2 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .85 }, { transform: 'translate(-50%,-50%) translateX(-40px)', opacity: 0 }], 2000);
-      const [tx, ty] = px(.3, .45);
-      for (let i = 0; i < 5; i++) anim(bit(nx + 20, ny + 10, '💧', 'fx-bit--sm'), reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }]
-        : [{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(calc(-50% + ${tx - nx - 20}px), calc(-50% + ${ty - ny - 10}px)) scale(.9)`, opacity: 0 }], 650, 300 + i * 220, 'ease-in');
-      const [gx, gy] = px(.5, -.12);
-      const gauge = document.createElement('div');
-      gauge.className = 'fx-gauge'; gauge.style.left = `${gx}px`; gauge.style.top = `${gy}px`;
-      gauge.innerHTML = '<span class="fx-gauge-ico">⛽</span><span class="fx-gauge-bar"><i></i></span>';
-      layer.appendChild(gauge);
-      anim(gauge, [{ opacity: 0, transform: 'translate(-50%, -30%)' }, { opacity: 1, transform: 'translate(-50%, -50%)', offset: .15 }, { opacity: 1, transform: 'translate(-50%, -50%)', offset: .85 }, { opacity: 0, transform: 'translate(-50%, -70%)' }], 2300);
-      anim($('i', gauge), [{ transform: 'scaleX(.15)' }, { transform: 'scaleX(1)' }], 1300, 250, 'cubic-bezier(0.77, 0, 0.175, 1)');
-      sparkle(gx, gy, 6, '✨', 1550);
-      squish(1500, 1);
-    } else if (a.id === 'fix') {
-      // 렌치가 뚝딱뚝딱 돌고 불꽃이 튀어요
-      const [wx, wy] = px(.5, .4);
-      const wrench = bit(wx, wy, '🔧', 'fx-bit--lg');
-      anim(wrench, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
-        { transform: 'translate(-50%,-50%) rotate(-40deg) scale(.6)', opacity: 0 },
-        { transform: 'translate(-50%,-50%) rotate(30deg) scale(1)', opacity: 1, offset: .2 },
-        { transform: 'translate(-50%,-50%) rotate(-30deg)', offset: .4 },
-        { transform: 'translate(-50%,-50%) rotate(30deg)', offset: .6 },
-        { transform: 'translate(-50%,-50%) rotate(-30deg)', offset: .8, opacity: 1 },
-        { transform: 'translate(-50%,-50%) rotate(0deg) scale(.6)', opacity: 0 }], 1500, 0, 'ease-in-out');
-      [300, 650, 1000].forEach((d) => sparkle(wx + 20, wy + 10, 3, '✨', d));
-      squish(1400, 1);
-    } else if (a.id === 'parts') {
-      // 새 타이어가 데굴데굴 굴러와서 쏙
-      const [wx, wy] = px(.25, .82);
-      const tire = bit(wx, wy, a.ico, 'fx-bit--lg');
-      anim(tire, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
-        { transform: 'translate(-50%,-50%) translateX(-160px) rotate(-540deg)', opacity: 0 },
-        { opacity: 1, offset: .15 },
-        { transform: 'translate(-50%,-50%) rotate(0deg)', offset: .65, opacity: 1 },
-        { transform: 'translate(-50%,-50%) translateY(-14px) scale(1.1)', offset: .8, opacity: 1 },
-        { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }], 1500, 0, 'ease-out');
-      const [ox, oy] = px(.7, .2);
-      anim(bit(ox, oy, '🛢️', 'fx-bit--lg'), [{ transform: 'translate(-50%,-50%) translateY(-40px)', opacity: 0 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .3 }, { transform: 'translate(-50%,-50%) rotate(-30deg)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-50%) rotate(-30deg) scale(.6)', opacity: 0 }], 1400, 300);
-      sparkle(wx, wy, 6, '✨', 1150);
-      squish(1200, 1);
-    } else if (a.id === 'bath') {
-      for (let i = 0; i < 8; i++) {
-        const [x, y] = px(.15 + Math.random() * .7, .75 + Math.random() * .2);
-        anim(bit(x, y, '🫧', i % 2 ? 'fx-bit--sm' : ''), [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { opacity: 1, offset: .2 },
-          { transform: `translate(calc(-50% + ${(Math.random() - .5) * 50}px), calc(-50% - ${110 + Math.random() * 60}px)) scale(1.1)`, opacity: 0 }], 1500, i * 110);
-      }
-      squish(200, 2);
-      sparkle(...px(.5, .3), 5, '✨', 1100);
-    } else if (a.id === 'play') {
-      const [x0, y0] = px(.05, .6), [x1] = px(.95, .6);
-      const ball = bit(x0, y0, '⚽', 'fx-bit--lg');
-      anim(ball, reduce ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] : [
-        { transform: 'translate(-50%,-50%) rotate(0deg)', opacity: 0 },
-        { transform: `translate(calc(-50% + ${(x1 - x0) * .25}px), calc(-50% - 110px)) rotate(180deg)`, opacity: 1, offset: .25 },
-        { transform: `translate(calc(-50% + ${(x1 - x0) * .5}px), -50%) rotate(360deg)`, offset: .5 },
-        { transform: `translate(calc(-50% + ${(x1 - x0) * .75}px), calc(-50% - 70px)) rotate(540deg)`, offset: .75 },
-        { transform: `translate(calc(-50% + ${x1 - x0}px), -50%) rotate(720deg)`, opacity: 0 }], 1500, 0, 'linear');
-      anim(target, [{ transform: 'none' }, { transform: 'translateY(-18px)' }, { transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], 900, 250, 'ease-in-out');
-      hearts(...px(.5, .05), 900);
-    }
-  };
-
   actions.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const a = ACT.find((x) => x.id === b.dataset.act);
     if (truck) stopGrowWork(); // 새 동작과 이전 작업 포즈를 겹치지 않아요.
+    else dinoMotion.stop();
     hop(b);
     const pts0 = growPoints(g);
     const before = truck ? floorOf(pts0) : stageOf(pts0);
     // 잠자는 중: 재우기/쉬기 버튼은 깨우기, 다른 돌보기는 "쉿"
     if (g.sleeping) {
-      if (a.id === 'sleep' || a.id === 'rest') { wake(); render(false); }
-      else say([ko('쉿, 자고 있어요.'), en('Shh, sleeping.')]);
+      if (a.id === 'sleep' || a.id === 'rest') {
+        wake(); render(false);
+        dinoMotion?.begin('wake', { icon:'☀️' });
+      } else {
+        say([ko('쉿, 자고 있어요.'), en('Shh, sleeping.')]);
+        dinoMotion?.begin(a.id, { refused:['쉿, 자고 있어요.', 'Shh, sleeping.'] });
+      }
       return;
     }
     if (a.id === 'work') {
       const tiredNeed = lowest(15);
-      if (tiredNeed) { sfx.wrong(); say([ko(tiredNeed.call[0]), en(tiredNeed.call[1])]); render(false); return; }
+      if (tiredNeed) {
+        sfx.wrong(); say([ko(tiredNeed.call[0]), en(tiredNeed.call[1])]); render(false);
+        buildMotion.notice(tiredNeed.call);
+        return;
+      }
       sfx.engine();
-      const w = WORK[workIdx];
-      activeWorker = reduced() ? null : VEHICLES.find((v) => v.id === w.v);
+      const w = nextWorker(), reduce = reduced();
+      structureGuide.setJob(constructionPart(w.id, before));
+      activeWorker = reduce ? null : w;
       g.needs.fuel = clamp(g.needs.fuel - 10); g.needs.maint = clamp(g.needs.maint - 8); g.needs.parts = clamp(g.needs.parts - 6);
       // 일을 잘할 수 있을 때(필요한 게 다 괜찮을 때) 한 일만 층이 올라가요
       g.care += NEED.every((n) => g.needs[n.id] >= LOW) ? 1 : 0.5;
+      workIdx = (workIdx + 1) % 3;
+      g.workStep = workIdx;
       save();
-      if (!levelUp(before)) say([ko(w.ko), en(w.en)]);
-      workIdx = (workIdx + 1) % WORK.length;
+      const floors = chapter(), rise = floors > before;
       render(true);
-      // 일하는 장비에만 동작을 붙여요. 건물은 새 층이 올라갔을 때만 갱신해요.
       const workerEl = $('.grow-truck', petEl);
-      if (activeWorker && workerEl) {
-        work(workerEl);
-        growWorkEnd = setTimeout(() => {
-          activeWorker = null;
-          if (workerEl.isConnected) {
-            if (fragments.get(workerSlot) !== pet.id) {
-              workerEl.innerHTML = vehicleSVG(pet.id, { ...pet, noShadow: true, label: pet.ko });
-              fragments.set(workerSlot, pet.id);
-            }
-          }
-        }, WORK_MS);
+      if (activeWorker && workerEl) work(workerEl);
+      const result = rise
+        ? floors === FLOORS ? ['건물이 다 지어졌어요!', 'The building is finished!'] : [`${floors}층 완성!`, `Floor ${floors} is built!`]
+        : ['이번 작업을 마쳤어요!', 'This job is done!'];
+      buildMotion.run({
+        kind: 'work', id: w.id, worker: $('.truck', workerEl), art: $('.build-svg', buildArt), floors, result, reduced: reduce, rise,
+        onArrive: () => { if (!levelUp(before)) say([ko(w.job), en(w.enJob)]); },
+        onEnd: () => { activeWorker = null; renderWorker(); },
+      });
+      return;
+    }
+    if (!hatched()) {
+      // 알일 때: 따뜻하게 품어 주는 것도 돌보기예요
+      sfx.pop(); g.care += 1; save();
+      const grew = levelUp(before);
+      render(true);
+      if (!grew) {
+        if (a.id === 'play') sfx.correct();
+        else say(restingWords());
+        dinoMotion?.begin('egg', { icon:a.ico, finish:inDen ? ['굴 속 아기가 움직여요.', 'The cub stirred!'] : undefined });
       }
       return;
     }
-    if (!hatched() && a.id !== 'play') {
-      // 알일 때: 따뜻하게 품어 주는 것도 돌보기예요
-      sfx.pop(); g.care += 1; save();
-      if (!levelUp(before)) say(restingWords());
-      render(true); return;
-    }
     if (a.id === 'sleep' || a.id === 'rest') {
-      if (g.needs.sleep >= 85) { sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); return; }
-      sfx.pop(); sleepNow(); render(false); return;
+      if (g.needs.sleep >= 85) { sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); dinoMotion?.begin('sleep', { refused:a.full }); return; }
+      sfx.pop(); sleepNow(); render(false); dinoMotion?.begin('sleep', { icon:'🌙' }); return;
     }
     const v = g.needs[a.fill];
-    if (v >= 90) { sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); render(false); hop($('.grow-dino, .grow-truck', petEl) || b); return; }
+    if (v >= 90) {
+      sfx.pop(); say([ko(a.full[0]), en(a.full[1])]); render(false);
+      if (truck) buildMotion.notice(a.full);
+      else dinoMotion.begin(a.id, { refused:a.full });
+      return;
+    }
     if (truck) sfx.engine(); else sfx.pop();
     g.needs[a.fill] = clamp(v + a.gain);
     // 정말 필요했을 때 돌봐 주면 더 많이 자라요
@@ -2496,23 +2585,43 @@ screens.grow = () => {
     if (a.id === 'play') g.needs.sleep = clamp(g.needs.sleep - 6);
     if (a.id === 'bath') g.mess = 0;
     save();
-    if (!levelUp(before)) say([ko(a.say[0]), en(a.say[1])]);
-    render(true);
-    careFx(a, b);
+    if (truck) {
+      const floors = chapter(), rise = floors > before;
+      render(true);
+      const result = rise
+        ? floors === FLOORS ? ['건물이 다 지어졌어요!', 'The building is finished!'] : [`${floors}층 완성!`, `Floor ${floors} is built!`]
+        : a.say;
+      buildMotion.run({
+        kind: a.id, worker: $('.grow-truck .truck', petEl), result, reduced: reduced(),
+        rise, before: v, after: g.needs[a.fill],
+        onArrive: () => { if (!levelUp(before)) say([ko(a.say[0]), en(a.say[1])]); },
+      });
+    } else {
+      if (!levelUp(before)) say([ko(a.say[0]), en(a.say[1])]);
+      render(false);
+      const chip = `.need[data-need="${a.fill}"]`;
+      const feedback = $(chip, needList);
+      if (feedback) { feedback.classList.remove('is-up'); void feedback.offsetWidth; feedback.classList.add('is-up'); }
+      dinoMotion.begin(a.id, { icon:a.ico });
+    }
   });
   // 똥·흙 누르면 치워요 (깨끗함이 올라가요)
   messEl.addEventListener('click', (e) => {
     const m = e.target.closest('[data-mess]');
     if (!m) return;
+    const box = m.getBoundingClientRect?.(), stageBox = stageEl.getBoundingClientRect?.();
     sfx.pop(); g.mess = Math.max(0, (g.mess || 0) - 1); g.needs.clean = clamp(g.needs.clean + 12); save();
     say(truck ? [ko('싹싹, 깨끗해요!'), en('All clean!')] : [ko('영차, 치웠어요!'), en('Cleaned up!')]);
     render(false);
+    dinoMotion?.begin('clean', { icon:'✨', at:box && stageBox ? [box.left - stageBox.left + box.width / 2, box.top - stageBox.top + box.height / 2] : undefined });
   });
   petEl.addEventListener('click', () => {
+    if (truck && ['ready', 'working'].includes(stageEl.dataset.buildPhase)) return;
     if (g.sleeping) { say([ko('쉿, 자고 있어요.'), en('Shh, sleeping.')]); return; }
     const a = $('.grow-dino, .grow-egg, .grow-truck', petEl);
     if (truck) sfx.engine(); else sfx.stomp();
-    a && hop(a);
+    if (truck || !hatched()) a && hop(a);
+    else dinoMotion.begin('hello', { icon:'💛' });
     const low = lowest();
     if (low && hatched()) say([ko(low.call[0]), en(low.call[1])]);
     else if (truck) { const worker = activeWorker || pet; say([ko(`부릉부릉! 나는 ${ieyo(worker.ko)}.`), en(worker.en)]); }
@@ -2525,13 +2634,13 @@ screens.grow = () => {
     NEED.forEach((n) => { g.needs[n.id] = clamp(g.needs[n.id] - n.decay * hrs); });
     save(); render(false);
   }, 30000);
-  el._cleanup = () => { clearInterval(live); clearInterval(sleepTimer); stopGrowWork(); };
+  el._cleanup = () => { if (dialog.open) dialog.close(); clearInterval(live); clearInterval(sleepTimer); stopGrowWork(); structureGuide?.close(); dinoMotion?.stop(); };
   render(false);
   if (g.sleeping) sleepNow(true);
   // 들어오면 제일 필요한 걸 말해 줘요
   setTimeout(() => {
     const low = lowest();
-    if (low && hatched() && !g.sleeping && current === el) say([ko(low.call[0]), en(low.call[1])]);
+    if (!dialog.open && low && hatched() && !g.sleeping && current === el) say([ko(low.call[0]), en(low.call[1])]);
   }, 900);
   return el;
 };
@@ -2734,10 +2843,10 @@ function route() {
   const make = screens[name] || screens.home;
   const menu = MENU.find((m) => m.id === name);
   const label = isTruck() && name === 'grow' ? '건물 짓기' : isTruck() && name === 'trucks' ? '중장비 도감' : menu?.ko;
-  document.title = name === 'english' ? '영어 그림책 · English storybook' : menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
+  document.title = name === 'flight' ? '하늘 여행 · Sky ride' : name === 'english' ? '영어 그림책 · English storybook' : menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
   tabGen++;
   const next = make();
-  next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
+  if (name !== 'home' && name !== 'flight') next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
   // 놀이 중에 생긴 새 친구 축하는 첫 화면으로 돌아오면 보여 줘요
   if (pendingSticker && name === 'home') setTimeout(flushCelebration, 900);
   const forward = name !== 'home';

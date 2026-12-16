@@ -87,7 +87,7 @@ const clipsReady = fetch(new URL('index.json', AUDIO_DIR)).then((r) => (r.ok ? r
 
 let playToken = 0;
 let current = null;
-const stopAll = () => {
+export const stopAll = () => {
   playToken++;
   if (current) { current.pause(); current.src = ''; current = null; }
   if (window.speechSynthesis) speechSynthesis.cancel();
@@ -182,6 +182,14 @@ function tone(freq, start, dur, type = 'sine', gain = 0.18) {
 }
 
 export const sfx = {
+  band(i) {
+    if (!store.get().sound) return;
+    stopAll();
+    const hz = [523.25, 659.25, 784][i];
+    tone(hz, 0, 0.65);
+    tone(hz * 2, 0, 0.22, 'sine', 0.045);
+    music.duck(950);
+  },
   pop() { if (store.get().sound) tone(660, 0, 0.12, 'triangle', 0.12); },
   // 부릉부릉: 낮은 엔진 소리 두 번(톱니파를 부드럽게 걸러서)
   engine() {
