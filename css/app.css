@@ -2671,3 +2671,37 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 }
 /* 퀴즈 그림 단서(소리 끔)가 큰 공룡일 때 보기가 화면 아래로 밀리지 않게 */
 .quiz-prompt .listen-visual-clue :is(.dino,.truck,svg) { max-height:clamp(90px,19vh,170px); width:auto; max-width:100% }
+
+/* ---------- 여행 무대 위의 단어 퀴즈·영어 그림 퀴즈 ---------- */
+.trip .quiz-prompt { min-height:0 }
+.trip .quiz-feedback { min-height:0 }
+.trip .quiz-feedback:not(:empty) { background:#fffdf4; border-radius:18px; padding:4px 16px; box-shadow:0 4px #484c6930 }
+.trip .options--pic { width:min(900px,100%) }
+.trip .options--pic.options--2 { width:min(680px,100%) }
+.trip .options--pic { --oh:clamp(96px,calc(100cqh - var(--w) - 285px),300px) }
+.trip .options--pic .opt { aspect-ratio:auto; min-height:0; height:var(--oh); overflow:hidden }
+.trip .options--pic .opt .pic--dino .dino { width:min(100%,calc(var(--oh) * 1.2)); max-width:none; height:auto }
+.trip .options--pic .opt .pic--emoji { font-size:min(calc(var(--oh) * .62),110px) }
+.trip .quiz-pic--sm.pic--emoji { font-size:clamp(56px,11cqh,100px) }
+.trip .quiz-pic--sm.pic--dino .dino { width:clamp(110px,22cqh,200px) }
+/* 도착 화면에 담긴 퀴즈 결과 */
+.trip-end .quiz-end { display:grid; justify-items:center; gap:clamp(6px,1.2vmin,12px); padding:0; min-height:0 }
+.trip-end .quiz-end .end-art { width:min(38cqh,56%,230px) }
+.trip-end .quiz-end .end-art :is(.dino,.truck,svg) { width:100%; height:auto }
+.trip-end .quiz-end .end-title { margin:0; font-size:clamp(20px,3.6vmin,32px) }
+/* 영어 그림 퀴즈: 글이 많아서 종이 카드는 두되, 무대 높이에 맞춰 줄여요 */
+.trip .english-page { width:min(100%,900px); gap:clamp(4px,1cqh,10px); padding:clamp(8px,1.8cqh,18px) clamp(10px,2cqw,22px); border-radius:22px; box-shadow:0 5px #484c6930 }
+.trip .english-page h2 { font-size:clamp(17px,3.4cqh,28px) }
+.trip .english-line { font-size:clamp(16px,3.5cqh,26px) }
+.trip .english-translation, .trip .english-question { font-size:clamp(13px,2.5cqh,18px) }
+.trip .english-listen-row .btn-pill { min-height:44px; padding:2px 14px; font-size:clamp(13px,2.4cqh,17px) }
+.trip .english-options { gap:clamp(8px,1.6cqw,16px) }
+.trip .english-options button { width:clamp(84px,min(22cqw,24cqh),200px); min-height:clamp(76px,19cqh,170px) }
+.trip .english-options .pic--emoji { font-size:clamp(40px,10cqh,88px) }
+.trip .english-options .dino { width:clamp(64px,15cqh,150px) }
+.trip .english-quiz-clue .pic--emoji { font-size:clamp(44px,11cqh,96px) }
+.trip .english-quiz-clue .dino { width:clamp(80px,18cqh,170px) }
+.trip [data-next-practice] { min-height:44px; padding:4px 18px }
+.trip-slot > * { flex-shrink:0 }
+/* 영어 그림 퀴즈의 무대가 남은 화면을 채우게 (좁은 화면에서 납작해지지 않도록) */
+.english-body:has(> .trip) { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:stretch; overflow:visible }

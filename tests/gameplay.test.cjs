@@ -124,9 +124,12 @@ function harness(state = {}, fraction = 0, { truck = false, reduced = false } = 
     h: (html) => parse(html).firstElementChild,
     header: () => '<header></header>',
     // Stage double: the scenery, walker and arrival party are checked in the browser.
-    tripStage: (body) => {
-      body.innerHTML = '<div class="trip"><div class="trip-slot"></div></div>';
-      return { slot: body.querySelector('.trip-slot'), win: (next, ms) => timers.push({ run: next, ms }) };
+    tripStage: (body, { len = 5 } = {}) => {
+      body.innerHTML = `<div class="trip"><div class="trip-route">${'<span></span>'.repeat(len)}</div><div class="trip-slot"></div><div class="trip-end"></div></div>`;
+      const end = body.querySelector('.trip-end');
+      return { root: { isConnected: true }, slot: body.querySelector('.trip-slot'), set() {}, reset() {},
+        finish: (html, mount) => { end.innerHTML = html; mount?.(end); }, arrive: (next) => next(),
+        win: (next, ms) => timers.push({ run: next, ms }) };
     },
     bilingual: (k, e) => `<span lang="ko">${k}</span><span lang="en">${e}</span>`,
     ko: (x) => x, en: (x) => x, say: (x) => { if (data.sound) calls.push(x); },
@@ -258,7 +261,7 @@ test('guided mode shows two questions, waits for an explicit Next, and leads to 
   const game = harness({ sound: false });
   game.setAdventure();
   const screen = game.screens.quiz();
-  assert.equal(screen.querySelectorAll('.dots li').length, 2);
+  assert.equal(screen.querySelectorAll('.trip-route span').length, 2); // 두 걸음짜리 여정
   assert.equal(screen.querySelector('.seg').hidden, true);
   for (let i = 0; i < 2; i++) {
     const name = screen.querySelector('.quiz-prompt').kids[0].kids[0].getAttribute('aria-label');

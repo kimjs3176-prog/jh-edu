@@ -38,6 +38,8 @@ export async function collect() {
   DINOS.forEach((d) => walk(linesOf(d)));
   VEHICLES.forEach((v) => walk(jobLines(v)));
   CHO.forEach((_, c) => JUNG.forEach((__, j) => ko(compose(c, j))));
+  // 한글 듣고 찾기: 틀린 글자를 골랐을 때 그 글자 이름을 알려 주는 말
+  HANGUL.forEach((x) => ko(`이건 ${ieyo(x.name)}.`));
   // 영어 그림책: 동화 문장·질문, 낱말, 그림 퀴즈에서 틀렸을 때 다정한 말
   ENGLISH_LEVELS.forEach((l) => {
     (l.title || []).forEach((t) => walk(t));

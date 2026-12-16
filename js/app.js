@@ -285,30 +285,38 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
     root.style.setProperty('--go', step / len);
     root.dataset.sky = Math.min(2, Math.floor((step * 3) / len));
   };
-  const arrive = (next) => {
+  // 밤하늘 아래 도착 화면. 놀이마다 다른 내용을 담을 수 있어요.
+  const finish = (html, mount) => {
     root.dataset.sky = '3';
     slot.hidden = true; slot.innerHTML = '';
-    end.innerHTML = `<div class="trip-hero">${art(hero)}</div>
+    end.innerHTML = html;
+    end.hidden = false;
+    mount?.(end);
+  };
+  const reset = () => { step = 0; paint(); end.hidden = true; end.innerHTML = ''; slot.hidden = false; };
+  const hopWalker = () => { walker.classList.remove('is-step'); void walker.offsetWidth; walker.classList.add('is-step'); };
+  const arrive = (next) => {
+    finish(`<div class="trip-hero">${art(hero)}</div>
       <h2>${bilingual('도착했어요!', 'You made it!')}</h2>
       <p class="trip-stars" aria-label="별 ${len}개">${ICON.star.repeat(len)}</p>
       <div class="air-actions"><button class="btn-pill" data-again>${bilingual('또 떠나요', 'Go again')}</button>
-      <a class="btn-pill btn-pill--ghost" href="#/home">${bilingual('다른 놀이', 'More games')}</a></div>`;
-    end.hidden = false;
+      <a class="btn-pill btn-pill--ghost" href="#/home">${bilingual('다른 놀이', 'More games')}</a></div>`);
     confetti(); sfx.fanfare();
     say([ko('도착했어요! 참 잘했어요!'), en('You made it! Great job!')]);
     const again = $('[data-again]', end);
-    again.onclick = () => { sfx.pop(); step = 0; paint(); end.hidden = true; slot.hidden = false; next(); };
+    again.onclick = () => { sfx.pop(); reset(); next(); };
     // 먼저 초점을 두어야, 새 스티커 창을 닫았을 때 초점이 이 버튼으로 돌아와요
     again.focus({ preventScroll: true });
     flushCelebration();
   };
   paint();
   return {
-    slot,
+    root, slot, finish, reset, arrive,
+    // 여정의 몇 번째 문제인지 맞춰요 (스스로 문제 순서를 세는 놀이용)
+    set(n) { const moved = n > step; step = Math.max(0, Math.min(len, n)); paint(); if (moved) hopWalker(); },
     // 정답: 한 걸음 걷고, 다 왔으면 도착 축하, 아니면 다음 문제
     win(next, ms) {
-      step++; paint();
-      walker.classList.remove('is-step'); void walker.offsetWidth; walker.classList.add('is-step');
+      step++; paint(); hopWalker();
       later(step < len ? next : () => arrive(next), ms);
     },
   };
@@ -756,6 +764,7 @@ screens.hangul = () => {
       <button role="tab" aria-selected="true" data-tab="cards">${bilingual('자음 카드', 'Consonants')}</button>
       <button role="tab" aria-selected="false" data-tab="vowels">${bilingual('모음 카드', 'Vowels')}</button>
       <button role="tab" aria-selected="false" data-tab="build">${bilingual('글자 만들기', 'Make a syllable')}</button>
+      <button role="tab" aria-selected="false" data-tab="find">${bilingual('듣고 찾기', 'Listen & find')}</button>
     </div>
     <div class="tab-body"></div>
   </section>`);
@@ -783,6 +792,51 @@ screens.hangul = () => {
   };
 
   const VOWELS_T = () => VOWELS;
+  // 듣고 찾기: 글자 이름과 낱말을 듣고 자음 글자를 골라요 (소리를 끄면 같은 글자 찾기). 다섯 문제 여행.
+  const find = () => {
+    let solved = 0, last = null;
+    const stage = tripStage(body);
+    const round = (again) => {
+      const pool = HANGUL_T();
+      let x = again;
+      if (!x) { do { x = pool[Math.floor(Math.random() * pool.length)]; } while (x === last); }
+      last = x;
+      const visual = !store.get().sound;
+      const n = solved >= 5 ? 3 : 2;
+      const opts = shuffle([x, ...shuffle(pool.filter((o) => o !== x)).slice(0, n - 1)]);
+      stage.slot.innerHTML = `
+        <div class="who-body">
+          <p class="quiz-q">${visual ? bilingual('같은 글자를 찾아요', 'Find the same letter') : bilingual('잘 듣고 글자를 찾아요', 'Listen and find the letter')}</p>
+          ${visual
+            ? `<div class="listen-visual-clue"><span class="letter-ch" lang="ko">${x.ch}</span>${soundChoice()}</div>`
+            : `<button class="listen" data-replay aria-label="다시 듣기">${ICON.speaker}</button>`}
+          <div class="abc-find options--${n}">${opts.map((o, i) => `<button class="letter letter--ko abc-opt" data-i="${i}" aria-label="${o.name}"><span class="letter-ch" lang="ko">${o.ch}</span></button>`).join('')}</div>
+          <div class="abc-hint" aria-live="polite"></div>
+        </div>`;
+      const ask = () => say([ko(x.name), ko(x.word)]);
+      if (!visual) { ask(); $('[data-replay]', body).onclick = ask; }
+      else enableListening(body, () => round(x));
+      let locked = false;
+      $$('.abc-opt', body).forEach((b) => (b.onclick = () => {
+        if (locked) return;
+        const o = opts[+b.dataset.i];
+        if (o === x) {
+          locked = true; solved++;
+          const enable = $('[data-enable-sound]', body);
+          if (enable) enable.disabled = true;
+          b.classList.add('is-right'); sfx.correct(); store.addStars(1);
+          $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}${bilingual(x.word, x.en)}`;
+          say([ko(x.name), ko(x.word), en(x.en)]);
+          stage.win(round, 2800);
+        } else {
+          b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
+          $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}<span class="bi"><span class="bi-ko" lang="ko">${x.word}</span></span>`;
+          if (!visual) say([ko(`이건 ${ieyo(o.name)}.`), ko('다시 들어 봐요.'), ko(x.name)]);
+        }
+      }));
+    };
+    round();
+  };
   const build = () => {
     let c = 0, j = 0;
     body.innerHTML = `<div class="builder">
@@ -820,7 +874,7 @@ screens.hangul = () => {
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
     sfx.pop();
-    t.dataset.tab === 'cards' ? cards() : t.dataset.tab === 'vowels' ? cards(VOWELS_T) : build();
+    ({ cards, vowels: () => cards(VOWELS_T), build, find })[t.dataset.tab]();
   }));
   cards();
   return el;
@@ -915,7 +969,7 @@ screens.abc = () => {
 // 같은 링크에서 세 모드를 고른다. 별과 기존 학습 기록은 공용이다.
 screens.english = () => {
   let level = englishLevel(store.get());
-  let tab = 'story', page = 0, practice = 0, autoNext = 0;
+  let tab = 'story', page = 0, practice = 0, autoNext = 0, stage = null;
   const el = h(`<section class="screen english">
     ${header('영어 그림책', 'English storybook', '#7C5CFF')}
     <nav class="english-levels" aria-label="영어 놀이 단계">
@@ -1005,7 +1059,11 @@ screens.english = () => {
         audio ? bilingual('영어를 듣고 그림을 골라요', 'Listen and choose the picture') :
         bilingual('영단어에 맞는 그림을 골라요', 'Read the word and choose');
       answer = reading ? scene.en : target.en;
-      body.innerHTML = `<article class="english-page">
+      // 그림 퀴즈는 여행 무대에서: 쪽마다 한 걸음, 마지막 쪽을 맞히면 도착
+      if (!stage || !stage.root.isConnected) stage = tripStage(body, { len: level.pages.length });
+      else stage.reset();
+      stage.set(practice);
+      stage.slot.innerHTML = `<article class="english-page">
         <h2 tabindex="-1">${prompt}</h2>
         ${visual ? `<div class="english-quiz-clue" aria-label="${target.ko}">${pic(target.pic)}</div>` :
           reading || !audio ? `<p class="english-line" lang="en">${answer}</p><p class="english-translation" lang="ko">${reading ? scene.ko : target.ko}</p>` : ''}
@@ -1041,15 +1099,21 @@ screens.english = () => {
         $$('.english-option-word', body).forEach((label) => { label.hidden = false; });
         say([en(target.en), ko(target.ko)]);
         next.hidden = false;
+        // 글이 긴 단계에서도 정답 말과 다음 버튼이 보이게
+        next.scrollIntoView?.({ block: 'nearest' });
         // 다른 놀이처럼 잠시 뒤 다음 그림으로 (다음 버튼을 눌러도 돼요)
-        const shown = body.firstElementChild;
+        stage.set(practice + 1);
+        const shown = stage.slot.firstElementChild;
         clearTimeout(autoNext);
-        autoNext = setTimeout(() => { if (el.isConnected && body.firstElementChild === shown && tab === 'practice') next.click(); }, 2600);
+        autoNext = setTimeout(() => { if (el.isConnected && stage.slot.firstElementChild === shown && tab === 'practice') next.click(); }, 2600);
       }));
       next.onclick = () => {
         clearTimeout(autoNext);
+        const last = practice + 1 === level.pages.length;
         practice = (practice + 1) % level.pages.length;
-        render(true);
+        if (!last) { render(true); return; }
+        // 마지막 쪽까지 마치면 도착 축하, "또 떠나요"로 처음부터 다시
+        stage.arrive(() => render(true));
       };
     }
     if (focus) $('h2', body)?.focus({ preventScroll: true });
@@ -1339,7 +1403,7 @@ screens.quiz = () => {
   const guided = adventurePhase === 'quiz';
   const ROUND = guided ? 2 : 5; // 모험은 두 낱말만, 자유 놀이는 한 판 다섯 문제
   const pool = quizPool(isTruck(), OPEN().map((x) => x.id));
-  let qs, n, got, learned;
+  let qs, n, got, learned, stage;
   const el = h(`<section class="screen quiz">
     ${header(guided ? '짧은 모험' : '퀴즈', guided ? 'Little adventure' : 'Quiz', '#F2A516')}
     ${guided ? `<p class="adventure-progress">${bilingual('1 / 2 · 그림 두 개 찾기', '1 / 2 · Find two pictures')}</p>` : ''}
@@ -1369,6 +1433,7 @@ screens.quiz = () => {
       qs = [warm, fresh].map(makeQ);
     } else qs = pickRound(pool, ROUND).map(makeQ);
     n = 0; got = 0; learned = [];
+    stage = tripStage(body, { len: ROUND });
     ask();
   };
 
@@ -1379,8 +1444,8 @@ screens.quiz = () => {
     const question = visual ? bilingual('같은 그림을 찾아요', 'Find the same picture') :
       kind === 'listen-en' ? bilingual('영어를 듣고 그림을 골라요', 'Listen in English and pick') :
         bilingual('잘 듣고 그림을 골라요', 'Listen and pick the picture');
-    body.innerHTML = `
-      <ol class="dots" aria-label="${ROUND}문제 중 ${n + 1}번째">${qs.map((_, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}"></li>`).join('')}</ol>
+    stage.set(n);
+    stage.slot.innerHTML = `
       <p class="quiz-q">${question}</p>
       <div class="quiz-prompt">${visual
         ? `<div class="listen-visual-clue"><span role="img" aria-label="${item.ko}">${pic(item.pic, 'quiz-pic quiz-pic--sm')}</span>${soundChoice()}</div>`
@@ -1397,9 +1462,10 @@ screens.quiz = () => {
     let locked = false;
     const advance = (ms) => {
       const my = alive;
+      stage.set(n + 1); // 문제를 마칠 때마다 친구가 한 걸음
       if (!guided) { setTimeout(() => my === alive && nextQ(), ms); return; }
       // 모험은 안내를 읽은 뒤 아이가 다음을 눌러요. 빨리 해야 할 이유가 없어요.
-      body.insertAdjacentHTML('beforeend', `<div class="adventure-actions"><button type="button" class="btn-pill" data-adventure-advance>
+      stage.slot.insertAdjacentHTML('beforeend', `<div class="adventure-actions"><button type="button" class="btn-pill" data-adventure-advance>
         ${bilingual(n + 1 < ROUND ? '다음 그림' : '계속 놀기', n + 1 < ROUND ? 'Next picture' : 'Keep playing')}${ICON.next}
       </button></div>`);
       const next = $('[data-adventure-advance]', body);
@@ -1466,11 +1532,11 @@ screens.quiz = () => {
     if (guided) {
       const friend = OPEN()[0];
       const label = isTruck() ? ['중장비와 일하러 가요', 'Work with a truck'] : ['친구를 돌보러 가요', 'Care for a friend'];
-      body.innerHTML = `<div class="quiz-end"><div class="end-art">${art(friend, { label: friend.ko })}</div>
+      stage.finish(`<div class="quiz-end"><div class="end-art">${art(friend, { label: friend.ko })}</div>
         <p class="end-title">${bilingual('그림 놀이를 마쳤어요!', 'Picture play is done!')}</p>
         <div class="adventure-actions"><button type="button" class="btn-pill" data-adventure-grow>${bilingual(...label)}${ICON.next}</button>
         <a class="btn-pill btn-pill--ghost" href="#/">${bilingual('오늘은 여기까지', 'Done for now')}</a></div>
-      </div>`;
+      </div>`);
       const next = $('[data-adventure-grow]', body);
       next.onclick = () => { adventurePhase = 'grow'; location.hash = '#/grow'; };
       next.focus();
@@ -1483,7 +1549,7 @@ screens.quiz = () => {
     const d = DINOS[Math.floor(Math.random() * openCount())];
     const total = pool.length;
     const done = masteredCount(pool);
-    setTimeout(() => ending === alive && confetti(), 250); body.innerHTML = `<div class="quiz-end">
+    setTimeout(() => ending === alive && confetti(), 250); stage.finish(`<div class="quiz-end">
       <div class="end-art">${mascotSVG(d)}</div>
       <p class="end-title">${bilingual(`${got}문제를 맞혔어요! 끝까지 잘했어요`, `You got ${got} right!`)}</p>
       ${learned.length ? `<div class="end-learned"><p>${bilingual('오늘 잘 익힌 낱말', 'Words you know well')}</p>
@@ -1495,7 +1561,7 @@ screens.quiz = () => {
       <div class="end-actions">
         <button class="btn-pill" data-again>${ICON.again}${bilingual('다시 하기', 'Play again')}</button>
         <a class="btn-pill btn-pill--ghost" href="#/">${ICON.back}${bilingual('처음으로', 'Home')}</a>
-      </div></div>`;
+      </div></div>`);
     say([ko(`${got}문제를 맞혔어요! 끝까지 잘했어요.`), en('Well done!')]);
     $('[data-again]', body).onclick = start;
   };
