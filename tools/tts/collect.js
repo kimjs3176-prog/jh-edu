@@ -5,6 +5,8 @@ import { DINOS, VEHICLES, FOOD, DIET, HANGUL, CHO, JUNG, compose, NUMBERS, MENU,
 import { speechParts } from '../../js/audio.js';
 import { ENGLISH_LEVELS } from '../../js/english.js';
 import { PLACES, LINES } from '../../js/globe.js';
+import { PAINT_PAGES, PAINT_COLORS } from '../../js/coloring.js';
+import { cargo } from '../../js/valley.js';
 
 const HANGUL_RE = /[가-힣ㄱ-ㅣ]/;
 const LATIN_RE = /[A-Za-z]/;
@@ -38,7 +40,29 @@ export async function collect() {
   [DINOS, VEHICLES, FOOD, DIET, HANGUL, VOWELS, SYLLABLE_WORDS, hangulFor(true), abcFor(false), abcFor(true), NUMBERS, MENU, quizPool(false), quizPool(true)].forEach((x) => walk(x));
   DINOS.forEach((d) => walk(linesOf(d)));
   VEHICLES.forEach((v) => walk(jobLines(v)));
-  CHO.forEach((_, c) => JUNG.forEach((__, j) => ko(compose(c, j))));
+  // 글자 만들기: 앱과 같이 각 자모의 실제 번호로 합쳐요(목록 순서가 아니라)
+  CHO.forEach(([, c]) => JUNG.forEach(([, j]) => ko(compose(c, j))));
+  // 첫 화면 중장비 인사
+  const an = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
+  VEHICLES.forEach((d) => { ko(`부릉부릉! 나는 ${ieyo(d.ko)}.`); en(`Vroom! I am ${an(d.en)} ${d.en.toLowerCase()}.`); });
+  // 나비 찾기
+  [['빨간', 'Red'], ['파란', 'Blue'], ['노란', 'Yellow'], ['보라', 'Purple'], ['초록', 'Green']].forEach(([k, e]) => {
+    ko(k + ' 나비는 어디 있을까?'); en('Find the ' + e.toLowerCase() + ' butterfly.'); ko(k + ' 나비'); en(e + ' butterfly');
+  });
+  ko('콕!'); ko('콕콕!');
+  // 색칠 놀이: 부분 · 색, 지운 말, 힌트, 색 이름
+  PAINT_COLORS.forEach(([, k, e]) => { ko(k); en(e); });
+  Object.values(PAINT_PAGES).flat().forEach((pg) => {
+    walk(pg.hint);
+    pg.parts.forEach((p) => {
+      PAINT_COLORS.forEach(([, k, e]) => { ko(`${p.ko} · ${k}`); en(`${p.en} · ${e}`); });
+      ko(`${p.ko}의 색을 지웠어요.`); en(`Color removed: ${p.en}.`);
+    });
+  });
+  [['지우개', 'Eraser'], ['한 번 되돌렸어요.', 'Undone.'], ['다른 화면의 색칠을 유지했어요.', 'Kept the color from another screen.']].forEach(([k, e]) => { ko(k); en(e); });
+  // 하늘 여행 짐: 이름과 고유어 수
+  cargo.forEach((c) => { ko(c.ko); en(c.en); });
+  ['하나', '둘', '셋', '넷', '다섯'].forEach(ko);
   // 한글 듣고 찾기: 틀린 글자를 골랐을 때 그 글자 이름을 알려 주는 말
   HANGUL.forEach((x) => ko(`이건 ${ieyo(x.name)}.`));
   // 공룡 지구: 장소 이름과 도착했을 때 하는 말

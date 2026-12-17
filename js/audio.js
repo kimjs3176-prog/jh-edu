@@ -309,5 +309,6 @@ export const music = (() => {
   };
 })();
 // 브라우저는 사람이 화면을 눌러야 소리를 낼 수 있어요: 첫 터치에 음악 시작
-['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => music.sync(), { passive: true }));
+// iOS는 전화·다른 앱 뒤에 소리판을 'interrupted'로 멈춰 둬요: 손이 닿으면 다시 깨워요
+['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); music.sync(); }, { passive: true }));
 document.addEventListener('visibilitychange', () => (document.hidden ? music.stop() : music.sync()));

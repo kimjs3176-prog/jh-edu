@@ -2,10 +2,11 @@
 // 아이가 놀이를 하는 중에는 방해하지 않고 첫 화면으로 돌아왔을 때 바꿔 줘요.
 const CHECK_EVERY = 30 * 60 * 1000; // 30분마다 새 버전 확인
 
-const onHome = () => !location.hash || location.hash === '#/' || location.hash === '#';
+const onHome = () => ['', '#', '#/', '#/home'].includes(location.hash);
 // 업데이트로 새로 고칠 때는 아이 잠금의 '나가기 막기' 창을 띄우지 않아요
 export const updating = { now: false };
-const busy = () => !!document.querySelector('.sheet-wrap, .celebrate');
+// 창이 열려 있거나, 첫 화면에서 보여 줄 새 스티커 축하가 기다리고 있으면 기다려요
+const busy = () => !!document.querySelector('.sheet-wrap, .celebrate') || 'pendingSticker' in document.documentElement.dataset;
 
 export function initAutoUpdate() {
   // 안드로이드 앱(APK)은 파일을 앱 안에 담고 있어서 서비스 워커가 필요 없어요(앱 업데이트로 바뀜)
@@ -29,6 +30,8 @@ export function initAutoUpdate() {
     apply();
   });
   window.addEventListener('hashchange', () => setTimeout(apply, 50));
+  // 축하 창을 닫은 뒤에도 다시 확인해요
+  document.addEventListener('click', () => setTimeout(apply, 400));
 
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
     const check = () => { if (navigator.onLine) reg.update().catch(() => {}); };

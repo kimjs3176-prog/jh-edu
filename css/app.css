@@ -1487,6 +1487,8 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
 .sb-tools .btn-round { width: 52px; height: 52px; font-size: 26px; font-weight: 800; }
 .sb-tray { display: flex; gap: 10px; overflow-x: auto; padding: 8px; border-radius: 20px; background: rgb(255 255 255 / .85); box-shadow: var(--shadow); scrollbar-width: thin; touch-action: pan-x; }
 .sb-item { flex: none; width: clamp(84px, 9vw, 112px); aspect-ratio: 4 / 3; padding: 4px; border: 0; border-radius: 14px; background: #FFF8EE; cursor: grab; touch-action: none; }
+/* 아래 칸 스티커는 옆으로 밀면 칸이 넘어가요 */
+.sb-tray .sb-item { touch-action: pan-x; }
 .sb-item .dino, .sb-item .truck { width: 100%; height: 100%; }
 .sb-item .pt { animation: none !important; }
 .sb-item.is-locked { background: #E9E5EE; opacity: .55; cursor: default; }

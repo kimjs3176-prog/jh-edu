@@ -9,7 +9,7 @@ import { butterfly, habitatSVG, constructionSVG } from './grow-scenes.js';
 import { makeBuildMotion } from './build-motion.js';
 import { constructionPart, mountBuildingGuide } from './build-structure.js';
 import { ENGLISH_LEVELS, englishLevel, englishPreference, englishChoices } from './english.js';
-import { say, ko, en, sfx, music } from './audio.js';
+import { say, ko, en, sfx, music, stopAll } from './audio.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate, updating } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
@@ -30,7 +30,9 @@ const ABC_T = () => abcFor(isTruck());
 const art = (x, opts = {}) => (x.type ? dinoSVG(x.type, { ...x, ...opts }) : vehicleSVG(x.id, { ...x, ...opts }));
 // 친구는 처음부터 모두 만날 수 있어요 (해금 없음). 스티커는 별 5개마다 1장씩 모아요.
 const openCount = () => CAST().length;
-const stickerCount = (stars = store.get().stars) => Math.min(CAST().length, Math.floor(stars / STARS_PER_STICKER));
+// 처음부터 스티커 3장은 선물이고, 별 5개마다 한 장씩 더 열려요 (스티커 판·첫 화면·축하가 모두 같은 셈)
+const FREE_STICKERS = 3;
+const stickerCount = (stars = store.get().stars) => Math.min(CAST().length, FREE_STICKERS + Math.floor(stars / STARS_PER_STICKER));
 const OPEN = () => CAST().slice(0, openCount());
 // 포유류는 도감에서 만날 수 있지만 새 알의 후보는 아니에요.
 const EGG_FRIENDS = () => OPEN().filter((d) => d.type !== 'mammal');
@@ -201,31 +203,38 @@ function lockButton(btn) {
     btn.setAttribute('aria-label', locked ? '잠금 풀기: 1.5초 동안 꾹 누르세요' : '아이 잠금 켜기');
   };
   paint();
-  let start = 0, raf = 0;
-  const reset = () => { cancelAnimationFrame(raf); start = 0; btn.style.setProperty('--p', 0); btn.classList.remove('is-holding'); };
+  let start = 0, raf = 0, holder = null, unlockedAt = -1e9;
+  const reset = () => { cancelAnimationFrame(raf); start = 0; holder = null; btn.style.setProperty('--p', 0); btn.classList.remove('is-holding'); };
   btn.addEventListener('click', () => {
+    // 꾹 눌러 잠금을 푼 뒤 손을 떼면 click이 한 번 더 와요. 그 click으로 다시 잠그지 않게 잠시 무시해요
+    if (performance.now() - unlockedAt < 1000) return;
     if (store.get().locked) { toast(bilingual('잠금을 풀려면 자물쇠를 1.5초 동안 꾹 눌러요', 'Hold the lock for 1.5 seconds to unlock')); return; }
     store.set({ locked: true }); applyLock(true); paint(); sfx.pop();
     toast(bilingual('아이 잠금이 켜졌어요', 'Kid lock is on'));
   });
-  btn.addEventListener('pointerdown', () => {
-    if (!store.get().locked) return;
+  btn.addEventListener('pointerdown', (e) => {
+    // 한 손가락만 세요: 두 손가락·손바닥으로 툭 쳐서 풀리지 않게
+    if (!store.get().locked || holder != null) return;
+    holder = e.pointerId;
     start = performance.now(); btn.classList.add('is-holding');
     const step = (now) => {
+      if (!start) return;
       const p = Math.min(1, (now - start) / HOLD_MS);
       btn.style.setProperty('--p', p);
       if (p < 1) { raf = requestAnimationFrame(step); return; }
       reset();
-      store.set({ locked: false }); applyLock(false); paint(); sfx.correct();
+      unlockedAt = performance.now();
+      store.set({ locked: false }); applyLock(false); paint(); sfx.pop();
       toast(bilingual('잠금을 풀었어요', 'Unlocked'));
     };
     raf = requestAnimationFrame(step);
   });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, () => start && reset()));
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, (e) => start && e.pointerId === holder && reset()));
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 /* ---------- 시트(아래에서 올라오는 상세 카드) ---------- */
+const openSheets = new Set(); // 열린 창의 닫기 함수들: 화면을 옮길 때 제대로 닫아요
 function openSheet(inner, onOpen) {
   const el = h(`<div class="sheet-wrap" role="dialog" aria-modal="true">
     <div class="sheet-scrim"></div>
@@ -239,16 +248,18 @@ function openSheet(inner, onOpen) {
   document.body.appendChild(el);
   requestAnimationFrame(() => { el.classList.add('is-open'); $('.sheet-close', el).focus({ preventScroll: true }); });
   let closed = false;
-  const close = () => {
+  const close = (now = false) => {
     if (closed) return;
     closed = true;
+    openSheets.delete(close);
     document.removeEventListener('keydown', onKey);
     el.classList.remove('is-open');
-    behind.inert = false;
-    setTimeout(() => el.remove(), 260);
-    window.speechSynthesis?.cancel();
-    if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+    if (!openSheets.size) behind.inert = false; // 겹쳐 열린 창이 남아 있으면 뒤 화면은 계속 잠가요
+    if (now) el.remove(); else setTimeout(() => el.remove(), 260);
+    stopAll();
+    if (!now && !openSheets.size && opener && document.contains(opener)) opener.focus({ preventScroll: true });
   };
+  openSheets.add(close);
   // Esc로 닫기, Tab은 창 안에서만 돌기
   const onKey = (e) => {
     if (e.key === 'Escape') return close();
@@ -300,11 +311,12 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
   const reset = () => { step = 0; helped.clear(); paint(); end.hidden = true; end.innerHTML = ''; slot.hidden = false; };
   const hopWalker = () => { walker.classList.remove('is-step'); void walker.offsetWidth; walker.classList.add('is-step'); };
   const arrive = (next) => {
+    if (!root.isConnected) return; // 이미 다른 화면으로 떠났으면 축하하지 않아요
     finish(`<div class="trip-hero">${art(hero)}</div>
       <h2>${bilingual('도착했어요!', 'You made it!')}</h2>
       <p class="trip-stars" aria-label="별 ${len}개">${ICON.star.repeat(len)}</p>
       <div class="air-actions"><button class="btn-pill" data-again>${bilingual('또 떠나요', 'Go again')}</button>
-      <a class="btn-pill btn-pill--ghost" href="#/home">${bilingual('다른 놀이', 'More games')}</a></div>`);
+      <a class="btn-pill btn-pill--ghost" href="#/">${bilingual('다른 놀이', 'More games')}</a></div>`);
     confetti(); sfx.fanfare();
     say([ko('도착했어요! 참 잘했어요!'), en('You made it! Great job!')]);
     const again = $('[data-again]', end);
@@ -637,6 +649,7 @@ screens.home = () => {
 
   $('[data-sound]', el).addEventListener('click', (e) => {
     store.update((s) => ({ sound: !s.sound }));
+    if (!store.get().sound) stopAll();
     e.currentTarget.innerHTML = store.get().sound ? ICON.speaker : ICON.mute;
     music.sync();
     sfx.pop();
@@ -747,10 +760,11 @@ screens.book = () => {
   let drag = null;
   card.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    drag = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, v: 0, axis: null };
+    if (drag) return; // 두 번째 손가락은 무시해요
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, v: 0, axis: null };
   });
   card.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.axis && Math.hypot(dx, dy) > 8) {
       drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
@@ -762,8 +776,8 @@ screens.book = () => {
     drag.t = now; drag.dx = dx;
     card.style.transform = `translateX(${dx}px) rotate(${dx / 60}deg)`;
   });
-  const release = () => {
-    if (!drag) return;
+  const release = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
     const { dx, v, axis } = drag; drag = null;
     card.classList.remove('is-dragging');
     card.style.transform = '';
@@ -1130,6 +1144,9 @@ screens.english = () => {
           return;
         }
         solved = true;
+        // 맞힌 뒤 '소리 켜고 듣기'를 누르면 같은 쪽을 다시 만들지 않고(별 두 번·여정 되감기 방지) 소리만 들려줘요
+        const enable = $('[data-enable-sound]', body);
+        if (enable) enable.onclick = () => { store.set({ sound: true }); enable.remove(); say([en(target.en), ko(target.ko)]); };
         button.classList.remove('is-wrong'); button.classList.add('is-right');
         sfx.correct(); store.addStars(1);
         feedback.innerHTML = bilingual(`정답은 ${target.ko}!`, `That is ${target.en}!`);
@@ -1278,7 +1295,7 @@ screens.numbers = () => {
           c.insertAdjacentHTML('beforeend', `<span class="count-badge">${++counted}</span>`);
           sfx.pop();
           say([ko(NUMBERS[counted - 1].native)]);
-          if (counted === x.n) setTimeout(() => { sfx.correct(); say([ko(`${x.native}! 모두 ${x.n}${UNIT()}!`), en(x.en)]); }, 700);
+          if (counted === x.n) setTimeout(() => { if (!sh.isConnected || !sh.classList.contains('is-open')) return; sfx.correct(); say([ko(`${x.native}! 모두 ${x.n}${UNIT()}!`), en(x.en)]); }, 700);
         }));
       });
     }));
@@ -1617,7 +1634,10 @@ function quizGames(body, guided = false) {
   const match = () => {
     const my = ++alive;
     const PAIRS = 3; // 만 4세: 카드 6장
-    const words = shuffle(pool.filter((w) => w.pic.startsWith('dino:') || w.pic.startsWith('truck:') || HANGUL_T().some((x) => x.word === w.ko))).slice(0, PAIRS);
+    // 같은 그림이 두 짝에 나오지 않게 그림마다 하나만 골라요
+    const seen = new Set();
+    const words = shuffle(pool.filter((w) => w.pic.startsWith('dino:') || w.pic.startsWith('truck:') || HANGUL_T().some((x) => x.word === w.ko)))
+      .filter((w) => !seen.has(w.pic) && !seen.has(w.ko) && seen.add(w.pic).add(w.ko)).slice(0, PAIRS);
     const cards = shuffle(words.flatMap((w, k) => [{ k, side: 'ko', w }, { k, side: 'en', w }]));
     let open = [], found = 0, tries = 0, busy = false, misses = 0;
     body.innerHTML = `
@@ -1672,6 +1692,7 @@ function quizGames(body, guided = false) {
               </div></div>`;
             say([ko('짝을 다 찾았어요!'), en('Great memory!')]);
             $('[data-again]', body).onclick = match;
+            setTimeout(() => my === alive && flushCelebration(), 1800); // 이번 판에서 받은 새 스티커를 바로 보여 줘요
           }, 1600);
         }
       } else {
@@ -1783,11 +1804,17 @@ screens.trace = () => {
   const resize = () => {
     const r = pad.getBoundingClientRect();
     if (!r.width) return;
+    if (r.width === W && r.height === H) return;
+    // 태블릿을 돌려도 쓴 글씨가 지워지지 않게: 옛 그림을 옮겨 두었다가 새 크기에 맞춰 다시 그려요
+    const keep = W && H ? document.createElement('canvas') : null;
+    if (keep) { keep.width = ink.width; keep.height = ink.height; keep.getContext('2d').drawImage(ink, 0, 0); }
     dpr = Math.min(2, window.devicePixelRatio || 1);
     W = r.width; H = r.height;
     [guide, ink].forEach((c) => { c.width = W * dpr; c.height = H * dpr; });
     brush = Math.max(18, H * 0.075);
-    drawGuide(); clearInk();
+    drawGuide();
+    if (keep) { ictx.setTransform(1, 0, 0, 1, 0, 0); ictx.drawImage(keep, 0, 0, ink.width, ink.height); ictx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    else clearInk();
   };
   const strip = () => {
     $('.trace-strip', el).innerHTML = sets[set].map((ch, i) =>
@@ -1796,16 +1823,18 @@ screens.trace = () => {
   };
 
   // 손가락으로 그리기
-  let drawing = false, last = null;
+  // 한 손가락만 그려요: 손바닥이나 두 번째 손가락이 닿아도 손가락 사이에 선이 생기지 않게
+  let drawing = null, last = null;
   ink.addEventListener('pointerdown', (e) => {
-    drawing = true; ink.setPointerCapture(e.pointerId);
+    if (drawing != null) return;
+    drawing = e.pointerId; ink.setPointerCapture(e.pointerId);
     const r = ink.getBoundingClientRect();
     last = [e.clientX - r.left, e.clientY - r.top];
     ictx.fillStyle = '#FF6B35';
     ictx.beginPath(); ictx.arc(last[0], last[1], brush / 2, 0, Math.PI * 2); ictx.fill();
   });
   ink.addEventListener('pointermove', (e) => {
-    if (!drawing) return;
+    if (e.pointerId !== drawing) return;
     const r = ink.getBoundingClientRect();
     const p = [e.clientX - r.left, e.clientY - r.top];
     ictx.strokeStyle = set === 'en' ? '#7C5CFF' : set === 'num' ? '#2FA36B' : '#FF6B35';
@@ -1813,9 +1842,10 @@ screens.trace = () => {
     ictx.beginPath(); ictx.moveTo(...last); ictx.lineTo(...p); ictx.stroke();
     last = p;
   });
-  const stop = () => (drawing = false);
+  const stop = (e) => { if (e.pointerId === drawing) drawing = null; };
   ink.addEventListener('pointerup', stop);
   ink.addEventListener('pointercancel', stop);
+  ink.addEventListener('lostpointercapture', stop);
 
   // 얼마나 잘 따라 썼는지: 글자를 덮은 비율(coverage)과 글자 밖으로 나간 정도(precision)
   const score = () => {
@@ -2086,6 +2116,7 @@ screens.baby = () => {
     tabs[t.dataset.tab]();
   }));
   egg();
+  el._cleanup = () => { alive++; }; // 떠나면 예약해 둔 다음 문제·도착 축하는 취소
   return el;
 };
 
@@ -2431,8 +2462,10 @@ screens.grow = () => {
   const nextWorker = () => VEHICLES.find(v => v.id === workPlan(chapter())[workIdx]);
   const structureGuide = truck ? mountBuildingGuide($('.grow-side', el), () =>
     chapter() === FLOORS ? 'roof' : constructionPart(nextWorker()?.id, chapter())) : null;
+  let pendingFloor = null; // 작업 동작이 끝나기 전에 다른 버튼을 눌러도 '층 완성' 축하는 꼭 해요
   const stopGrowWork = () => {
     buildMotion?.stop();
+    if (pendingFloor != null) { const b = pendingFloor; pendingFloor = null; levelUp(b); }
     stopWork($('.grow-truck', petEl));
     activeWorker = null;
   };
@@ -2708,9 +2741,10 @@ screens.grow = () => {
       const result = rise
         ? floors === FLOORS ? ['건물이 다 지어졌어요!', 'The building is finished!'] : [`${floors}층 완성!`, `Floor ${floors} is built!`]
         : ['이번 작업을 마쳤어요!', 'This job is done!'];
+      pendingFloor = rise ? before : null;
       buildMotion.run({
         kind: 'work', id: w.id, worker: $('.truck', workerEl), art: $('.build-svg', buildArt), floors, result, reduced: reduce, rise,
-        onArrive: () => { if (!levelUp(before)) say([ko(w.job), en(w.enJob)]); },
+        onArrive: () => { pendingFloor = null; if (!levelUp(before)) say([ko(w.job), en(w.enJob)]); },
         onEnd: () => { activeWorker = null; renderWorker(); },
       });
       return;
@@ -2795,7 +2829,7 @@ screens.grow = () => {
     NEED.forEach((n) => { g.needs[n.id] = clamp(g.needs[n.id] - n.decay * hrs); });
     save(); render(false);
   }, 30000);
-  el._cleanup = () => { if (dialog.open) dialog.close(); clearInterval(live); clearInterval(sleepTimer); stopGrowWork(); structureGuide?.close(); dinoMotion?.stop(); };
+  el._cleanup = () => { pendingFloor = null; if (dialog.open) dialog.close(); clearInterval(live); clearInterval(sleepTimer); stopGrowWork(); structureGuide?.close(); dinoMotion?.stop(); };
   render(false);
   if (g.sleeping) sleepNow(true);
   // 들어오면 제일 필요한 걸 말해 줘요
@@ -2814,11 +2848,11 @@ const BOARD_SCENES = {
   dino: [['jungle', '정글', 'Jungle'], ['lagoon', '바닷가', 'Beach'], ['volcano', '화산', 'Volcano'], ['nest', '둥지', 'Nest'], ['dusk', '밤', 'Night']],
   truck: [['construction', '공사장', 'Site'], ['city', '도시', 'City'], ['harbor', '항구', 'Harbor'], ['quarry', '채석장', 'Quarry'], ['tower', '빌딩', 'Towers']],
 };
-const FREE_STICKERS = 3, BOARD_MAX = 40;
+const BOARD_MAX = 40;
 screens.stickers = () => {
   const s = store.get();
   const theme = isTruck() ? 'truck' : 'dino';
-  const owned = Math.max(FREE_STICKERS, stickerCount());
+  const owned = stickerCount();
   const into = s.stars % STARS_PER_STICKER;
   const boardKey = `board_${theme}`;
   let board = { scene: BOARD_SCENES[theme][0][0], items: [], ...(store.get()[boardKey] || {}) };
@@ -2911,7 +2945,9 @@ screens.stickers = () => {
     const cancel = (e) => { if (drag && e.pointerId === drag.id) stopDrag(); };
     const pos = (e) => { const r = boardEl.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100, inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom }; };
     const start = (e, src) => {
-      e.preventDefault();
+      // 아래 칸의 스티커를 손가락으로 밀면 칸이 옆으로 넘어가요(브라우저가 끌기를 가져가면 pointercancel로 멈춰요)
+      const inTray = e.pointerType !== 'mouse' && src.closest('.sb-tray');
+      if (!inTray) e.preventDefault();
       // 한 번에 하나만 끌어요 (두 번째 손가락은 무시)
       if (drag) return;
       const ghost = h(`<div class="sb-ghost">${src.innerHTML}</div>`);
@@ -3010,7 +3046,7 @@ function route() {
   const next = make();
   if (name !== 'home' && name !== 'flight' && name !== 'globe') next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
   // 놀이 중에 생긴 새 친구 축하는 첫 화면으로 돌아오면 보여 줘요
-  if (pendingSticker && name === 'home') setTimeout(flushCelebration, 900);
+  if (pendingSticker && name === 'home') setTimeout(() => current === next && flushCelebration(), 900);
   const forward = name !== 'home';
 
   if (current) {
@@ -3048,7 +3084,8 @@ function route() {
   });
   current = next;
   lastTileRect = null;
-  window.speechSynthesis?.cancel();
+  stopAll(); // 앞 화면의 나레이션(녹음 파일 포함)은 여기서 멈춰요
+  [...openSheets].forEach((c) => c(true));
   $$('.sheet-wrap').forEach((s) => s.remove());
   root.inert = false;
   (next.querySelector('h1, .brand') || next).focus?.({ preventScroll: true });
@@ -3062,6 +3099,7 @@ function flushCelebration() {
   if (!pendingSticker || adventurePhase) return;
   const d = pendingSticker;
   pendingSticker = null;
+  delete document.documentElement.dataset.pendingSticker;
   sfx.fanfare();
   confetti(90);
   openSheet(`<div class="detail celebrate" style="--tone:${d.color}">
@@ -3129,10 +3167,12 @@ store.subscribe((s, { external }) => {
   if (!external && s.stars > lastStars) starFly(s.stars - lastStars);
   lastStars = s.stars;
   const k = Math.floor(s.stars / STARS_PER_STICKER);
-  if (!external && k > lastStickers && k <= CAST().length) {
-    pendingSticker = CAST()[k - 1];
-    // 퀴즈를 푸는 중이면 라운드가 끝날 때 보여 주고, 아니면 칭찬 소리가 끝난 뒤 보여 줘요
-    if (current?.classList.contains('home') || current?.classList.contains('stickers') || current?.querySelector('.quiz-end')) setTimeout(flushCelebration, 1900);
+  if (!external && k > lastStickers && FREE_STICKERS + k <= CAST().length) {
+    pendingSticker = CAST()[FREE_STICKERS + k - 1];
+    document.documentElement.dataset.pendingSticker = pendingSticker.id; // 자동 업데이트가 이 축하를 건너뛰지 않게
+    // 퀴즈를 푸는 중이면 라운드가 끝날 때 보여 주고, 아니면 칭찬 소리가 끝난 뒤 보여 줘요(그새 다른 화면으로 가면 다음에)
+    const at = current;
+    if (current?.classList.contains('home') || current?.classList.contains('stickers') || current?.querySelector('.quiz-end')) setTimeout(() => current === at && flushCelebration(), 1900);
   }
   lastStickers = k;
 });

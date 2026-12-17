@@ -130,7 +130,7 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
   ship.innerHTML = balloon + `<span class="pilot">${pilot}</span>`;
   function read() {
     const {item, count} = plan;
-    speak(index === 2 ? [String(count),['one','two','three','four','five'][count-1]] : [item.ko,item.en]);
+    speak(index === 2 ? [['하나','둘','셋','넷','다섯'][count-1],['one','two','three','four','five'][count-1]] : [item.ko,item.en]);
   }
   function position(x=0,y=0) {
     ship.style.translate = `${x}px ${y}px`;

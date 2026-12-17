@@ -1,6 +1,6 @@
 // 오프라인 캐시 + 자동 업데이트. 배포할 때 VERSION을 올려 주세요.
 // 같은 도메인에 사는 다른 GitHub Pages 앱/테스트 설치의 캐시와 섞이지 않도록 설치 경로별로 나눠요.
-const VERSION = 68;
+const VERSION = 69;
 const SCOPE = new URL(self.registration.scope);
 const INDEX = new URL('index.html', SCOPE).href;
 const PREFIX = `jh-edu:${SCOPE.pathname}:`;
@@ -101,7 +101,8 @@ function networkFirst(e) {
       const hit = await fallback();
       if (hit) finish(hit);
     }, 3000);
-    network.then(finish, async () => finish((await fallback()) || Response.error()));
+    // 서버가 오류(404·500 등)를 주면 저장해 둔 파일로 대신해요
+    network.then(async (res) => finish(res.ok ? res : (await fallback()) || res), async () => finish((await fallback()) || Response.error()));
   });
 }
 
