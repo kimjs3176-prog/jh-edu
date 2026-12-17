@@ -162,6 +162,8 @@ export function buddyCheer(artHTML) {
   el.setAttribute('aria-hidden', 'true');
   const [k, e] = CHEERS[cheerIdx++ % CHEERS.length];
   el.innerHTML = `<p class="buddy-say"><span>${k}</span><small>${e}</small></p><div class="buddy-art">${artHTML}</div>`;
+  // 중장비 친구는 춤 대신 저마다의 일(삽 뜨기·짐 붓기·사다리 올리기…)을 짧게 해 보여요
+  if (!reduced() && el.querySelector('.buddy-art .truck')) el.querySelector('.buddy-art').classList.add('is-work');
   document.body.appendChild(el);
   el.classList.add('is-in');
   buddyTimer = setTimeout(() => {

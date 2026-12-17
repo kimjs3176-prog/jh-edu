@@ -1719,6 +1719,8 @@ html.kid-locked, html.kid-locked body { overscroll-behavior: none; -webkit-user-
 .buddy.is-in :is(.pt-head, .pt-rock) { animation: greetNod 740ms var(--ease-sine) 270ms; }
 .buddy.is-in .truck .dino-body { animation: workSuspension 800ms var(--ease-sine) 260ms; }
 .buddy.is-in .buddy-say { animation: buddySayIn 220ms ease 160ms both; }
+/* 중장비 정답 친구: 2.4초짜리 작업 동작을 친구가 머무는 동안(약 1.1초)에 맞춰 줄여요 */
+.buddy .is-work [class*="vt-"]:not(.vt-spin, .vt-stripes, .vt-beacon, .vt-wheel) { animation-duration: 1100ms; animation-delay: 260ms; }
 @keyframes buddySayIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes buddyIn { from { transform: translateY(92%); opacity: .1; } 72% { transform: translateY(-7px); opacity: 1; } to { transform: translateY(-4px); } }
 @keyframes buddyOut { from { transform: translateY(-4px); } to { transform: translateY(80%); opacity: 0; } }

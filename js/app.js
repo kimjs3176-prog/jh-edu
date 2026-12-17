@@ -48,7 +48,8 @@ const vehicleFor = (dinoId) => VEHICLES[Math.max(0, DINOS.findIndex((x) => x.id 
 const TILE_VEHICLE = { hangul: 'dump', abc: 'ladder', numbers: 'mixer', trace: 'roller', stickers: 'forklift', baby: 'bulldozer', trucks: 'excavator', grow: 'crane' };
 const mascotSVG = (d, opts = {}) => {
   if (!isTruck()) return dinoSVG(d.type, { ...d, ...opts });
-  const v = vehicleFor(d.id);
+  // 중장비를 그대로 받으면 그 중장비를, 공룡을 받으면 짝이 되는 중장비를 그려요
+  const v = VEHICLES.find((x) => x.id === d.id) || vehicleFor(d.id);
   return vehicleSVG(v.id, { ...v, ...opts, label: opts.label ? v.ko : undefined });
 };
 
