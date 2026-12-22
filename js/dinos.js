@@ -35,20 +35,19 @@ const eye = (x, y, r0 = 7.5) => {
     <path d="M${x - r * 1.04} ${y - r * .1} Q${x + r * .06} ${y - r * 1.82} ${x + r * 1.02} ${y - r * .22}" fill="none" stroke="${INK}" stroke-width="${r * .2}" stroke-linecap="round"/>
   </g>`;
 };
-// 사냥꾼의 눈: 호박색 눈동자에 길쭉한 동공, 코 쪽으로 내려온 두툼한 눈두덩. 무섭기보다 늠름하게, 반짝임은 남겨요
+// 사냥꾼의 눈: 작고 가는 눈, 흰자와 반짝임 없이 가라앉은 호박색, 실처럼 좁은 동공, 위아래로 좁힌 눈꺼풀
 const fierceEye = (x, y, r0, skin) => {
-  const r = r0 * 1.14, at = (dx, dy) => `${(x + r * dx).toFixed(1)} ${(y + r * dy).toFixed(1)}`;
+  const r = r0 * 1.04, at = (dx, dy) => `${(x + r * dx).toFixed(1)} ${(y + r * dy).toFixed(1)}`;
   return `
   <g class="dino-eye">
-    <ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r}" fill="#FFF6DC"/>
+    <ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .92}" fill="#E0A630" stroke="${INK}" stroke-width="${(r * .16).toFixed(1)}"/>
     <g class="dino-pupil" stroke="none">
-      <ellipse cx="${x + r * .2}" cy="${y + r * .16}" rx="${r * .68}" ry="${r * .72}" fill="#C9781F"/>
-      <ellipse cx="${x + r * .2}" cy="${y + r * .32}" rx="${r * .5}" ry="${r * .46}" fill="#F6B93B"/>
-      <ellipse cx="${x + r * .24}" cy="${y + r * .16}" rx="${r * .27}" ry="${r * .58}" fill="${INK}"/>
-      <circle cx="${x + r * .02}" cy="${y + r * .02}" r="${r * .17}" fill="#fff"/>
+      <ellipse cx="${x + r * .16}" cy="${y + r * .12}" rx="${r * .6}" ry="${r * .64}" fill="#B87420"/>
+      <ellipse cx="${x + r * .2}" cy="${y + r * .12}" rx="${r * .19}" ry="${r * .62}" fill="${INK}"/>
     </g>
-    <path d="M${at(-1.16, -.74)} Q${at(-.7, -1.32)} ${at(.1, -1.28)} Q${at(1.1, -1.1)} ${at(1.26, -.14)} Q${at(.35, -.52)} ${at(-1.16, -.74)} Z" fill="${skin}" stroke="none"/>
-    <path d="M${at(-1.16, -.74)} Q${at(.35, -.52)} ${at(1.26, -.14)}" fill="none" stroke="${INK}" stroke-width="${(r * .23).toFixed(1)}" stroke-linecap="round"/>
+    <path d="M${at(-1.3, -.86)} Q${at(-.8, -1.5)} ${at(.1, -1.24)} Q${at(1.15, -1.1)} ${at(1.42, .2)} Q${at(.3, -.5)} ${at(-1.3, -.86)} Z" fill="${skin}" stroke="none"/>
+    <path d="M${at(-1.1, .3)} Q${at(-.1, 1.02)} ${at(1.08, .5)} Q${at(.7, 1.16)} ${at(0, 1.14)} Q${at(-.8, 1.1)} ${at(-1.1, .3)} Z" fill="${skin}" stroke="none"/>
+    <path d="M${at(-1.3, -.86)} Q${at(.3, -.5)} ${at(1.42, .2)}" fill="none" stroke="${INK}" stroke-width="${(r * .27).toFixed(1)}" stroke-linecap="round"/>
   </g>`;
 };
 // 눈 위의 뼈 능선

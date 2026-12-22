@@ -146,7 +146,7 @@ test('새 관절의 동작 이름은 모두 정의되어 있고, 목록용 가�
 
 test('사냥꾼은 매서운 눈, 초식 친구는 동그란 눈을 가진다', async () => {
   const [{ DINOS }, { dinoSVG }] = await project;
-  const amber = (id) => { const d = DINOS.find((x) => x.id === id); return dinoSVG(d.type, d).includes('#F6B93B'); };
+  const amber = (id) => { const d = DINOS.find((x) => x.id === id); return dinoSVG(d.type, d).includes('#E0A630'); };
   for (const id of ['trex', 'spino', 'raptor', 'allo', 'carno', 'dilo', 'smilo', 'mosa']) assert.ok(amber(id), id);
   for (const d of DINOS.filter((x) => x.diet === 'plant')) assert.ok(!amber(d.id), d.id);
 });
