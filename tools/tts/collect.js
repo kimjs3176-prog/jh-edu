@@ -117,6 +117,8 @@ export async function collect() {
   [['하늘의 왕', 'Sky king'], ['바다의 왕', 'Sea king'], ['얼음 시대의 왕', 'Ice Age king']].forEach(([k, e]) => { ko(`와! ${iga(k)} 됐어요!`); en(`Now a ${e.toLowerCase()}!`); });
   const N = (n) => NUMBERS[n - 1];
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  // 숫자 기차
+  for (let n = 2; n <= 10; n++) { ko(`${N(n - 1).native} 다음은 ${N(n).native}!`); en(`${N(n - 1).en}, ${N(n).en}!`); ko(`거꾸로 ${N(n).native}, ${N(n - 1).native}!`); en(`${N(n).en}, ${N(n - 1).en}!`); }
   UNITS.forEach((U) => {
     ko(`몇 ${U}예요?`);
     NUMBERS.forEach((x) => { ko(`${x.native}! 모두 ${x.n}${U}!`); ko(`${x.native}! ${x.n}${U}`); });

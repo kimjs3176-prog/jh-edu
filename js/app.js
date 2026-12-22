@@ -1384,6 +1384,7 @@ screens.numbers = () => {
       <button role="tab" aria-selected="true" data-tab="cards">${bilingual('숫자 카드', 'Number cards')}</button>
       <button role="tab" aria-selected="false" data-tab="count">${bilingual(`몇 ${UNIT()}일까?`, 'How many?')}</button>
       <button role="tab" aria-selected="false" data-tab="more">${bilingual('어느 쪽이 많아?', 'Which has more?')}</button>
+      <button role="tab" aria-selected="false" data-tab="order">${bilingual('숫자 기차', 'Number train')}</button>
       <button role="tab" aria-selected="false" data-tab="math">${bilingual('더하기·빼기', 'Add & take away')}</button>
       <button role="tab" aria-selected="false" data-tab="band">${bilingual('따라 연주', 'Echo band')}</button>
     </div>
@@ -1589,7 +1590,77 @@ screens.numbers = () => {
   }));
   // 따라 연주(차례 기억하기)는 예전 퀴즈 화면에서 옮겨 왔어요
   const games = quizGames(body);
-  const tabs = { cards, count, more, math, band: games.band };
+  // 숫자 기차: 차례대로 달린 칸에서 빠진 수를 찾아요. 틀리면 앞에서부터 같이 세어 봐요.
+  // 0단계: 다섯까지, 빈칸은 맨 뒤 / 1단계: 열까지, 가운데도 비어요 / 2단계: 거꾸로 세기도 나와요
+  const order = () => {
+    let solved = 0, last = 0, turn = 0;
+    const step = skill('order', 2);
+    const stage = tripStage(body);
+    const chant = (cars, seq, upTo, wait) => {
+      const my = ++turn;
+      const go = (i) => {
+        if (my !== turn || !cars[0].isConnected) return;
+        cars.forEach((c, k) => c.classList.toggle('is-lit', k === i));
+        if (i === upTo) return; // 빈칸에 불을 켜 둔 채 기다려요
+        if (seq[i] !== null) say([ko(NUMBERS[seq[i] - 1].native)]);
+        setTimeout(() => go(i + 1), 850);
+      };
+      setTimeout(() => go(0), wait);
+    };
+    const round = () => {
+      const at = solved ? step.level() : 0; // 첫 문제는 늘 쉽게
+      const back = at >= 2 && Math.random() < 0.4;
+      let seq, hole, x, guard = 0;
+      do {
+        const from = 1 + Math.floor(Math.random() * (at ? 7 : 2));
+        seq = [0, 1, 2, 3].map((i) => from + i);
+        if (back) seq.reverse();
+        hole = at ? 1 + Math.floor(Math.random() * 3) : 3;
+        x = seq[hole];
+      } while (x === last && ++guard < 8);
+      last = x;
+      const near = NUMBERS.filter((o) => !seq.includes(o.n)).sort((a, b) => Math.abs(a.n - x) - Math.abs(b.n - x)).slice(0, 4);
+      const opts = shuffle([NUMBERS[x - 1], ...shuffle(near).slice(0, 2)]);
+      const crew = OPEN(), friend = crew[Math.floor(Math.random() * crew.length)];
+      const q = back ? ['거꾸로 세어요. 빈칸은 몇일까요?', 'Count down. Which number is missing?'] : ['빈칸에는 어떤 수가 올까요?', 'Which number is missing?'];
+      stage.slot.innerHTML = `
+        <div class="who-body train-body">
+          <p class="quiz-q">${bilingual(...q)}</p>
+          <div class="train" role="img" aria-label="${seq.map((n, i) => (i === hole ? '빈칸' : n)).join(', ')}">
+            <span class="train-friend">${art(friend, { noShadow: true })}</span>
+            ${seq.map((n, i) => `<span class="train-car${i === hole ? ' is-hole' : ''}"><b>${i === hole ? '?' : n}</b></span>`).join('')}
+          </div>
+          <div class="options">${opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="opt-num">${o.n}</span><span class="opt-word opt-word--ko" lang="ko">${o.native}</span></button>`).join('')}</div>
+        </div>`;
+      say([ko(q[0]), en(q[1])]);
+      const cars = $$('.train-car', body);
+      const prev = NUMBERS[seq[hole - 1] - 1], num = NUMBERS[x - 1];
+      let locked = false, missed = false;
+      $$('.opt', body).forEach((b) => (b.onclick = () => {
+        if (locked) return;
+        if (opts[+b.dataset.i] === num) {
+          locked = true; solved++; turn++; step.done(missed);
+          cars.forEach((c) => c.classList.remove('is-lit'));
+          b.classList.add('is-right');
+          b.insertAdjacentHTML('beforeend', `<span class="opt-mark">${ICON.check}</span>`);
+          cars[hole].classList.replace('is-hole', 'is-filled');
+          $('b', cars[hole]).textContent = x;
+          $('.train', body).classList.add('is-going');
+          sfx.correct(); store.addStars(1);
+          say([ko(back ? `거꾸로 ${prev.native}, ${num.native}!` : `${prev.native} 다음은 ${num.native}!`), en(`${prev.en}, ${num.en}!`)]);
+          stage.win(round, 2900);
+        } else {
+          missed = true;
+          b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
+          say([ko('앞에서부터 같이 세어 봐요!'), en("Let's count together!")]);
+          chant(cars, seq.map((n, i) => (i === hole ? null : n)), hole, 3000);
+        }
+      }));
+    };
+    round();
+  };
+
+  const tabs = { cards, count, more, order, math, band: games.band };
   const openTab = (name) => { games.leave(); body.classList.toggle('quiz-body', name === 'band'); tabs[name](); };
   openTab('cards');
   el._cleanup = games.leave;
