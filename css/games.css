@@ -168,3 +168,6 @@
   .report-set .report-rest-choices { gap: 5px; }
   .report-set .report-rest button { min-width: 54px; padding-inline: 8px; }
 }
+
+/* 따라 연주: 다음 노래 안내 */
+.band-next { margin: 6px 0 0; font-size: 16px; font-weight: 700; }

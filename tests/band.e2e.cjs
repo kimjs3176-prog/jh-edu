@@ -31,6 +31,7 @@ async function test(browser, theme, width, height) {
     assert.equal(await page.locator('.hint').getAttribute('data-note'), String(notes[0]));
     for (const note of notes) await tap(note);
   }
+  await page.locator('.band-score', { hasText: '연주 완성' }).waitFor(); // 다 같이 연주한 뒤에 끝나요
   await tap(1);
   assert.equal(await stars(), 2);
   await page.tap('[data-play]');
