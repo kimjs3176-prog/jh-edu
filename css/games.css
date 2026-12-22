@@ -190,3 +190,24 @@
   .train.is-going { animation: train-go 1.1s .9s cubic-bezier(.45, 0, .55, 1) both; }
   @keyframes train-go { 30% { transform: translateX(14px); } 100% { transform: translateX(-34px); } }
 }
+
+/* 다음은 누구? 규칙 줄 */
+.pattern { display: flex; justify-content: center; gap: clamp(6px, 1.2cqw, 14px); width: min(100%, 940px); box-sizing: border-box; padding: 10px 12px; margin-inline: auto; border-radius: 26px; background: #fffaf0; box-shadow: 0 6px #484c6938, inset 0 0 0 3px #fff8dc; }
+.pattern-cell { flex: 1 1 0; min-width: 0; max-width: 150px; aspect-ratio: 1 / .84; display: grid; place-items: center; border-radius: 18px; background: #e4f3ee; }
+.pattern-cell--B { background: #ffeecb; } .pattern-cell--C { background: #ece5ff; }
+.pattern-cell :is(.dino, .truck) { width: 92%; height: 92%; }
+.pattern-cell.is-hole { background: #fff; box-shadow: inset 0 0 0 4px #ffb98a; color: #b3471f; }
+.pattern-cell b { font: 400 clamp(30px, 6cqw, 60px)/1 var(--font-display); }
+.pattern-cell.is-lit { box-shadow: 0 0 0 5px #ffd23f; }
+.pattern-cell.is-hole.is-lit { background: #fff2a6; box-shadow: 0 0 0 5px #ffd23f; }
+.pattern-cell.is-filled { background: #ddf5e0; box-shadow: 0 0 0 5px var(--leaf); }
+.pattern-opts { max-width: 620px; margin-inline: auto; }
+.pattern-opts--3 { max-width: 860px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (prefers-reduced-motion: no-preference) { .pattern-cell.is-lit > *, .pattern-cell.is-filled > * { animation: band-hop .5s ease-out; } }
+
+/* 아기 놀이 탭 다섯 개: 좁으면 그림을 위에 두고 한 줄로 */
+@media (max-width: 1000px) {
+  .screen .seg.seg--icons { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 1vw, 10px); }
+  .screen .seg.seg--icons > button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 4px; border-radius: 20px; word-break: keep-all; text-align: center; }
+}
+@media (max-width: 520px) { .screen .seg.seg--icons :is(.bi-ko) { font-size: 13px; } .screen .seg.seg--icons .bi-en { font-size: 11px; } }

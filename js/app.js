@@ -2147,6 +2147,7 @@ screens.baby = () => {
       <button role="tab" aria-selected="false" data-tab="color"><span class="seg-ico" aria-hidden="true">🎨</span>${bilingual('색깔', 'Colors')}</button>
       <button role="tab" aria-selected="false" data-tab="paint"><span class="seg-ico" aria-hidden="true">🖍️</span>${bilingual('색칠 놀이', 'Coloring')}</button>
       <button role="tab" aria-selected="false" data-tab="find"><span class="seg-ico" aria-hidden="true">🔍</span>${bilingual('어디 있지?', 'Where is it?')}</button>
+      <button role="tab" aria-selected="false" data-tab="next"><span class="seg-ico" aria-hidden="true">🧩</span>${bilingual('다음은 누구?', "Who's next?")}</button>
     </div>
     <div class="tab-body baby-body"></div>
   </section>`);
@@ -2337,7 +2338,72 @@ screens.baby = () => {
     alive++;
     mountColoring(body, { truck: isTruck(), announce: (k, e) => say([ko(k), en(e)]), tick: () => sfx.pop() });
   };
-  const tabs = { egg, color, paint, find };
+  // 다음은 누구?: 되풀이되는 줄을 보고 다음 친구를 골라요. 친구마다 다른 음이 나서 귀로도 규칙을 느껴요.
+  // 0단계: 가나가나 / 1단계: 가나나, 가가나 / 2단계: 가나다
+  const next = () => {
+    alive++;
+    let solved = 0, last = '';
+    const step = skill('pattern', 2);
+    const stage = tripStage(body, { later });
+    const round = () => {
+      const at = solved ? step.level() : 0; // 첫 문제는 늘 쉽게
+      const rule = shuffle([['ABAB'], ['ABBAB', 'AABAA'], ['ABCAB']][at])[0];
+      const unit = { ABAB: 'AB', ABBAB: 'ABB', AABAA: 'AAB', ABCAB: 'ABC' }[rule];
+      // 색만 다른 친구는 같이 내지 않아요
+      const seen = new Set();
+      const cast = shuffle(OPEN()).filter((d) => { const k = d.type || d.id; return !seen.has(k) && seen.add(k); });
+      const names = [...cast.filter((d) => d.id !== last), ...cast.filter((d) => d.id === last)].slice(0, 3);
+      last = names[0].id;
+      const who = (c) => names['ABC'.indexOf(c)];
+      const answer = who(unit[rule.length % unit.length]);
+      const opts = shuffle(names.slice(0, unit === 'ABC' ? 3 : 2));
+      stage.slot.innerHTML = `
+        <button class="find-ask" data-replay aria-label="규칙 다시 보기">${ICON.speaker}<span>${bilingual('다음은 누구일까요?', 'Who comes next?')}</span></button>
+        <div class="pattern" role="img" aria-label="${[...rule].map((c) => who(c).ko).join(', ')}, 빈칸">${[...rule].map((c) => `<span class="pattern-cell pattern-cell--${c}">${art(who(c), { noShadow: true })}</span>`).join('')}<span class="pattern-cell is-hole"><b>?</b></span></div>
+        <div class="find-row pattern-opts pattern-opts--${opts.length}">${opts.map((d, i) => `<button class="find-opt" data-i="${i}" aria-label="${d.ko}">${art(d)}</button>`).join('')}</div>`;
+      const cells = $$('.pattern-cell', body), line = $('.pattern', body);
+      let turn = 0, done = false, missed = false;
+      const play = (wait) => {
+        const my = ++turn;
+        const go = (i) => {
+          if (my !== turn || !line.isConnected) return;
+          cells.forEach((x, k) => x.classList.toggle('is-lit', k === i));
+          if (i === rule.length) return; // 빈칸에 불을 켜 두고 기다려요
+          sfx.band('ABC'.indexOf(rule[i]));
+          later(() => go(i + 1), 520);
+        };
+        later(() => go(0), wait);
+      };
+      const ask = () => { say([ko('다음은 누구일까요?'), en('Who comes next?')]); play(store.get().sound ? 2600 : 500); };
+      ask();
+      $('[data-replay]', body).onclick = () => { if (!done) ask(); };
+      $$('.find-opt', body).forEach((btn) => (btn.onclick = () => {
+        if (done) return;
+        const d = opts[+btn.dataset.i];
+        hop(btn);
+        if (d === answer) {
+          done = true; solved++; turn++; step.done(missed);
+          btn.classList.add('is-right');
+          cells.forEach((x) => x.classList.remove('is-lit'));
+          const hole = cells[rule.length];
+          hole.classList.replace('is-hole', 'is-filled');
+          hole.innerHTML = art(answer, { noShadow: true });
+          sfx.correct(); store.addStars(1);
+          say([ko(`맞아요! ${d.ko}!`), en(d.en)]);
+          stage.win(round, 2600);
+        } else {
+          missed = true;
+          btn.disabled = true; btn.classList.add('is-wrong');
+          sfx.pop();
+          say([ko(`이건 ${ieyo(d.ko)}. 다시 찾아볼까?`)]);
+          play(2600);
+        }
+      }));
+    };
+    round();
+  };
+
+  const tabs = { egg, color, paint, find, next };
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
     sfx.pop();
