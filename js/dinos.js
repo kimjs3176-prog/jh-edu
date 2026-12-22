@@ -116,7 +116,7 @@ function body(type, c, a, o) {
         ${nostril(187, 32)}</g>
         ${b.body.html}${bumps}</g>
         <g class="pt pt-lb" style="transform-origin:100px 86px">${knee('M92 82 C114 78 122 102 110 116 L112 134 C112 139 100 140 98 138 L96 120 C82 114 78 92 92 82 Z', 103, 117, c, `<path d="M98 135 h18 c4 0 4 5 0 5 h-18 z" fill="${c}"/>${toes(99, 139, 16)}`)}</g>
-        <g class="pt pt-rock" style="transform-origin:92px 86px"><g class="pt pt-arm" style="transform-origin:134px 87px"><path d="M130 83 C140 82 147 89 147 97 C145 99.5 142 99 141 96.5 C140 92.5 136 91 130 91 Z" fill="${dark}"/></g></g>`;
+        <g class="pt pt-rock" style="transform-origin:92px 86px"><g class="pt pt-arm" style="transform-origin:134px 87px"><path d="M133 81.5 C142 81.5 148 89 147 97.5 C145.5 100 142 99.5 141 96.5 C140 93 137.5 92 133 92 C126 92 126 81.5 133 81.5 Z" fill="${dark}"/></g></g>`;
     }
 
     case 'raptor': {
@@ -147,7 +147,7 @@ function body(type, c, a, o) {
         <path d="M175 48.4 C182 48.6 187 48.2 191 47.2" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`
         : `<path d="M163 49.5 L188 47.5" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
         <g fill="#fff" stroke="none"><path d="M168 49.2 l1.6 3 l1.6 -3.2 z"/><path d="M175 48.6 l1.6 3 l1.6 -3.2 z"/><path d="M182 48 l1.5 2.8 l1.5 -3 z"/></g>`;
-      const b = cutBody('M8 67 C34 62 62 61 82 63 C96 58 112 58 124 62 C134 58 140 46 146 38 C152 30 164 28 176 31 C184 33 192 37 195 42 C196 46 193 48 188 48 L162 50 C155 52 151 57 149 63 C145 73 137 80 127 86 C114 93 97 95 84 90 C66 82 36 76 8 72 Z', { tail: [[64, 70, 180], [36, 69, 180]], head: [[143, 53, -45]] }, 'stripe', .3);
+      const b = cutBody('M3 70 C32 62 62 61 82 63 C96 58 112 58 124 62 C134 58 140 46 146 38 C152 30 164 28 176 31 C184 33 192 37 195 42 C196 46 193 48 188 48 L162 50 C155 52 151 57 149 63 C145 73 137 80 127 86 C114 93 97 95 84 90 C66 82 36 77 3 70 Z', { tail: [[64, 70, 180], [36, 69, 180]], head: [[143, 53, -45]] }, 'stripe', .3);
       return `
         ${pt('pt-la', 96, 80, hind(98, dark))}
         <g class="pt pt-rock" style="transform-origin:104px 80px">${on('pt-tail', b.tail[0], on('pt-tail2', b.tail[1], tailTuft))}
@@ -164,7 +164,7 @@ function body(type, c, a, o) {
 
     case 'pachy': {
       // 파키케팔로사우루스: 두 발로 서고, 머리 위가 두껍고 둥근 돔
-      const b = cutBody('M6 86 C30 78 56 68 80 66 C96 60 112 60 124 66 C132 58 138 50 142 42 C146 30 160 20 174 21 C189 22 197 34 195 48 C194 56 190 62 184 64 C178 67 168 66 161 64 C155 70 148 78 138 86 C126 96 104 102 86 98 C66 92 36 90 6 90 Z', { tail: [[56, 81, 180], [30, 84, 180]], head: [[145, 61, -38]] }, 'stripe', .32);
+      const b = cutBody('M2 90 C28 79 56 68 80 66 C96 60 112 60 124 66 C132 58 138 50 142 42 C146 30 160 20 174 21 C189 22 197 34 195 48 C194 56 190 62 184 64 C178 67 168 66 161 64 C155 70 148 78 138 86 C126 96 104 102 86 98 C66 93 36 93 2 90 Z', { tail: [[56, 81, 180], [30, 84, 180]], head: [[145, 61, -38]] }, 'stripe', .32);
       return `
         <g class="pt pt-la" style="transform-origin:76px 94px">${knee('M74 92 C60 96 56 112 62 120 L64 136 C64 140 76 140 78 138 L76 124 C84 116 88 102 82 92 Z', 69, 120, dark, `<path d="M66 136 h16 c4 0 4 5 0 5 h-16 z" fill="${dark}"/>`)}</g>
         <g class="pt pt-rock" style="transform-origin:92px 90px">${on('pt-tail', b.tail[0], on('pt-tail2', b.tail[1]))}
@@ -175,7 +175,7 @@ function body(type, c, a, o) {
         ${nostril(191, 53)}${cheek(163, 57)}`)}
         ${b.body.html}</g>
         <g class="pt pt-lb" style="transform-origin:100px 88px">${knee('M92 84 C114 80 122 104 110 118 L112 135 C112 139 100 140 98 138 L96 122 C82 116 78 94 92 84 Z', 103, 119, c, `<path d="M98 135 h18 c4 0 4 5 0 5 h-18 z" fill="${c}"/>${toes(99, 139, 16)}`)}</g>
-        <g class="pt pt-rock" style="transform-origin:92px 90px"><g class="pt pt-arm" style="transform-origin:135px 89px"><path d="M132 85 C142 84 149 91 149 99 C147 101.5 144 101 143 98.5 C142 94.5 138 93 132 93 Z" fill="${dark}"/></g></g>`;
+        <g class="pt pt-rock" style="transform-origin:92px 90px"><g class="pt pt-arm" style="transform-origin:135px 89px"><path d="M135 83.5 C144 83.5 150 91 149 99.5 C147.5 102 144 101.5 143 98.5 C142 95 139.5 94 135 94 C128 94 128 83.5 135 83.5 Z" fill="${dark}"/></g></g>`;
     }
 
     case 'hadro': {
@@ -293,7 +293,7 @@ function body(type, c, a, o) {
           : `<g fill="${a}">${plate(58, 82, 22, -24)}${plate(76, 72, 30, -14)}${plate(96, 66, 36, -2)}${plate(116, 68, 30, 10)}${plate(134, 78, 22, 22)}</g>
         <g fill="${shade(a, 30)}" stroke="none" opacity=".6"><path d="M96 62 C93 52 94 42 96 36 C98 42 99 52 96 62 Z"/><path d="M76 68 C73 60 74 52 76 48 C78 52 79 60 76 68 Z"/></g>`}</g>
         ${pt('pt-lb', 130, 108, leg(124, 106, 13, 32, dark))}${pt('pt-la', 62, 102, leg(54, 100, 16, 38, dark))}
-        <g class="pt pt-rock" style="transform-origin:105px 100px">${on('pt-tail', b.tail[0], pt('pt-tail2', b.tail[1].at[0], b.tail[1].at[1], `<path d="M14 102 L0 86 L22 98 Z M26 99 L18 82 L34 96 Z" fill="${CREAM}"/>${b.tail[1].html}`))}
+        <g class="pt pt-rock" style="transform-origin:105px 100px">${on('pt-tail', b.tail[0], pt('pt-tail2', b.tail[1].at[0], b.tail[1].at[1], `<path d="M13 103 L0 86 L21 100 Z M25 101 L18 82 L33 98 Z" fill="${CREAM}"/>${b.tail[1].html}`))}
         ${on('pt-head', b.head[0], `${eye(175, 103.5, 5.8)}
         ${line('M175 111.4 C179 113.6 182 113.4 185 110.6', 2)}
         ${nostril(186, 103)}${cheek(167, 111)}`)}${b.body.html}</g>
@@ -352,15 +352,15 @@ function body(type, c, a, o) {
         ${on('pt-head', b.head[0], on('pt-head2', b.head[1], `${line('M179 41 C184 43.6 190 42.6 194.5 39', 2)}
         ${eye(178, 31, 6)}
         ${nostril(192, 31)}${cheek(171, 40)}`))}${b.body.html}</g>
-        <g class="pt pt-fb" style="transform-origin:76px 100px"><path d="M80 104 C70 120 56 130 38 134 C48 120 60 106 72 98 Z" fill="${c}"/></g>
-        <g class="pt pt-fa" style="transform-origin:133px 100px"><path d="M130 104 C138 118 150 128 166 132 C158 120 146 106 136 98 Z" fill="${c}"/></g>`;
+        <g class="pt pt-fb" style="transform-origin:76px 100px"><path d="M82 105 C71 121 56 130 38 134 C46 120 57 107 69 98 C77 92 88 97 82 105 Z" fill="${c}"/></g>
+        <g class="pt pt-fa" style="transform-origin:133px 100px"><path d="M126 105 C136 119 150 128 166 132 C159 119 149 107 139 98 C131 92 120 97 126 105 Z" fill="${c}"/></g>`;
     }
 
     case 'mosa': {
       // 모사사우루스: 바다도마뱀. 길고 힘센 몸, 큰 턱, 물갈퀴 넷, 아래쪽이 긴 꼬리지느러미 (공룡이 아니에요)
       const b = cutBody('M16 82 C36 79 58 68 86 63 C108 60 126 61 140 66 C152 59 170 60 184 67 C194 71 199 77 197 81 C196 84 192 84 188 84 L150 86 C160 91 176 91 189 89 C187 97 172 102 152 101 C138 110 116 114 94 111 C64 107 40 98 16 92 Z',
         { tail: [[66, 87, 180], [34, 88, 180]], head: [[137, 85, 0]], jaw: [153.5, 94, 0] }, 'stripe', .4);
-      const fin = (x, y, k, fill) => `<path d="M${x} ${y} C${x + 3 * k} ${y + 15} ${x + 13 * k} ${y + 27} ${x + 31 * k} ${y + 33} C${x + 33 * k} ${y + 22} ${x + 27 * k} ${y + 8} ${x + 17 * k} ${y - 3} Z" fill="${fill}"/>`;
+      const fin = (x, y, k, fill) => `<path d="M${x} ${y} C${x + 3 * k} ${y + 15} ${x + 13 * k} ${y + 27} ${x + 31 * k} ${y + 33} C${x + 33 * k} ${y + 22} ${x + 27 * k} ${y + 8} ${x + 18 * k} ${y - 2} C${x + 14 * k} ${y - 9} ${x - 1 * k} ${y - 9} ${x} ${y} Z" fill="${fill}"/>`;
       return `
         ${pt('pt-fb', 78, 100, fin(72, 98, 1, dark))}${pt('pt-fa', 130, 102, fin(122, 101, .95, dark))}
         <g class="pt pt-rock" style="transform-origin:100px 88px">
@@ -371,10 +371,10 @@ function body(type, c, a, o) {
         <path d="M151 86 L191 83.6" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
         <g fill="#FFFDF4" stroke="none"><path d="M155 85.6 q.6 3.6 2.4 5 q1.8 -1.8 2.2 -5.2 z"/><path d="M164 85 q.6 3.6 2.4 5 q1.8 -1.8 2.2 -5.2 z"/><path d="M173 84.6 q.6 3.6 2.4 5 q1.8 -1.8 2.2 -5.2 z"/><path d="M182 84 q.6 3 2.2 4.4 q1.6 -1.6 2 -4.6 z"/></g>
         ${fierceEye(163, 74, 6.8, shade(c, -20))}${ridge(163, 74, 6.8, spot)}
-        ${nostril(190, 74)}${cheek(150, 80)}`)}
+        ${nostril(190, 74)}`)}
         ${b.body.html}
         <path d="M84 64 C90 52 104 47 119 49 C113 54 111 58 112 62 C102 60 92 61 84 64 Z" fill="${a}"/></g>
-        ${pt('pt-fa', 72, 100, `<path d="M66 97 C62 111 51 122 33 128 C31 115 39 103 52 94 Z" fill="${c}"/>`)}${pt('pt-fb', 116, 103, fin(106, 102, 1.05, c))}`;
+        ${pt('pt-fa', 72, 100, `<path d="M67 99 C62 112 51 122 33 128 C31 115 39 103 51 94 C59 88 70 90 67 99 Z" fill="${c}"/>`)}${pt('pt-fb', 116, 103, fin(106, 102, 1.05, c))}`;
     }
 
     default:

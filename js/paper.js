@@ -43,9 +43,15 @@ export function points(d) {
 const areaOf = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a.x * b.y - b.x * a.y; }, 0) / 2;
 
 // 각 점의 바깥 방향(nx, ny)과 그 자리의 두께(w)
-function measure(p) {
+function measure(raw) {
+  if (areaOf(raw) < 0) raw.reverse();
+  // 긴 직선에도 점을 고르게 두어요: 그늘이 각지지 않아요
+  const p = [];
+  raw.forEach((a, i) => {
+    const b = raw[(i + 1) % raw.length], n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 3.5));
+    for (let k = 0; k < n; k++) p.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n });
+  });
   const N = p.length;
-  if (areaOf(p) < 0) p.reverse();
   const edge = p.map((a, i) => { const b = p[(i + 1) % N], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return [(b.y - a.y) / l, -(b.x - a.x) / l]; });
   p.forEach((a, i) => {
     let nx = 0, ny = 0;
@@ -102,52 +108,95 @@ const path = (all) => {
   return `${d}Z`;
 };
 
-// 관절 원 안으로: 조각 경계를 넘어간 그늘은 둥근 겹침 부분까지만 이어져요
-const inside = (q, o) => {
-  if (!o) return q;
-  const l = Math.hypot(q.x - o.x, q.y - o.y);
-  return l <= o.r ? q : { x: o.x + (q.x - o.x) * o.r / l, y: o.y + (q.y - o.y) * o.r / l };
+// 윤곽 안쪽 띠를 온몸에서 한 번만 재요: (dx, dy) 쪽을 보는 가장자리만 부드럽게 두꺼워져요
+// 돌려주는 값: [{ ids: 윤곽 점 번호, rim: 바깥 점, core: 안쪽 점 }]
+function bands(base, dx, dy, max, share, bias) {
+  const key = `${dx},${dy},${max},${share}`;
+  const kept = base.bands || (base.bands = {});
+  if (kept[key]) return kept[key];
+  const N = base.length, gap = (i, j) => Math.hypot(base[i].x - base[j].x, base[i].y - base[j].y);
+  let w = base.map((a) => Math.min(max * Math.max(0, (a.nx * dx + a.ny * dy - bias) / (1 - bias)), a.w * share));
+  // 굽은 곳에서 울퉁불퉁하지 않게 이웃과 고르고, 끝은 서서히 가늘어져요
+  for (let r = 0; r < 3; r++) w = w.map((v, i) => Math.min(v * 1.25, (w[(i + N - 1) % N] + v * 2 + w[(i + 1) % N]) / 4));
+  for (let r = 0; r < 2; r++) {
+    for (let i = 0; i < N; i++) { const j = (i + N - 1) % N; w[i] = Math.min(w[i], w[j] + gap(i, j) * .4); }
+    for (let i = N - 1; i >= 0; i--) { const j = (i + 1) % N; w[i] = Math.min(w[i], w[j] + gap(i, j) * .4); }
+  }
+  const start = w.findIndex((v) => v <= .15), out = [];
+  let ids = [];
+  const flush = () => {
+    if (ids.length > 2) {
+      let core = ids.map((i) => ({ x: base[i].x - base[i].nx * w[i], y: base[i].y - base[i].ny * w[i] }));
+      for (let r = 0; r < 3; r++) core = core.map((q, k) => { const a = core[k - 1], b = core[k + 1]; return a && b ? { x: (a.x + q.x * 2 + b.x) / 4, y: (a.y + q.y * 2 + b.y) / 4 } : q; });
+      out.push({ ids, rim: ids.map((i) => base[i]), core });
+    }
+    ids = [];
+  };
+  if (start >= 0) { for (let k = 0; k < N; k++) { const i = (start + k) % N; if (w[i] > .15) ids.push(i); else flush(); } flush(); }
+  return (kept[key] = out);
+}
+
+// 볼록한 관절 원으로 도형을 오려요 (Sutherland–Hodgman)
+const discClip = (poly, { x, y, r }) => {
+  const K = 20;
+  for (let k = 0; k < K && poly.length; k++) {
+    const t = 2 * Math.PI * k / K, nx = Math.cos(t), ny = Math.sin(t), side = (q) => (q.x - x) * nx + (q.y - y) * ny - r, out = [];
+    poly.forEach((a, i) => {
+      const b = poly[(i + 1) % poly.length], sa = side(a), sb = side(b);
+      if (sa <= 0) out.push(a);
+      if ((sa <= 0) !== (sb <= 0)) { const u = sa / (sa - sb); out.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }); }
+    });
+    poly = out;
+  }
+  return poly;
 };
-// 조각의 윤곽을 원래 몸의 윤곽에서 이어지는 줄로: [{ closed, list: [{ p, disc }] }]
-function strips(p) {
-  const N = p.length, first = p.findIndex((a, i) => !a.cap && p[(i + N - 1) % N].cap);
-  if (first < 0) return [{ closed: true, list: p.map((a) => ({ p: a })) }];
-  const out = [], base = p.base, M = base.length;
-  let run = null;
-  for (let k = 0; k <= N; k++) {
-    const i = (first + k) % N, a = p[i];
-    if (!a.cap && k < N) { if (!run) run = { from: p[(i + N - 1) % N].cap, list: [] }; run.list.push({ p: a }); continue; }
-    if (!run) continue;
-    const to = p[k === N ? (first + N - 1) % N : i].cap || a.cap;
-    const more = (start, step, disc) => { const r = []; for (let n = 0, j = start; n < 40; n++, j += step) { const q = base[((j % M) + M) % M]; if (Math.hypot(q.x - disc.x, q.y - disc.y) > disc.r * 1.6) break; r.push({ p: q, disc }); } return r; };
-    const A = run.list[0].p, B = run.list[run.list.length - 1].p;
-    out.push({ closed: false, list: [...more(Math.ceil(A.o) - 1, -1, run.from).reverse(), ...run.list, ...more(Math.floor(B.o) + 1, 1, to)] });
-    run = null;
+const discsOf = (p) => [...new Set(p.map((a) => a.cap).filter(Boolean))];
+// 조각이 가진 원래 윤곽의 구간: [시작 번호, 길이]
+function spans(p) {
+  const N = p.length, M = p.base.length, first = p.findIndex((a, i) => !a.cap && p[(i + N - 1) % N].cap);
+  if (first < 0) return null; // 나누지 않은 몸
+  const out = [];
+  for (let k = 0; k < N; k++) {
+    const a = p[(first + k) % N], prev = p[(first + k + N - 1) % N];
+    if (a.cap) continue;
+    if (prev.cap) out.push([a.o, 0]);
+    else { const l = out[out.length - 1]; l[1] = ((a.o - l[0]) % M + M) % M; }
   }
   return out;
 }
 
-// 윤곽 안쪽 띠: (dx, dy) 쪽을 보는 가장자리만 부드럽게 두꺼워져요
+// 온몸의 띠에서 이 조각 몫만: 가진 구간 + 관절 원에 겹치는 부분. 그래서 이은 자리가 보이지 않아요
 function band(p, dx, dy, max, share, bias = .12) {
+  const runs = bands(p.base, dx, dy, max, share, bias), own = spans(p), M = p.base.length;
+  const shape = (rim, core) => [...rim, ...[...core].reverse()];
+  if (!own) return runs.map(({ rim, core }) => path(shape(rim, core))).join('');
+  const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
   let out = '';
-  for (const { closed, list } of strips(p)) {
-    const N = list.length, w = list.map(({ p: a }) => Math.min(max * Math.max(0, (a.nx * dx + a.ny * dy - bias) / (1 - bias)), a.w * share));
-    // 끝이 뭉툭하게 끊기지 않게 서서히 가늘어져요
-    const ease = (i, j) => { w[i] = Math.min(w[i], w[j] + Math.hypot(list[i].p.x - list[j].p.x, list[i].p.y - list[j].p.y) * .45); };
-    for (let r = 0; r < (closed ? 2 : 1); r++) {
-      for (let i = closed ? 0 : 1; i < N; i++) ease(i, (i + N - 1) % N);
-      for (let i = closed ? N - 1 : N - 2; i >= 0; i--) ease(i, (i + 1) % N);
+  for (const { ids, rim, core } of runs) {
+    for (const [from, len] of own) {
+      const at = ids.map((i) => ((i - from) % M + M) % M); // 구간 시작에서 잰 자리
+      let R = [], C = [];
+      const flush = () => { if (R.length > 1) out += path(shape(R, C)); R = []; C = []; };
+      ids.forEach((_, k) => {
+        const v = at[k], q = k ? at[k - 1] : v;
+        if (k && v < q) { // 구간의 시작(번호 0)을 막 지났어요
+          const u = 1 - v / 1;
+          flush();
+          if (u > 0 && u < 1) { R.push(mix(rim[k - 1], rim[k], u)); C.push(mix(core[k - 1], core[k], u)); }
+        }
+        if (v <= len) { R.push(rim[k]); C.push(core[k]); }
+        else if (R.length) { const u = len - q; if (k && u > 0 && u < 1) { R.push(mix(rim[k - 1], rim[k], u)); C.push(mix(core[k - 1], core[k], u)); } flush(); }
+      });
+      flush();
     }
-    const start = closed ? w.findIndex((v) => v <= .15) : 0;
-    if (start < 0) continue;
-    let run = [];
-    const flush = () => {
-      if (run.length > 2) out += path([...run.map((i) => inside(list[i].p, list[i].disc)),
-        ...run.reverse().map((i) => { const { p: a, disc } = list[i]; return inside({ x: a.x - a.nx * w[i], y: a.y - a.ny * w[i] }, disc); })]);
-      run = [];
-    };
-    for (let k = 0; k < N; k++) { const i = (start + k) % N; if (w[i] > .15) run.push(i); else flush(); }
-    flush();
+    for (const disc of discsOf(p)) {
+      let a = -1;
+      for (let k = 0; k <= ids.length; k++) {
+        const near = k < ids.length && Math.hypot(rim[k].x - disc.x, rim[k].y - disc.y) < disc.r + max + 4;
+        if (near && a < 0) a = k;
+        if (!near && a >= 0) { if (k - a > 1) { const q = discClip(shape(rim.slice(a, k), core.slice(a, k)), disc); if (q.length > 2) out += path(q); } a = -1; }
+      }
+    }
   }
   return out;
 }
@@ -179,26 +228,49 @@ function cut(p, [x, y, angle]) {
   return { far: keep([...walk(A, B), ...cap(B)]), near: keep([...walk(B, A), ...cap(A)]), at: [+num(cx), +num(cy)] };
 }
 
-// 등을 따라 줄무늬나 점무늬
-function marks(p, kind, color) {
-  let len = 6, n = 0, out = '';
-  p.forEach((a, i) => {
-    const b = p[i + 1];
-    if (!b || a.cap || b.cap || a.ny > -.55 || a.w < 9) return;
+// 등을 따라 줄무늬나 점무늬: 역시 온몸에서 한 번만 놓고 조각에 나눠 줘요
+function marksOf(base, kind) {
+  const kept = base.marks || (base.marks = {});
+  if (kept[kind]) return kept[kind];
+  let len = 6, n = 0;
+  const out = [];
+  base.forEach((a, i) => {
+    const b = base[i + 1];
+    if (!b || a.ny > -.55 || a.w < 9) return;
     len += Math.hypot(b.x - a.x, b.y - a.y);
-    if (len < (kind === 'stripe' ? 11 : 9)) return;
+    if (len < (kind === 'stripe' ? 12 : 10)) return;
     len = 0; n++;
-    const tx = -a.ny, ty = a.nx;
+    const tx = -a.ny, ty = a.nx, at = (along, deep) => `${num(a.x + tx * along - a.nx * deep)} ${num(a.y + ty * along - a.ny * deep)}`;
+    let d;
     if (kind === 'stripe') {
-      const L = Math.min(a.w * .42, 16) * (n % 2 ? 1 : .66), h = 2.7, ex = a.x - a.nx * L + tx * 4, ey = a.y - a.ny * L + ty * 4;
-      out += `M${num(a.x - tx * h)} ${num(a.y - ty * h)}Q${num(a.x - a.nx * L * .6 - tx * 1.4)} ${num(a.y - a.ny * L * .6 - ty * 1.4)} ${num(ex)} ${num(ey)}Q${num(a.x - a.nx * L * .5 + tx * 4)} ${num(a.y - a.ny * L * .5 + ty * 4)} ${num(a.x + tx * h)} ${num(a.y + ty * h)}Z`;
+      const L = Math.min(a.w * .42, 16) * (n % 2 ? 1 : .66);
+      d = `M${at(-2.7, 0)}Q${at(-1.4, L * .6)} ${at(4, L)}Q${at(4, L * .5)} ${at(2.7, 0)}Z`;
     } else {
-      const s = Math.min(a.w * .1, [3.6, 2.2, 2.9][n % 3]), q = Math.min(a.w * [.2, .36, .13][n % 3], 13) + 2, cx = a.x - a.nx * q, cy = a.y - a.ny * q;
-      out += `M${num(cx - s * 1.35)} ${num(cy)}a${num(s * 1.35)} ${num(s)} 0 1 0 ${num(s * 2.7)} 0a${num(s * 1.35)} ${num(s)} 0 1 0 ${num(-s * 2.7)} 0Z`;
+      const s = Math.min(a.w * .1, [3.6, 2.2, 2.9][n % 3]), q = Math.min(a.w * [.2, .36, .13][n % 3], 13) + 2, x = a.x - a.nx * q, y = a.y - a.ny * q, X = s * 1.35, k = .55;
+      d = `M${num(x - X)} ${num(y)}C${num(x - X)} ${num(y - s * k)} ${num(x - X * k)} ${num(y - s)} ${num(x)} ${num(y - s)}C${num(x + X * k)} ${num(y - s)} ${num(x + X)} ${num(y - s * k)} ${num(x + X)} ${num(y)}C${num(x + X)} ${num(y + s * k)} ${num(x + X * k)} ${num(y + s)} ${num(x)} ${num(y + s)}C${num(x - X * k)} ${num(y + s)} ${num(x - X)} ${num(y + s * k)} ${num(x - X)} ${num(y)}Z`;
     }
+    out.push({ o: i, x: a.x, y: a.y, d });
   });
+  return (kept[kind] = out);
+}
+function marks(p, kind, color, own, bare) {
+  const parts = spans(p), M = p.base.length;
+  let out = '';
+  for (const m of marksOf(p.base, kind)) {
+    if (bare.some(([from, len]) => ((m.o - from) % M + M) % M <= len)) continue; // 얼굴에는 무늬가 없어요
+    if (own && (!parts || parts.some(([from, len]) => ((m.o - from) % M + M) % M <= len))) { out += m.d; continue; }
+    for (const disc of discsOf(p)) {
+      if (Math.hypot(m.x - disc.x, m.y - disc.y) > disc.r + 18) continue;
+      const q = discClip(points(m.d), disc);
+      if (q.length > 2) out += path(q);
+    }
+  }
   return out ? `<path d="${out}" fill="${color}" stroke="none" opacity=".8"/>` : '';
 }
+
+// 그늘은 큰 그림(form)에서 처음 쓸 때만 계산해요: 작은 목록 그림은 기다리지 않아요
+const lazy = [];
+const later = (make) => { let kept; lazy.push(() => (kept ??= make())); return `<!--${lazy.length - 1}-->`; };
 
 /* 몸 윤곽을 관절로 나눠요. cuts: { tail: [[x, y, 각도], …], head: […], jaw: [x, y, 각도] }
    돌려주는 조각마다 { html, at(돌아가는 축) }. 배 색·등무늬·그늘은 조각이 이어지도록 온몸에서 잰 두께로 그려요. */
@@ -220,19 +292,20 @@ export function split(d, cuts, { fill, belly, spot, mark = 'spot', bellyShare = 
       h.p = r.near; got.jaw = { p: r.far, at: r.at };
     }
     got.body = { p: body };
+    got.bare = [...got.head, ...(got.jaw ? [got.jaw] : [])].flatMap((h) => spans(h.p) || []);
     return got;
   });
   const draw = (o, key) => ({ at: o.at, html: once(`draw:${d}:${JSON.stringify(cuts)}:${key}:${fill}:${belly}:${spot}:${mark}:${bellyShare}`, () => {
     const under = band(o.p, 0, 1, 22, bellyShare, .3);
-    return `<path data-form d="${path(o.p)}" fill="${fill}"/>${under ? `<path d="${under}" fill="${belly}" stroke="none"/>` : ''}${/head|jaw/.test(key) || !mark ? '' : marks(o.p, mark, spot)}`
-      + `<!--${shadeOf(o.p)}-->`;
+    return `<path data-form d="${path(o.p)}" fill="${fill}"/>${under ? `<path d="${under}" fill="${belly}" stroke="none"/>` : ''}${mark ? marks(o.p, mark, spot, !/head|jaw/.test(key), cutUp.bare) : ''}`
+      + later(() => shadeOf(o.p));
   }) });
   return { body: draw(cutUp.body, 'body'), jaw: cutUp.jaw && draw(cutUp.jaw, 'jaw'),
     tail: cutUp.tail.map((o, i) => draw(o, `tail${i}`)), head: cutUp.head.map((o, i) => draw(o, `head${i}`)) };
 }
 
 // 색칠한 층에만: 숨겨 둔 그늘을 켜고, 나머지 도형에도 윤곽을 따라 빛과 그늘을 얹어요
-export const form = (html) => html.replace(/<!--([\s\S]*?)-->/g, '$1').replace(/<(path|rect)\b([^>]*)\/>/g, (all, tag, at) => {
+export const form = (html) => html.replace(/<!--(\d+)-->/g, (_, i) => lazy[i]()).replace(/<(path|rect)\b([^>]*)\/>/g, (all, tag, at) => {
   if (/\bdata-form|fill="(?:none|url)|stroke="none"|opacity=/.test(at)) return all;
   const v = (k) => +(at.match(new RegExp(`\\b${k}="([^"]*)"`))?.[1] || 0);
   let d = at.match(/\sd="([^"]*)"/)?.[1];

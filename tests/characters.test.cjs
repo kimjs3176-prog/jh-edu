@@ -150,3 +150,23 @@ test('사냥꾼은 매서운 눈, 초식 친구는 동그란 눈을 가진다', 
   for (const id of ['trex', 'spino', 'raptor', 'allo', 'carno', 'dilo', 'smilo', 'mosa']) assert.ok(amber(id), id);
   for (const d of DINOS.filter((x) => x.diet === 'plant')) assert.ok(!amber(d.id), d.id);
 });
+
+test('이은 자리: 그늘과 무늬가 온몸에서 이어지고 몸 밖으로 새지 않는다', async () => {
+  const { split, points } = await import('../js/paper.js');
+  const d = 'M6 86 C30 78 56 68 80 66 C96 60 112 60 124 66 L130 100 C96 104 36 92 6 86 Z';
+  const o = { fill: '#111', belly: '#222', spot: '#333', mark: 'stripe' };
+  const b = split(d, { tail: [[56, 81, 180]] }, o), whole = split(d, {}, o).body.html;
+  const area = (html, fill) => (html.match(new RegExp(`<path d="([^"]*)" fill="${fill}"`))?.[1] || '').split(/(?=M)/).filter(Boolean)
+    .reduce((sum, one) => { const p = points(one); return sum + Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q.x * r.y - r.x * q.y; }, 0) / 2); }, 0);
+  // 두 조각의 배 색을 더하면 온몸의 배 색 이상(관절에서 겹치는 만큼만 더)이어야 해요
+  const sum = area(b.body.html, '#222') + area(b.tail[0].html, '#222'), all = area(whole, '#222');
+  assert.ok(all > 50 && sum >= all * .97 && sum < all * 2, `${sum} / ${all}`);
+  const [{ DINOS }, { dinoSVG }] = await project;
+  for (const x of DINOS) {
+    const svg = dinoSVG(x.type, x);
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity/, x.ko);
+    for (const m of svg.matchAll(/ d="(M[^"]+)"[^>]*stroke="none"/g)) for (const one of m[1].split(/(?=M)/)) for (const q of points(one)) {
+      assert.ok(q.x > -12 && q.x < 210 && q.y > -8 && q.y < 156, `${x.ko} ${q.x},${q.y}`);
+    }
+  }
+});
