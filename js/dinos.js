@@ -35,6 +35,24 @@ const eye = (x, y, r0 = 7.5) => {
     <path d="M${x - r * 1.04} ${y - r * .1} Q${x + r * .06} ${y - r * 1.82} ${x + r * 1.02} ${y - r * .22}" fill="none" stroke="${INK}" stroke-width="${r * .2}" stroke-linecap="round"/>
   </g>`;
 };
+// 사냥꾼의 눈: 호박색 눈동자에 길쭉한 동공, 코 쪽으로 내려온 두툼한 눈두덩. 무섭기보다 늠름하게, 반짝임은 남겨요
+const fierceEye = (x, y, r0, skin) => {
+  const r = r0 * 1.14, at = (dx, dy) => `${(x + r * dx).toFixed(1)} ${(y + r * dy).toFixed(1)}`;
+  return `
+  <g class="dino-eye">
+    <ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r}" fill="#FFF6DC"/>
+    <g class="dino-pupil" stroke="none">
+      <ellipse cx="${x + r * .2}" cy="${y + r * .16}" rx="${r * .68}" ry="${r * .72}" fill="#C9781F"/>
+      <ellipse cx="${x + r * .2}" cy="${y + r * .32}" rx="${r * .5}" ry="${r * .46}" fill="#F6B93B"/>
+      <ellipse cx="${x + r * .24}" cy="${y + r * .16}" rx="${r * .27}" ry="${r * .58}" fill="${INK}"/>
+      <circle cx="${x + r * .02}" cy="${y + r * .02}" r="${r * .17}" fill="#fff"/>
+    </g>
+    <path d="M${at(-1.16, -.74)} Q${at(-.7, -1.32)} ${at(.1, -1.28)} Q${at(1.1, -1.1)} ${at(1.26, -.14)} Q${at(.35, -.52)} ${at(-1.16, -.74)} Z" fill="${skin}" stroke="none"/>
+    <path d="M${at(-1.16, -.74)} Q${at(.35, -.52)} ${at(1.26, -.14)}" fill="none" stroke="${INK}" stroke-width="${(r * .23).toFixed(1)}" stroke-linecap="round"/>
+  </g>`;
+};
+// 눈 위의 뼈 능선
+const ridge = (x, y, r, fill) => `<path d="M${x - r * 1.5} ${y - r * 1.05} Q${x - r * .5} ${y - r * 1.75} ${x + r * .6} ${y - r * 1.2} Q${x + r * 1.4} ${y - r * .75} ${x + r * 1.65} ${y + r * .02} Q${x + r * .4} ${y - r * .75} ${x - r * 1.5} ${y - r * 1.05} Z" fill="${fill}" stroke="none"/>`;
 const cheek = (x, y) => `<g stroke="none">
     <ellipse cx="${x}" cy="${y}" rx="5.5" ry="3.2" fill="#EF8D81" opacity=".58"/>
     <path d="M${x - 2.9} ${y - .4} q2.7 -1.7 5.6 -.2 q-2 1.5 -5.6 .2Z" fill="#FFBAA0" opacity=".55"/>
@@ -95,9 +113,8 @@ function body(type, c, a, o) {
         <g class="pt pt-head" style="transform-origin:${b.head[0].at[0]}px ${b.head[0].at[1]}px">${horns}${mouth('M148 52 L177 53 L174 61 L149 62 Z', 164, 60)}${on('pt-jaw', b.jaw)}${b.head[0].html}
         <path d="M152 54.5 L180 52.5" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
         <g fill="#FFFDF4" stroke="none"><path d="M154.5 54 q.6 3.6 2.6 5.4 q2 -2 2.4 -5.8 z"/><path d="M162.5 53.6 q.6 3.6 2.6 5.4 q2 -2 2.4 -5.8 z"/><path d="M170.5 53 q.6 3.4 2.5 5 q1.9 -1.9 2.3 -5.4 z"/></g>
-        ${eye(164, 33)}
-        <path d="M154 21.5 C160 17 169 18 173 22" fill="none" stroke="${spot}" stroke-width="3" stroke-linecap="round"/>
-        ${nostril(187, 32)}${cheek(177, 45)}</g>
+        ${fierceEye(164, 34, 7.6, shade(c, -20))}${ridge(164, 34, 7.6, spot)}
+        ${nostril(187, 32)}</g>
         ${b.body.html}${bumps}</g>
         <g class="pt pt-lb" style="transform-origin:100px 86px">${knee('M92 82 C114 78 122 102 110 116 L112 134 C112 139 100 140 98 138 L96 120 C82 114 78 92 92 82 Z', 103, 117, c, `<path d="M98 135 h18 c4 0 4 5 0 5 h-18 z" fill="${c}"/>${toes(99, 139, 16)}`)}</g>
         <g class="pt pt-rock" style="transform-origin:92px 86px"><g class="pt pt-arm" style="transform-origin:134px 87px"><path d="M130 83 C140 82 147 89 147 97 C145 99.5 142 99 141 96.5 C140 92.5 136 91 130 91 Z" fill="${dark}"/></g></g>`;
@@ -136,9 +153,9 @@ function body(type, c, a, o) {
         ${pt('pt-la', 96, 80, hind(98, dark))}
         <g class="pt pt-rock" style="transform-origin:104px 80px">${on('pt-tail', b.tail[0], on('pt-tail2', b.tail[1], tailTuft))}
         ${on('pt-head', b.head[0], `${headTuft}${crest}${mouth}
-        ${eye(168, 38, 6)}
-        <path d="M160 30 C165 26.5 171 27 175 30" fill="none" stroke="${spot}" stroke-width="2.6" stroke-linecap="round"/>
-        ${nostril(189, 40)}${beak ? cheek(164, 46.5) : cheek(177, 44)}`)}
+        ${o.variant === 'raptor' ? fierceEye(168, 38, 6.2, shade(c, -20)) + ridge(168, 38, 6.2, spot) : `${eye(168, 38, 6)}
+        <path d="M160 30 C165 26.5 171 27 175 30" fill="none" stroke="${spot}" stroke-width="2.6" stroke-linecap="round"/>`}
+        ${nostril(189, 40)}${beak ? cheek(164, 46.5) : ''}`)}
         ${b.body.html}
         <g class="pt pt-arm" style="transform-origin:127px 77px"><path d="M126 80 C133 88 137 95 135 101 C130 97 126 91 122 84 Z" fill="${a}"/><path d="M130 82 C137 88 141 94 140 100 C135 97 130 92 126 85 Z" fill="${shade(a, 18)}"/>
         <path d="M127 74 C135 78 141 84 145 91 C147 94 145 96 142 94 C138 89 133 85 125 81 Z" fill="${c}"/>
@@ -259,7 +276,7 @@ function body(type, c, a, o) {
         <path d="M180 88 C181 98 182 106 186 114 C188 106 188 96 186 88 Z" fill="${CREAM}"/>
         <path d="M188 87 C189 96 190 103 193 110 C195 103 195 94 193 87 Z" fill="${CREAM}"/>
         <path d="M192 74 C195 73 198 75 197 78 C195 80 192 79 192 74 Z" fill="${INK}" stroke="none"/>
-        ${eye(170, 66, 6.4)}
+        ${fierceEye(170, 66.5, 6.4, shade(c, -20))}
         ${line('M184 84 C186 86 189 86 191 84', 1.8)}
         <g stroke="${shade(c, -30)}" stroke-width="1.6" stroke-linecap="round" opacity=".6" fill="none"><path d="M156 62 l-4 -6"/><path d="M162 58 l-2 -7"/></g>
         ${cheek(166, 80)}</g></g>`;
@@ -354,7 +371,7 @@ function body(type, c, a, o) {
         ${pt('pt-head', b.head[0].at[0], b.head[0].at[1], `${mouth('M148 84 L188 83 L184 91 L149 93 Z', 170, 90)}${on('pt-jaw', b.jaw, `<g fill="#FFFDF4" stroke="none"><path d="M158 91 l2.4 -4 l2.4 4.2 z"/><path d="M168 91.4 l2.4 -4 l2.4 4 z"/><path d="M178 91 l2.2 -3.8 l2.4 3.4 z"/></g>`)}${b.head[0].html}
         <path d="M151 86 L191 83.6" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
         <g fill="#FFFDF4" stroke="none"><path d="M155 85.6 q.6 3.6 2.4 5 q1.8 -1.8 2.2 -5.2 z"/><path d="M164 85 q.6 3.6 2.4 5 q1.8 -1.8 2.2 -5.2 z"/><path d="M173 84.6 q.6 3.6 2.4 5 q1.8 -1.8 2.2 -5.2 z"/><path d="M182 84 q.6 3 2.2 4.4 q1.6 -1.6 2 -4.6 z"/></g>
-        ${eye(163, 73, 6.8)}
+        ${fierceEye(163, 74, 6.8, shade(c, -20))}${ridge(163, 74, 6.8, spot)}
         ${nostril(190, 74)}${cheek(150, 80)}`)}
         ${b.body.html}
         <path d="M84 64 C90 52 104 47 119 49 C113 54 111 58 112 62 C102 60 92 61 84 64 Z" fill="${a}"/></g>
