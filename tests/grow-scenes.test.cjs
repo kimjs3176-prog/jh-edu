@@ -44,11 +44,9 @@ test('둥지와 기존 포유류의 굴을 구분하고 수면 중에는 밤 장
   const nest = habitatSVG({stage:0});
   assert.match(nest, /\bclass="grow-habitat/);
   assert.match(nest, /aria-hidden="true"/);
-  assert.match(nest, /\bhabitat-nest\b/);
   assert.doesNotMatch(nest, /\bhabitat-den\b|\bhabitat-moon\b/);
   const den = habitatSVG({stage:0,inDen:true});
   assert.match(den, /\bhabitat-den\b/);
-  assert.doesNotMatch(den, /\bhabitat-nest\b/);
   const night = habitatSVG({stage:3,sleeping:true});
   assert.match(night, /\bhabitat-moon\b/);
   assert.match(night, /\bhabitat-firefly\b/);
@@ -65,4 +63,17 @@ test('성장 단계 보상 꽃과 공사 중 자재 위치가 달라진다', asy
     assert.equal(floorsIn(svg),9);
   }
   assert.doesNotMatch(constructionSVG({floors:10,done:true}),/tower-crane/);
+});
+
+test('둥지 속 알은 친구의 색을 얼룩으로 보여 주고, 모르는 그림 문자는 그대로 둔다', async () => {
+  const { eggArt, nestBack, nestFront, glyph } = await import('../js/icons.js');
+  assert.match(eggArt('#123456'), /class="egg-shell"/);
+  assert.match(eggArt('#123456'), /fill="#123456"/);
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
+  for (const [, id] of (eggArt('#000') + nestBack + nestFront).matchAll(/url\(#([\w-]+)\)/g))
+    assert.ok(html.includes(`id="${id}"`), `${id} is defined in index.html`);
+  assert.match(glyph('🍖'), /^<svg class="ico-art"/);
+  assert.equal((glyph('⭐⭐⭐').match(/<svg/g) || []).length, 3);
+  assert.equal(glyph('🚚'), '🚚');
+  assert.equal(glyph(undefined), '');
 });

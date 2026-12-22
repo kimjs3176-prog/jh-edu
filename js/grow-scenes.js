@@ -18,14 +18,7 @@ const pebbles = (night) => `<g class="habitat-pebbles" fill="${night ? '#8794AE'
 
 const twinkle = (cx, cy, fill) => `<path d="M${cx} ${cy - 4}q1 3 4 4q-3 1-4 4q-1-3-4-4q3-1 4-4Z" fill="${fill}"/>`;
 
-const nest = `<g class="habitat-nest">
-  <path d="M122 266Q134 249 200 246Q263 246 279 264Q266 283 198 285Q137 282 122 266Z" fill="#E0B47F"/>
-  <path d="M134 264Q156 254 202 254Q240 253 266 263Q247 273 203 274Q154 274 134 264Z" fill="#AD7759"/>
-  <path d="M120 267Q144 281 201 281Q253 281 282 264Q275 287 206 290Q141 292 120 267Z" fill="#C38C63" stroke="#9D694E" stroke-width="1.5"/>
-  <path d="M135 268Q159 283 208 280M157 279Q203 290 263 274M145 258Q167 251 182 251M221 251Q254 252 267 262" fill="none" stroke="#F9D898" stroke-width="2.3" stroke-linecap="round"/>
-  <path d="M128 270l-13-7m39 17l-11 4m92-1l17-3m17-11l14-9" fill="none" stroke="#EAC089" stroke-width="2.5" stroke-linecap="round"/>
-</g>`;
-
+// 둥지는 알과 함께 그려요(js/icons.js의 nestBack·nestFront)
 const den = `<g class="habitat-den">
   <path d="M104 277Q109 265 136 263Q145 245 178 245Q194 230 221 243Q252 242 263 259Q287 264 293 277Q224 293 104 277Z" fill="#AF958B"/>
   <path d="M125 279Q164 263 202 266Q244 264 275 279Q231 293 125 279Z" fill="#D7B499"/>
@@ -49,7 +42,7 @@ export const habitatSVG = ({ flowers = 0, stage = 0, sleeping = false, inDen = f
       <path d="M0 289Q66 271 128 284Q216 306 281 281Q352 269 400 288V300H0Z" fill="${night ? '#667293' : '#DCE0AF'}" opacity=".72"/>
       <path d="M16 287l11-3m10 0 10-2m239 10 12-2m10-1 13-3m42-6 9 1" fill="none" stroke="${night ? '#BBC7D6' : '#FAEFD0'}" opacity=".56" stroke-width="1.7" stroke-linecap="round"/>
     </g>
-    ${age === 0 ? `<g opacity="${night ? '.55' : '1'}">${inDen ? den : nest}</g>` : ''}
+    ${age === 0 && inDen ? `<g opacity="${night ? '.55' : '1'}">${den}</g>` : ''}
     ${pebbles(night)}
     ${meadow(flowers, night)}
     ${fern(45, 276, 1, night ? '#809BA1' : '#8EAD74', night ? '#A0B5AC' : '#6F955F')}

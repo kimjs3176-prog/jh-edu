@@ -1,3 +1,4 @@
+import { glyph } from './icons.js';
 // Pose and prop choreography for the existing paper-cutout rig; never writes game state.
 const snouts = {
   theropod: [171,55,13], raptor:[181,48,10], pachy:[178,59,10], hadro:[188,51,9],
@@ -53,7 +54,7 @@ export function setupDinoCare(stage, pet, bi, reduced) {
   const later = (fn, time) => timers.push(setTimeout(fn,time));
   const mark = (kind,phase,k,e,ico) => {
     stage.dataset.dinoCommand = kind; stage.dataset.dinoBeat = phase;
-    caption.innerHTML = `<span class="dino-care-token" aria-hidden="true">${ico}</span>${bi(k,e)}`;
+    caption.innerHTML = `<span class="dino-care-token" aria-hidden="true">${glyph(ico)}</span>${bi(k,e)}`;
   };
   const node = (name,x,y,size) => {
     const e = document.createElement('span'); e.className = 'dino-care-prop';

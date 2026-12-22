@@ -1,6 +1,7 @@
 // 공룡 지구: 지구를 돌려서 친구들의 뼈가 발견된 곳으로 여행해요.
 // Three.js는 이 화면에 들어올 때만 불러와요(첫 화면이 무거워지지 않게).
 // WebGL을 못 쓰는 기기에서는 같은 그림을 펼친 지도로 보여 줘요.
+import { glyph } from './icons.js';
 import { LAND } from './globe-land.js';
 
 // 뼈(화석)가 처음 또는 많이 발견된 곳. 지금 지도의 위치예요.
@@ -135,7 +136,7 @@ export function mountGlobe(root, { store, bi, speak, sfx, reduced, art, dino, gu
       <div class="globe-dinos">${p.dinos.length ? p.dinos.map((id) => {
         const d = dino(id);
         return `<button type="button" class="globe-dino" data-dino="${id}" style="--tone:${d.color}">${art(d)}${bi(d.ko, d.en)}</button>`;
-      }).join('') : '<span class="globe-foot" aria-hidden="true">🐾</span>'}</div>`;
+      }).join('') : '<span class="globe-foot" aria-hidden="true">' + glyph('🐾') + '</span>'}</div>`;
     card.classList.remove('is-in'); void card.offsetWidth; card.classList.add('is-in');
     const first = !visited().includes(p.id);
     if (first) { store.addUnique('globe', p.id, 1); sfx.correct(); } else sfx.pop();

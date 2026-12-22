@@ -3,6 +3,7 @@
 // 2) 빈 곳을 콕: 누른 자리에 발자국·나뭇잎·꽃(톱니·볼트)이 톡톡 튀어요.
 // 3) 색종이: 라운드를 끝내거나 새 스티커·레벨 업처럼 큰일이 있을 때 위에서 쏟아져요.
 // 모두 배경 뒤쪽이거나 잠깐이라 놀이를 가리지 않고, '동작 줄이기'에서는 움직이지 않아요.
+import { glyph } from './icons.js';
 import { DINOS, VEHICLES } from './data.js';
 import { dinoSVG } from './dinos.js';
 import { vehicleSVG } from './trucks.js';
@@ -57,7 +58,7 @@ export function tapFun(e, theme, screen) {
   const x = e.clientX, y = e.clientY;
   const stamp = document.createElement('span');
   stamp.className = 'tap-stamp';
-  stamp.textContent = theme === 'truck' ? '🚧' : '🐾';
+  stamp.innerHTML = theme === 'truck' ? '🚧' : glyph('🐾');
   stamp.style.left = `${x}px`; stamp.style.top = `${y}px`;
   layer.appendChild(stamp);
   if (reduced()) {
@@ -71,7 +72,7 @@ export function tapFun(e, theme, screen) {
   for (let i = 0; i < 3; i++) {
     const b = document.createElement('span');
     b.className = 'tap-bit';
-    b.textContent = bits[i % bits.length];
+    b.innerHTML = glyph(bits[i % bits.length]);
     b.style.left = `${x}px`; b.style.top = `${y}px`;
     layer.appendChild(b);
     const ang = -Math.PI / 2 + (i - 1) * .54, d = 34 + i * 8;
@@ -101,8 +102,10 @@ export function confetti(n = 70) {
     const x = Math.random() * W, drift = (Math.random() - .5) * 160, spin = (Math.random() - .5) * 1080;
     c.style.left = `${x}px`;
     c.style.background = CONFETTI[i % CONFETTI.length];
+    // 종이 조각 사이에 동그라미와 별이 섞여 내려요
     if (i % 4 === 0) c.style.borderRadius = '50%';
     c.style.width = `${8 + Math.random() * 8}px`; c.style.height = `${10 + Math.random() * 10}px`;
+    if (i % 4 === 2) { c.className = 'is-star'; c.style.width = c.style.height = `${18 + Math.random() * 10}px`; }
     layer.appendChild(c);
     c.animate([{ transform: 'translate(0, -40px) rotate(0deg)', opacity: 1 },
       { transform: `translate(${drift * .6}px, ${H * .55}px) rotate(${spin * .6}deg)`, opacity: 1, offset: .6 },

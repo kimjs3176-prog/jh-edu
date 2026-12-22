@@ -22,17 +22,22 @@
   <link rel="stylesheet" href="css/build-motion.css">
   <link rel="stylesheet" href="css/build-structure.css">
   <link rel="stylesheet" href="./css/dino-care-motion.css">
+  <link rel="stylesheet" href="css/visual-upgrade.css">
 </head>
 <body>
   <!-- 종이 오리기 효과: 그림 조각마다 살짝 그림자를 줘서 종이를 겹쳐 붙인 것처럼 보여요 -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <defs>
       <filter id="paper-cut" filterUnits="userSpaceOnUse" x="-40" y="-40" width="300" height="240" color-interpolation-filters="sRGB">
-        <feDropShadow dx="0" dy="1.6" stdDeviation="1.1" flood-color="#1F2D3A" flood-opacity=".26"/>
+        <feDropShadow dx="0" dy="2.4" stdDeviation="1.5" flood-color="#3E2A1E" flood-opacity=".3"/>
       </filter>
       <filter id="paper-layer" filterUnits="userSpaceOnUse" x="-60" y="-60" width="540" height="460" color-interpolation-filters="sRGB">
-        <feDropShadow dx="0" dy="-1.2" stdDeviation=".6" flood-color="#1F2D3A" flood-opacity=".2"/>
+        <feDropShadow dx="0" dy="-1.2" stdDeviation=".6" flood-color="#3E2A1E" flood-opacity=".2"/>
       </filter>
+      <!-- 알과 둥지의 입체감 (js/icons.js) -->
+      <radialGradient id="egg-shell-v2" cx="38%" cy="30%" r="72%"><stop offset="0" stop-color="#FFFDF5"/><stop offset=".48" stop-color="#FBF0D3"/><stop offset=".88" stop-color="#E9D6AD"/><stop offset="1" stop-color="#D8BF90"/></radialGradient>
+      <linearGradient id="nest-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BA8B5B"/><stop offset="1" stop-color="#8A5E36"/></linearGradient>
+      <linearGradient id="nest-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#88BA78"/><stop offset="1" stop-color="#4D8A56"/></linearGradient>
     </defs>
   </svg>
   <main id="app" aria-live="off"></main>

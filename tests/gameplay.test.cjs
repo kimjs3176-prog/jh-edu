@@ -6,6 +6,7 @@ const { test } = require('node:test');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
 const scenes = () => fs.readFileSync(path.join(__dirname, '../js/grow-scenes.js'), 'utf8').replace(/^export\s+/gm, '');
+const icons = () => fs.readFileSync(path.join(__dirname, '../js/icons.js'), 'utf8').replace(/^export\s+/gm, '');
 const between = (a, b) => {
   const start = source.indexOf(a), end = source.indexOf(b, start + a.length);
   assert.ok(start >= 0 && end > start, `Cannot locate ${a}`);
@@ -168,7 +169,7 @@ function harness(state = {}, fraction = 0, { truck = false, reduced = false } = 
     dinoById: (id) => dinos.find((d) => d.id === id),
   });
   vm.runInContext([
-    scenes(),
+    icons(), scenes(),
     between('const EGG_FRIENDS =', '// 탭이나 화면을 바꾸면'),
     between('const shuffle =', 'const dinoById ='),
     between('const soundChoice =', 'function header('),

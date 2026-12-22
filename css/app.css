@@ -545,7 +545,8 @@ svg { display: block; }
 /* ---------- 마우스가 있는 기기에서만 hover 반응 (web-design-guidelines) ---------- */
 @media (hover: hover) and (pointer: fine) {
   .tile, .letter, .number, .opt, .chip, .btn-pill, .btn-round, .strip-item, .say, .sticker[data-i] { transition: transform 160ms var(--ease-out), filter 160ms ease; }
-  .tile:hover, .letter:hover, .number:hover, .opt:not(:disabled):hover, .chip:hover, .btn-pill:hover, .btn-round:hover, .strip-item:hover, .say:hover, .sticker[data-i]:hover { filter: brightness(1.04); transform: translateY(-2px); }
+  /* 위로 띄우면 아래 가장자리에서 버튼이 달아났다 돌아오기를 되풀이해요. 제자리에서 살짝 커져요 */
+  .tile:hover, .letter:hover, .number:hover, .opt:not(:disabled):hover, .chip:hover, .btn-pill:hover, .btn-round:hover, .strip-item:hover, .say:hover, .sticker[data-i]:hover { filter: brightness(1.04); transform: scale(1.02); }
 }
 .quiz-q, .end-title, .celebrate-title { text-wrap: balance; }
 

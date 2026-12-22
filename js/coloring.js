@@ -1,4 +1,5 @@
 // Original, inline storybook drawings: no request, font or asset is needed to color a page.
+import { glyph } from './icons.js';
 import { store } from './store.js';
 
 export const PAINT_COLORS = [
@@ -181,7 +182,7 @@ export function mountColoring(container, { truck = false, announce = () => {}, t
     <h2 class="paint-title" tabindex="-1"></h2></div>
     <button type="button" class="paint-hint-btn"><span aria-hidden="true">💡</span>${bi('색칠 힌트', 'Color idea')}</button></header>
     <p class="paint-instructions">${bi('색을 고르고 그림을 톡 눌러요.', 'Pick a color, then tap the picture.')}</p>
-    <div class="paint-book" aria-label="그림 고르기 / Choose a picture">${pages.map((p) => `<button type="button" data-paint-page="${p.id}" aria-pressed="false"><span aria-hidden="true">${p.icon}</span>${bi(p.ko, p.en)}</button>`).join('')}</div>
+    <div class="paint-book" aria-label="그림 고르기 / Choose a picture">${pages.map((p) => `<button type="button" data-paint-page="${p.id}" aria-pressed="false"><span aria-hidden="true">${glyph(p.icon)}</span>${bi(p.ko, p.en)}</button>`).join('')}</div>
     <div class="paint-work"><div class="paint-page"></div>
     <div class="paint-tools">
       <h3>${bi('물감 고르기', 'Pick a color')}</h3>

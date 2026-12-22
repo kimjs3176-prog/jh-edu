@@ -1,3 +1,4 @@
+import { glyph } from './icons.js';
 // Layered scenery shared by the playroom and flight. No external image requests.
 const repeat = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('');
 const cloud = '<path fill="#fffef3" d="M0 0Q-5-15 12-15C8-40 49-47 54-20Q80-27 82-10Q101-12 101 0Z"/>';
@@ -146,8 +147,8 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
     album.hidden = true;
     const word = index === 0 ? item.ko : item.en;
     guide.innerHTML = `<span class="air-clue">${index === 2
-      ? item.icon.repeat(count)
-      : item.icon + ' <strong><b>' + word[0] + '</b>' + word.slice(1) + '</strong>'}</span>
+      ? glyph(item.icon.repeat(count))
+      : glyph(item.icon) + ' <strong><b>' + word[0] + '</b>' + word.slice(1) + '</strong>'}</span>
       ${bi(...labels[index])}`;
     find('.air-route').innerHTML = stops.map((_,i)=>`<span class="${i<index?'past':i===index?'here':''}">${i<index?'★':i+1}</span>`).join('');
     docks.innerHTML = stops[index].options.map((v,i)=>`<button class="dock" data-value="${v}" style="--i:${i}"><strong>${v}</strong>${pad}</button>`).join('');
@@ -170,7 +171,7 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
     const stamps = flightStamps(store.get());
     album.innerHTML = `<h2>${bi('하늘 여행 도장 ' + stamps.length + ' / ' + cargo.length, 'Sky stamps')}</h2>
       <div class="air-stamps">${cargo.map(o=>stamps.includes(o.id)?
-        `<button class="${earned && o===item?'new-stamp':''}" data-stamp="${o.id}"><span>${o.icon}</span>${bi(o.ko,o.en)}</button>`:
+        `<button class="${earned && o===item?'new-stamp':''}" data-stamp="${o.id}"><span>${glyph(o.icon)}</span>${bi(o.ko,o.en)}</button>`:
         '<span class="empty-stamp" aria-hidden="true">?</span>').join('')}</div>
       <div class="air-actions"><button class="btn-pill" data-fly>${bi('또 떠나요','Fly again')}</button>
       <a class="btn-pill btn-pill--ghost" href="#/grow">${bi('돌보러 가기','Visit my friend')}</a></div>`;

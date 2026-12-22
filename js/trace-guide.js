@@ -1,3 +1,4 @@
+import { glyph } from './icons.js';
 // Handwriting paths in a 100 × 100 practice square. Each inner array is one pen stroke.
 const circle = [[50, 20], [36, 22], [24, 32], [20, 50], [24, 68], [37, 78], [50, 80], [63, 78], [76, 68], [80, 50], [76, 32], [64, 22], [50, 20]];
 const C = [[78, 29], [65, 19], [49, 17], [32, 24], [21, 36], [17, 50], [21, 65], [32, 77], [49, 83], [65, 80], [78, 70]];
@@ -173,7 +174,7 @@ export function mountGuidedWriting(root, { bi, cardFor, pronounce, store, sfx, r
   };
   const menu = () => {
     const x = cardFor(group, ch);
-    word.innerHTML = `<span class="write-glyph" aria-hidden="true">${ch}</span>${x.pic}${bi(x.ko, x.en)}`;
+    word.innerHTML = `<span class="write-glyph" aria-hidden="true">${ch}</span>${glyph(x.pic)}${bi(x.ko, x.en)}`;
     word.setAttribute('aria-label', `${x.ko} 듣기 / Listen to ${x.en}`);
     row.innerHTML = keys().map(value => `<button type="button" class="chip ${store.get().traced.includes(value) ? 'is-done' : ''} ${value === ch ? 'is-on' : ''}" data-write-letter="${value}" aria-pressed="${value === ch}" lang="${group === 'en' ? 'en' : 'ko'}">${value}</button>`).join('');
     $$('[data-write-letter]').forEach(button => {

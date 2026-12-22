@@ -10,6 +10,7 @@ import { makeBuildMotion } from './build-motion.js';
 import { constructionPart, mountBuildingGuide } from './build-structure.js';
 import { ENGLISH_LEVELS, englishLevel, englishPreference, englishChoices } from './english.js';
 import { say, ko, en, sfx, music, stopAll } from './audio.js';
+import { glyph, eggArt, nestBack, nestFront } from './icons.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate, updating } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
@@ -89,7 +90,7 @@ function pic(p, cls = '') {
     const d = dinoById(p.slice(5));
     return `<span class="pic pic--dino ${cls}">${dinoSVG(d.type, { ...d, label: d.ko })}</span>`;
   }
-  return `<span class="pic pic--emoji ${cls}" aria-hidden="true">${p}</span>`;
+  return `<span class="pic pic--emoji ${cls}" aria-hidden="true">${glyph(p)}</span>`;
 }
 
 const bilingual = (koText, enText, tag = 'span') =>
@@ -439,7 +440,7 @@ screens.home = () => {
       </div>
     <div class="home-stories">
     <button type="button" class="home-adventure" data-adventure>
-      <span aria-hidden="true">${isTruck() ? '🏗️' : '🥚'}</span>${bilingual('짧은 모험', 'A little adventure')}${ICON.next}
+      <span aria-hidden="true">${isTruck() ? '🏗️' : glyph('🥚')}</span>${bilingual('짧은 모험', 'A little adventure')}${ICON.next}
     </button>
       <a href="#/english" class="home-adventure home-english">
         <span aria-hidden="true">📖</span>${bilingual('영어 그림책', 'Story · ' + englishLevel(s).age)}${ICON.next}
@@ -713,14 +714,14 @@ screens.book = () => {
           <button class="say say--en" data-say="en"><span lang="en">${d.en}</span>${ICON.speaker}</button>
         </h2>
         <ul class="facts">
-          <li><span class="fact-pic" aria-hidden="true">${diet.pic}</span>${bilingual(diet.ko, diet.en)}</li>
-          <li><span class="fact-pic" aria-hidden="true">📏</span>${d.type === 'ptero' ? bilingual(`날개 ${d.size}`, `${d.size} wings`) : bilingual(`길이 ${d.size}`, `${d.size} long`)}</li>
+          <li><span class="fact-pic" aria-hidden="true">${glyph(diet.pic)}</span>${bilingual(diet.ko, diet.en)}</li>
+          <li><span class="fact-pic" aria-hidden="true">${glyph('📏')}</span>${d.type === 'ptero' ? bilingual(`날개 ${d.size}`, `${d.size} wings`) : bilingual(`길이 ${d.size}`, `${d.size} long`)}</li>
         </ul>
         <p class="fact-text">${bilingual(d.koFact, d.enFact)}</p>
         <div class="feed">
           <p class="feed-q">${bilingual('나한테 먹이를 줘요!', 'Feed me!')}</p>
           <div class="feed-row">${Object.entries(FOOD).map(([k, f]) =>
-            `<button class="food" data-food="${k}" aria-label="${f.ko}, ${f.en}"><span class="food-pic" aria-hidden="true">${f.pic}</span>${bilingual(f.ko, f.en)}</button>`).join('')}</div>
+            `<button class="food" data-food="${k}" aria-label="${f.ko}, ${f.en}"><span class="food-pic" aria-hidden="true">${glyph(f.pic)}</span>${bilingual(f.ko, f.en)}</button>`).join('')}</div>
         </div>
       </div>`;
     if (dir) { card.classList.remove('slide-l', 'slide-r'); void card.offsetWidth; card.classList.add(dir > 0 ? 'slide-l' : 'slide-r'); }
@@ -1927,7 +1928,7 @@ screens.baby = () => {
   const el = h(`<section class="screen baby">
     ${header('아기 놀이', 'Baby play', '#E86FA0')}
     <div class="seg seg--icons" role="tablist">
-      <button role="tab" aria-selected="true" data-tab="egg"><span class="seg-ico" aria-hidden="true">${isTruck() ? '📦' : '🥚'}</span>${isTruck() ? bilingual('상자 열기', 'Open') : bilingual('알 깨기', 'Hatch')}</button>
+      <button role="tab" aria-selected="true" data-tab="egg"><span class="seg-ico" aria-hidden="true">${isTruck() ? '📦' : glyph('🥚')}</span>${isTruck() ? bilingual('상자 열기', 'Open') : bilingual('알 깨기', 'Hatch')}</button>
       <button role="tab" aria-selected="false" data-tab="color"><span class="seg-ico" aria-hidden="true">🎨</span>${bilingual('색깔', 'Colors')}</button>
       <button role="tab" aria-selected="false" data-tab="paint"><span class="seg-ico" aria-hidden="true">🖍️</span>${bilingual('색칠 놀이', 'Coloring')}</button>
       <button role="tab" aria-selected="false" data-tab="find"><span class="seg-ico" aria-hidden="true">🔍</span>${bilingual('어디 있지?', 'Where is it?')}</button>
@@ -1954,8 +1955,7 @@ screens.baby = () => {
               ? `<path class="egg-shell" d="M24 70 L176 70 L176 216 Q176 222 170 222 L30 222 Q24 222 24 216 Z" fill="#EBC793" stroke="#C99A5E" stroke-width="5" stroke-linejoin="round"/>
                  <path d="M24 70 L44 34 L196 34 L176 70 Z" fill="#F3D6A8" stroke="#C99A5E" stroke-width="5" stroke-linejoin="round"/>
                  <rect x="86" y="70" width="28" height="152" fill="${d.color}" opacity=".6"/><path d="M98 34 L126 34 L114 70 L86 70 Z" fill="${d.color}" opacity=".6"/>`
-              : `<path class="egg-shell" d="M100 14 C150 14 182 96 182 148 C182 196 146 224 100 224 C54 224 18 196 18 148 C18 96 50 14 100 14 Z" fill="#FFF3D6" stroke="#E2C98F" stroke-width="5"/>
-                 <g fill="${d.color}" opacity=".55"><ellipse cx="70" cy="110" rx="14" ry="10"/><ellipse cx="128" cy="86" rx="10" ry="8"/><ellipse cx="132" cy="168" rx="16" ry="11"/><ellipse cx="78" cy="180" rx="9" ry="7"/></g>`}
+              : eggArt(d.color)}
             <path d="M60 120 h14" opacity=".0"/>
             <path class="crack crack-1" d="M96 40 l10 18 l-12 14 l12 16" fill="none" stroke="#8C6A57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
             <path class="crack crack-2" d="M40 140 l22 -6 l12 14 l20 -10 l18 12 l22 -10 l20 8 l24 -6" fill="none" stroke="#8C6A57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1983,7 +1983,7 @@ screens.baby = () => {
       say([ko(`짠! ${d.ko}!`), en(d.en)]);
       out.onclick = () => { if (isTruck()) sfx.engine(); else sfx.stomp(); hop(out); say([ko(d.ko), en(d.en)]); };
       later(() => {
-        body.insertAdjacentHTML('beforeend', `<button class="btn-pill baby-again" data-again><span aria-hidden="true">${isTruck() ? '📦' : '🥚'}</span>${bilingual('또 할래요', 'Again')}</button>`);
+        body.insertAdjacentHTML('beforeend', `<button class="btn-pill baby-again" data-again><span aria-hidden="true">${isTruck() ? '📦' : glyph('🥚')}</span>${bilingual('또 할래요', 'Again')}</button>`);
         $('[data-again]', body).onclick = egg;
       }, 1800);
     };
@@ -2498,7 +2498,7 @@ screens.grow = () => {
     const v = Math.round(g.needs[n.id]);
     const pips = Math.ceil(v / 25);
     return `<div class="need${g.needs[n.id] < LOW ? ' is-low' : ''}" data-need="${n.id}" role="listitem" aria-label="${n.ko} ${pips}/4">
-      <span class="need-ico" aria-hidden="true">${n.ico}</span>${bilingual(n.ko, n.en)}
+      <span class="need-ico" aria-hidden="true">${glyph(n.ico)}</span>${bilingual(n.ko, n.en)}
       <span class="need-pips" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="${i < pips ? 'on' : ''}"></i>`).join('')}</span></div>`;
   }).join('');
 
@@ -2547,7 +2547,7 @@ screens.grow = () => {
     }
     const [state, icon, titleKo, titleEn, tipKo, tipEn, action] = tip;
     guide.dataset.guide = state;
-    setHTML(guideIcon, icon);
+    setHTML(guideIcon, glyph(icon));
     setHTML(guideTitle, bilingual(titleKo, titleEn));
     setHTML(guideTip, bilingual(tipKo, tipEn));
     $$('[data-act], [data-new]', actions).forEach((b) =>
@@ -2563,7 +2563,7 @@ screens.grow = () => {
     const choices = hatched() ? ACT : ACT.map(({ id }, i) => ({
       id, ico: early[i][0], ko: early[i][1], en: early[i][2],
     }));
-    const buttons = choices.map((a) => `<button type="button" class="grow-act${a.id === 'work' ? ' grow-act--work' : ''}" data-act="${a.id}"><span class="grow-act-ico" aria-hidden="true">${a.ico || ''}</span><span class="grow-act-label">${bilingual(a.ko, a.en)}</span></button>`).join('');
+    const buttons = choices.map((a) => `<button type="button" class="grow-act${a.id === 'work' ? ' grow-act--work' : ''}" data-act="${a.id}"><span class="grow-act-ico" aria-hidden="true">${glyph(a.ico)}</span><span class="grow-act-label">${bilingual(a.ko, a.en)}</span></button>`).join('');
     const newButton = `<button type="button" class="btn-pill grow-new" data-new>${ICON.again}${truck ? bilingual('새 건물 짓기', 'Build a new one') : bilingual('새 알 키우기', 'Raise a new egg')}</button>`;
     setHTML(actions, `${truck && doneNow ? '' : buttons}${doneNow ? newButton : ''}`);
     const workIcon = $('[data-act=work] .grow-act-ico', actions);
@@ -2593,7 +2593,7 @@ screens.grow = () => {
   };
   const milestone = (label, icon, index, currentStep, complete) => {
     const current = index === currentStep;
-    return `<li class="grow-milestone${current ? ' is-current' : ''}${complete ? ' is-complete' : ''}"${current ? ' aria-current="step"' : ''}><span class="${truck ? 'grow-floor-number' : 'grow-milestone-icon'}" aria-hidden="true">${icon}</span>${label}</li>`;
+    return `<li class="grow-milestone${current ? ' is-current' : ''}${complete ? ' is-complete' : ''}"${current ? ' aria-current="step"' : ''}><span class="${truck ? 'grow-floor-number' : 'grow-milestone-icon'}" aria-hidden="true">${glyph(icon)}</span>${label}</li>`;
   };
   let lastFloors = null, lastBuild = null;
   const render = (bump) => {
@@ -2606,7 +2606,7 @@ screens.grow = () => {
     const low = lowest();
     bubble.hidden = !(g.sleeping || low && hatched());
     if (g.sleeping) setHTML(bubble, `<span aria-hidden="true">💤</span>${bilingual('쿨쿨…', 'Zzz…')}`);
-    else if (!bubble.hidden) setHTML(bubble, `<span aria-hidden="true">${low.ico}</span>${bilingual(low.call[0], low.call[1])}`);
+    else if (!bubble.hidden) setHTML(bubble, `<span aria-hidden="true">${glyph(low.ico)}</span>${bilingual(low.call[0], low.call[1])}`);
     setHTML(messEl, Array.from({ length: g.mess || 0 }, (_, i) => `<button type="button" class="mess" data-mess="${i}" aria-label="똥 치우기 · Clean up">💩</button>`).join(''));
     const setProgress = (label, pct, detail) => {
       setHTML(progLabel, label);
@@ -2656,11 +2656,10 @@ screens.grow = () => {
           <path d="M41 213Q99 193 159 213" fill="none" stroke="#DFC395" stroke-width="8" stroke-linecap="round"/>
         </svg>`
       : k === 0
-      ? `<svg class="grow-egg" viewBox="0 0 200 240" role="img" aria-label="알 · Egg"><ellipse cx="100" cy="226" rx="66" ry="9" fill="#1F2D3A" opacity=".12"/>
-          <path d="M100 14 C150 14 182 96 182 148 C182 196 146 224 100 224 C54 224 18 196 18 148 C18 96 50 14 100 14 Z" fill="#FFF3D6" stroke="#E2C98F" stroke-width="5"/>
-          <g fill="${pet.color}" opacity=".55"><ellipse cx="70" cy="110" rx="14" ry="10"/><ellipse cx="128" cy="86" rx="10" ry="8"/><ellipse cx="132" cy="168" rx="16" ry="11"/></g>
-          ${pts >= 2 ? '<path d="M96 40 l10 18 l-12 14 l12 16" fill="none" stroke="#8C6A57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`
-      : `<div class="grow-dino">${!nx ? '<span class="grow-crown" aria-hidden="true">👑</span>' : ''}${dinoSVG(pet.type, { ...pet, label: pet.ko })}</div>`);
+      ? `<svg class="grow-egg grow-egg--nest" viewBox="28 40 264 252" role="img" aria-label="둥지 속 알 · Egg in a nest">${nestBack}
+          <g class="nest-egg"><g transform="translate(62 46) scale(.98)">${eggArt(pet.color)}
+          ${pts >= 2 ? '<path d="M96 40 l10 18 l-12 14 l12 16" fill="none" stroke="#8C6A57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</g></g>${nestFront}</svg>`
+      : `<div class="grow-dino">${!nx ? `<span class="grow-crown" aria-hidden="true">${glyph('👑')}</span>` : ''}${dinoSVG(pet.type, { ...pet, label: pet.ko })}</div>`);
     const days = Math.max(1, Math.floor((Date.now() - (g.born || Date.now())) / (24 * HOUR)) + 1);
     setHTML(titleEl, bilingual(
       k === 0 ? `${iga(pet.ko)} ${inDen ? '굴에서 쉬고 있어요' : '알 속에 있어요'}` : `${pet.ko} · ${st.ko}`,

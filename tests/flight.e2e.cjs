@@ -26,7 +26,7 @@ async function run(browser, width, height, theme, reducedMotion) {
       assert.equal((await state()).skyTrip.step,1);
     }
     await page.waitForSelector('[data-sky="'+i+'"]');
-    const right = await page.evaluate(i=>i===2 ? String([...document.querySelector('.air-clue').textContent].length) :
+    const right = await page.evaluate(i=>i===2 ? String([...document.querySelector('.air-clue').textContent].length + document.querySelectorAll('.air-clue .ico-art').length) :
       document.querySelector('.air-clue b').textContent,i);
     const target = page.locator('[data-value="'+right+'"]');
     await page.tap('.dock:not([data-value="'+right+'"])');
@@ -134,7 +134,7 @@ async function repeatAfterStaleStart(browser) {
     async function tapStep(page, i) {
       await page.waitForSelector('[data-sky="' + i + '"]');
       const right = await page.evaluate(step=>step===2
-        ? String([...document.querySelector('.air-clue').textContent].length)
+        ? String([...document.querySelector('.air-clue').textContent].length + document.querySelectorAll('.air-clue .ico-art').length)
         : document.querySelector('.air-clue b').textContent, i);
       await page.tap('[data-value="' + right + '"]');
     }
