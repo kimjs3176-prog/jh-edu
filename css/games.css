@@ -211,3 +211,14 @@
   .screen .seg.seg--icons > button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 4px; border-radius: 20px; word-break: keep-all; text-align: center; }
 }
 @media (max-width: 520px) { .screen .seg.seg--icons :is(.bi-ko) { font-size: 13px; } .screen .seg.seg--icons .bi-en { font-size: 11px; } }
+
+/* 영어 보조 글씨는 아무리 작아도 11.5px */
+.home :is(.globe-go, .home-adventure, .home-progress, .tile-text, .trip-go) .bi-en,
+.grow :is(.grow-act-label, .grow-milestone, .grow-quest, .grow-title) .bi-en,
+.english [role=tab] .bi-en { font-size: max(11.5px, .72em); }
+.english-tap-hint .bi-ko { font-size: 13px; } .english-tap-hint .bi-en { font-size: 12px; }
+/* 휴대폰 그림 답: 큰 그림이 단추 밖으로 잘리지 않게 */
+@media (max-width: 520px) { .options--pic .opt .pic--emoji { font-size: clamp(48px, 17vw, 64px); max-width: 100%; } .options--pic .opt { padding-inline: 6px; } }
+/* 답이 두 개면 언제나 두 칸으로 가운데에 (휴대폰에서 셋째 칸이 비어 왼쪽으로 쏠리던 문제) */
+.options.options--pic:has(> .opt:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.english :is([data-level], [data-mode]) .bi-en { font-size: max(11.5px, .72em); }
