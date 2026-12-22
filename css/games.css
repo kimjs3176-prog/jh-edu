@@ -1,0 +1,54 @@
+/* 게임 화면 다듬기: 글자는 배경 그림과 겹치지 않게, 그림은 칸에 맞게 크게 */
+
+/* 글자 밑에 종이 한 장: 자리는 그대로 두고 그림자로만 넓혀서 작은 화면의 배치가 밀리지 않아요 */
+.grow--truck .grow-progress { background: #fffaf0; border-radius: 10px; box-shadow: 0 0 0 7px #fffaf0, 0 5px 12px 5px rgb(91 61 44 / .1); }
+.grow-progress-label .bi-en { opacity: 1; }
+.grow--truck .grow-title { justify-self: start; align-self: start; background: #fffaf0; border-radius: 12px; box-shadow: 0 0 0 6px #fffaf0, 0 5px 12px 4px rgb(91 61 44 / .1); padding-right: 10px; }
+.match-status, .tab-body.quiz-body > .quiz-q {
+  background: #fffaf0; border-radius: 16px; box-shadow: 0 0 0 7px #fffaf0, 0 5px 12px 5px rgb(91 61 44 / .1); padding: 0 12px; text-align: center;
+}
+.sb-empty { opacity: 1; }
+.sb-empty > .bi { padding: 10px 26px; border-radius: 22px; background: rgb(255 250 240 / .92); box-shadow: var(--shadow); }
+
+/* 누가 할까요: 다른 놀이의 답 카드처럼 불투명한 종이로 (정답 초록색은 그대로) */
+.trip .find-opt.who-opt:not(.is-right) { background: var(--paper) var(--grain); }
+
+/* 낱말 퀴즈: 문제 그림도 한글·ABC의 문제 글자처럼 노란 카드에 */
+.trip .quiz-prompt .listen-visual-clue > span:first-child {
+  display: grid; place-items: center; padding: 2px 12px; border-radius: 20px; background: #fffcdf; border: 4px solid #f6c16a; box-shadow: 0 5px #c07942;
+}
+
+@media (min-width: 1000px) and (min-height: 740px) {
+  /* 어느 쪽이 많아?: 많은 쪽에 맞춰 양쪽을 같은 크기로 키워요. 크기 때문에 헷갈리지 않아요 */
+  .more-dinos .count-dino { width: clamp(92px, 13vw, 170px); }
+  .more-row:has(.more-dinos > :nth-child(5)) .count-dino { width: clamp(92px, 10.2vw, 126px); }
+  .more-row:has(.more-dinos > :nth-child(7)) .count-dino { width: clamp(80px, 8vw, 92px); }
+  .more-dinos .count-dino > svg { width: 100%; height: 100%; }
+  /* 더하기·빼기: 한 줄에 들어가는 수일 때만 크게 */
+  .math-eq:not(:has(.math-group > :nth-child(5))) .count-dino { width: 106px; }
+  .math-eq:not(:has(.math-group > :nth-child(5))) { padding-block: 8px; }
+  /* 듣고 찾기: 높이는 그대로, 넓은 무대에 맞게 옆으로 넓은 카드 */
+  .trip .abc-find.options--2 { width: min(620px, 100%); }
+  .trip .abc-find.options--3 { width: min(860px, 100%); }
+  .trip .abc-find .abc-opt { aspect-ratio: auto; height: clamp(150px, calc(100cqh - var(--w) - 340px), 266px); }
+}
+
+@media (orientation: portrait) and (min-width: 600px) and (min-height: 900px) {
+  .more-dinos .count-dino { width: 16.5vw; }
+  .more-row:has(.more-dinos > :nth-child(5)) .count-dino { width: 11.8vw; }
+  .more-dinos .count-dino > svg { width: 100%; height: 100%; }
+}
+
+/* 색칠 놀이: 가로 태블릿에서는 제목을 한 줄로 줄여, 그림과 물감이 한 화면에 다 보여요 */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 640px) {
+  .paint-studio { width: min(100%, 1080px); padding: 12px 18px; gap: 10px; grid-template-columns: auto minmax(0, 1fr); }
+  .paint-studio > * { grid-column: 1 / -1; }
+  .paint-eyebrow { display: none; }
+  .paint-title { font-size: 24px; }
+  .paint-title, .paint-title :is(.bi, .bi-ko, .bi-en), .paint-instructions :is(.bi, .bi-ko, .bi-en) { display: inline; line-height: 1.3; }
+  .paint-title .bi-en { font-size: .68em; margin-left: 8px; }
+  .paint-instructions .bi-en { margin-left: 8px; }
+  .paint-work { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 16px; }
+  .paint-page { justify-self: center; width: 100%; max-width: calc((100dvh - 470px) * 1.56); }
+  .paint-palette button { min-height: 58px; }
+}
