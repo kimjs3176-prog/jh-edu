@@ -61,3 +61,24 @@
 .trip :is(.opt, .find-opt, .abc-opt).is-wrong { opacity: 1; background: #ece5da; box-shadow: inset 0 0 0 3px #d9cfbf; }
 .trip :is(.opt, .find-opt, .abc-opt).is-wrong > * { opacity: .42; filter: grayscale(.5); }
 .trip .math-eq { background: #fffaf0; }
+
+/* 부모님용 '아이의 배움' */
+.sheet:has(> .report) { width: min(720px, 100%); max-width: none; }
+.report { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.report-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 3.4vw, 36px); }
+.report-note, .report-tip { margin: 0; font-size: 17px; line-height: 1.5; color: #5b4a63; }
+.report-areas { list-style: none; margin: 4px 0; padding: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.report-area, .report-chip { --tone: #FF6B35; background: color-mix(in srgb, var(--tone) 11%, white); }
+.report-area--abc, .report-chip--abc { --tone: #7C5CFF; }
+.report-area--num, .report-chip--num { --tone: #2FA36B; }
+.report-area--word, .report-chip--word { --tone: #D9A400; }
+.report-area { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: baseline; text-align: left; padding: 14px 16px; border-radius: 18px; }
+.report-name { font-weight: 800; font-size: 19px; }
+.report-n { font-size: 17px; color: #5b4a63; }
+.report-n b { font-size: 26px; color: #2b2140; }
+.report-bar { grid-column: 1 / -1; height: 12px; border-radius: 6px; background: #fff; overflow: hidden; }
+.report-bar i { display: block; height: 100%; border-radius: 6px; background: var(--tone); }
+.report-sub { margin: 4px 0 0; font-size: 20px; }
+.report-tricky { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.report-chip { min-width: 60px; min-height: 56px; padding: 6px 16px; border-radius: 16px; font-size: 24px; font-weight: 800; color: #2b2140; }
+@media (max-width: 699px) { .home .home-status .btn-report { display: none; } }

@@ -13,7 +13,8 @@ import { say, ko, en, sfx, music, stopAll } from './audio.js';
 import { glyph, eggArt, nestBack, nestFront } from './icons.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate, updating } from './update.js';
-import { record, boxOf, pickRound, masteredCount, MASTERED_BOX, letterTrip, knownLetters } from './learning.js';
+import { record, boxOf, pickRound, masteredCount, MASTERED_BOX, letterTrip, knownLetters, letterItem, pickLetter } from './learning.js';
+import { summarize, reportHTML, trickyList } from './report.js';
 import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst, clearNotes, clearSceneFx } from './fun.js';
 import { mountGuidedWriting } from './trace-guide.js';
 import { mountGlobe } from './globe.js';
@@ -70,6 +71,7 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   speaker: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  report: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 19v-5M12 19V5M18.5 19v-9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>',
   music: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="3" fill="currentColor"/><circle cx="17.5" cy="15" r="3" fill="currentColor"/></svg>',
   musicOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" opacity=".45"/><circle cx="6.5" cy="17.5" r="3" fill="currentColor" opacity=".45"/><circle cx="17.5" cy="15" r="3" fill="currentColor" opacity=".45"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
   lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
@@ -424,6 +426,7 @@ screens.home = () => {
       </div>
       <div class="home-status">
         <span class="star-count big" aria-label="모은 별">${ICON.star}<b data-stars>${s.stars}</b></span>
+        <button class="btn-round parent-only btn-report" data-report aria-label="아이의 배움 보기 (부모님용)">${ICON.report}</button>
         <button class="btn-round parent-only" data-music aria-label="배경음악 켜기/끄기" aria-pressed="${s.music !== false}">${s.music !== false ? ICON.music : ICON.musicOff}</button>
         <button class="btn-round parent-only" data-sound aria-label="소리 켜기/끄기">${s.sound ? ICON.speaker : ICON.mute}</button>
         <button class="btn-round btn-lock" data-lock aria-label="${s.locked ? '잠금 풀기: 1.5초 동안 꾹 누르세요' : '아이 잠금 켜기'}">${s.locked ? ICON.lock : ICON.unlock}</button>
@@ -660,6 +663,18 @@ screens.home = () => {
     sfx.pop();
   });
   lockButton($('[data-lock]', el));
+  $('[data-report]', el).onclick = () => {
+    sfx.pop();
+    const now = store.get();
+    const areas = summarize({ hangul: HANGUL_T(), abc: ABC_T(), numbers: NUMBERS, words: quizPool(isTruck(), OPEN().map((x) => x.id)) });
+    const tricky = trickyList(areas);
+    openSheet(reportHTML(areas, { traced: now.traced.length, stars: now.stars }), (sh) => {
+      $$('[data-tricky]', sh).forEach((b) => (b.onclick = () => {
+        const x = tricky[+b.dataset.tricky];
+        say([x.lang === 'en' ? en(x.say) : ko(x.say)]);
+      }));
+    });
+  };
 
   $('[data-sound]', el).addEventListener('click', (e) => {
     store.update((s) => ({ sound: !s.sound }));
@@ -1404,8 +1419,11 @@ screens.numbers = () => {
     let solved = 0, lastX = null;
     const stage = tripStage(body), along = counter();
     const round = () => {
-      let x;
-      do { x = NUMBERS[Math.floor(Math.random() * (solved < 3 ? 5 : NUMBERS.length))]; } while (x === lastX);
+      // 다섯까지 익숙해질 때까지는 작은 수부터. 잘못 센 수는 더 자주 나와요.
+      const cards = NUMBERS.map((o) => ({ ch: o.n, card: o })), few = cards.slice(0, 5);
+      const wide = solved >= 3 || (solved && knownLetters('num', few) >= 4);
+      const x = pickLetter('num', wide ? cards : few, lastX ? [lastX.n] : []).card;
+      let missed = false;
       lastX = x;
       const d = DINOS[Math.floor(Math.random() * (isTruck() ? openCount() : OPEN().length))];
       const opts = shuffle([x, ...shuffle(NUMBERS.filter((o) => o !== x)).slice(0, 2)]);
@@ -1423,12 +1441,14 @@ screens.numbers = () => {
         const o = opts[+b.dataset.i];
         if (o === x) {
           locked = true; solved++; along.stop();
+          record(letterItem('num', x.n), missed ? 'wrong' : 'right');
           b.classList.add('is-right');
           b.insertAdjacentHTML('beforeend', `<span class="opt-mark">${ICON.check}</span>`);
           sfx.correct(); store.addStars(1);
           say([ko(`${x.native}! ${x.n}${UNIT()}`), en(x.en)]);
           stage.win(round, 2000);
         } else {
+          missed = true;
           b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
           say([ko('다시 세어 볼까요?'), en('Count again!')]);
           along.run([$$('.count-field .count-dino', body)], { wait: 2600 });
