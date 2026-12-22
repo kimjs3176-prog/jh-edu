@@ -45,3 +45,10 @@ test('a game level rises after a good round, falls after a hard one and is kept'
   assert.equal(go(4), 1); assert.equal(go(5), 0); assert.equal(go(5), 0);
   assert.equal(m.skill('more', 1).level(), 0);
 });
+
+test('a child name keeps only letters, at most five', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/report.js'), 'utf8').match(/export const cleanName = (.*);/)[1];
+  const clean = eval(src);
+  assert.equal(clean(' 하늘ㅇ<b>'), '하늘b'); assert.equal(clean('가나다라마바'), '가나다라마'); assert.equal(clean(undefined), '');
+  assert.equal(clean('하늘'.normalize('NFD')), '하늘');
+});

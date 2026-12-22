@@ -152,3 +152,19 @@
   .trip .english-page > .english-feedback { grid-column: 1 / -1; min-height: 2.7em; margin: 0; padding-inline: 150px; }
   .trip .english-page > [data-next-practice] { position: absolute; right: 24px; bottom: 14px; }
 }
+
+/* 아이 이름 */
+.report-kid input { width: 170px; min-height: 48px; padding: 4px 14px; border: 2px solid #b9a99a; border-radius: 14px; background: #fff; color: #2b2440; font: 800 20px/1.2 var(--font-body); text-align: center; user-select: text; -webkit-user-select: text; }
+.report-kid input:focus-visible { outline: 3px solid #5b3fc4; outline-offset: 2px; }
+.report-kid-note { flex-basis: 100%; text-align: center; font-size: 15px; font-weight: 600; color: #5d5468; }
+.trace-free > .seg[hidden] { display: none; }
+
+/* 설정 줄: 넓은 화면에서는 이름과 쉬는 시간을 나란히 */
+.report-set { display: grid; gap: 14px; width: 100%; }
+@media (min-width: 760px) {
+  .report-set { grid-template-columns: 1fr 1fr; padding-top: 14px; border-top: 2px dashed #e5d9cd; }
+  .report-set .report-rest { padding-top: 0; border-top: 0; align-content: start; }
+  .report-set [id=rest-label] { flex-basis: 100%; min-height: 0; text-align: center; }
+  .report-set .report-rest-choices { gap: 5px; }
+  .report-set .report-rest button { min-width: 54px; padding-inline: 8px; }
+}

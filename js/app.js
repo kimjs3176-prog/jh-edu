@@ -14,7 +14,7 @@ import { glyph, eggArt, nestBack, nestFront } from './icons.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate, updating } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX, letterTrip, knownLetters, letterItem, pickLetter, skill } from './learning.js';
-import { summarize, reportHTML, trickyList } from './report.js';
+import { summarize, reportHTML, trickyList, cleanName } from './report.js';
 import { restClock } from './rest.js';
 import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst, clearNotes, clearSceneFx } from './fun.js';
 import { mountGuidedWriting } from './trace-guide.js';
@@ -669,7 +669,8 @@ screens.home = () => {
     const now = store.get();
     const areas = summarize({ hangul: [...HANGUL_T(), ...VOWELS], abc: ABC_T(), numbers: NUMBERS, words: quizPool(isTruck(), OPEN().map((x) => x.id)) });
     const tricky = trickyList(areas);
-    openSheet(reportHTML(areas, { traced: now.traced.length, stars: now.stars, rest: now.restMin || 0 }), (sh) => {
+    openSheet(reportHTML(areas, { traced: now.traced.length, stars: now.stars, rest: now.restMin || 0, name: now.kidName }), (sh) => {
+      $('[data-kid-name]', sh).oninput = (e) => store.set({ kidName: cleanName(e.target.value) });
       $$('[data-rest]', sh).forEach((b) => (b.onclick = () => {
         store.set({ restMin: +b.dataset.rest });
         $$('[data-rest]', sh).forEach((x) => x.setAttribute('aria-pressed', x === b));
@@ -1864,12 +1865,14 @@ function quizGames(body, guided = false) {
 // 6) 따라 쓰기
 screens.trace = () => {
   let set = 'ko', cur = 0, traceTimer;
-  const sets = { ko: [...HANGUL_T().map((x) => x.ch), ...VOWELS.map((x) => x.ch)], en: ABC_T().map((x) => x.ch), num: NUMBERS.map((x) => String(x.n)) };
+  const name = cleanName(store.get().kidName); // 부모님이 '아이의 배움'에서 넣은 이름
+  const sets = { ko: [...HANGUL_T().map((x) => x.ch), ...VOWELS.map((x) => x.ch)], en: ABC_T().map((x) => x.ch), num: NUMBERS.map((x) => String(x.n)), name: name.length > 1 ? [...name, name] : [...name] };
   const el = h(`<section class="screen trace">
     ${header('따라 쓰기', 'Writing', '#E8664A')}
     <div class="write-modes" role="group" aria-label="쓰기 방법 / Writing mode">
       <button type="button" class="chip is-on" data-write-mode="guided" aria-pressed="true">${bilingual('또박또박', 'Step by step')}</button>
       <button type="button" class="chip" data-write-mode="free" aria-pressed="false">${bilingual('자유 쓰기', 'Free writing')}</button>
+      ${name ? `<button type="button" class="chip" data-write-mode="name" aria-pressed="false">${bilingual('내 이름', 'My name')}</button>` : ''}
     </div>
     <div class="guided-writing"></div>
     <div class="trace-free" hidden>
@@ -1909,7 +1912,13 @@ screens.trace = () => {
     clearTimeout(traceTimer);
     lesson.hidden = !guided; free.hidden = guided;
     if (guided) drawing = false;
-    else coach.hide();
+    else {
+      coach.hide();
+      const mine = b.dataset.writeMode === 'name';
+      $('.seg', free).hidden = mine;
+      if (mine !== (set === 'name')) { set = mine ? 'name' : $('.seg [aria-selected=true]', free).dataset.set; cur = 0; strip(); drawGuide(); clearInk(); }
+      if (mine) say([/[가-힣]/.test(name) ? ko(name) : en(name)]);
+    }
     sfx.pop();
   }; });
   const pad = $('.trace-pad', el);
@@ -1924,7 +1933,7 @@ screens.trace = () => {
   // 글자의 실제 모양 크기를 재서, 판의 가운데에 크게 놓이도록 글꼴 크기와 위치를 계산
   const place = (ctx) => {
     const ch = sets[set][cur];
-    const weight = set === 'ko' ? 700 : 800;
+    const weight = set === 'ko' || set === 'name' ? 700 : 800;
     ctx.font = `${weight} 100px ${FAMILY}`;
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     const m = ctx.measureText(ch);
@@ -1945,6 +1954,8 @@ screens.trace = () => {
     gctx.strokeText(ch, gx, gy);
     gctx.setLineDash([]);
   };
+  // 이름 전체를 쓸 때는 글자가 작아지니 붓도 가늘게
+  const pen = () => { const n = sets[set][cur].length; return n > 1 && set === 'name' ? Math.max(12, Math.min(brush, (W * 0.08) / n)) : brush; };
   const clearInk = () => { ictx.setTransform(dpr, 0, 0, dpr, 0, 0); ictx.clearRect(0, 0, W, H); msg.textContent = ''; msg.className = 'trace-msg'; };
   const resize = () => {
     const r = pad.getBoundingClientRect();
@@ -1964,7 +1975,7 @@ screens.trace = () => {
   const strip = () => {
     $('.trace-strip', el).innerHTML = sets[set].map((ch, i) =>
       `<button class="chip ${i === cur ? 'is-on' : ''} ${store.get().traced.includes(ch) ? 'is-done' : ''}" data-i="${i}" lang="${set === 'en' ? 'en' : 'ko'}" aria-pressed="${i === cur}">${ch}</button>`).join('');
-    $$('.trace-strip .chip', el).forEach((b) => (b.onclick = () => { clearTimeout(traceTimer); cur = +b.dataset.i; sfx.pop(); strip(); drawGuide(); clearInk(); say([set === 'ko' ? ko([...HANGUL_T(), ...VOWELS][cur].name) : set === 'num' ? ko(NUMBERS[cur].native) : en(ABC_T()[cur].ch)]); }));
+    $$('.trace-strip .chip', el).forEach((b) => (b.onclick = () => { clearTimeout(traceTimer); cur = +b.dataset.i; sfx.pop(); strip(); drawGuide(); clearInk(); say([set === 'name' ? (/[가-힣]/.test(name) ? ko : en)(sets.name[cur]) : set === 'ko' ? ko([...HANGUL_T(), ...VOWELS][cur].name) : set === 'num' ? ko(NUMBERS[cur].native) : en(ABC_T()[cur].ch)]); }));
   };
 
   // 손가락으로 그리기
@@ -1976,14 +1987,14 @@ screens.trace = () => {
     const r = ink.getBoundingClientRect();
     last = [e.clientX - r.left, e.clientY - r.top];
     ictx.fillStyle = '#FF6B35';
-    ictx.beginPath(); ictx.arc(last[0], last[1], brush / 2, 0, Math.PI * 2); ictx.fill();
+    ictx.beginPath(); ictx.arc(last[0], last[1], pen() / 2, 0, Math.PI * 2); ictx.fill();
   });
   ink.addEventListener('pointermove', (e) => {
     if (e.pointerId !== drawing) return;
     const r = ink.getBoundingClientRect();
     const p = [e.clientX - r.left, e.clientY - r.top];
     ictx.strokeStyle = set === 'en' ? '#7C5CFF' : set === 'num' ? '#2FA36B' : '#FF6B35';
-    ictx.lineWidth = brush; ictx.lineCap = 'round'; ictx.lineJoin = 'round';
+    ictx.lineWidth = pen(); ictx.lineCap = 'round'; ictx.lineJoin = 'round';
     ictx.beginPath(); ictx.moveTo(...last); ictx.lineTo(...p); ictx.stroke();
     last = p;
   });
@@ -2006,7 +2017,7 @@ screens.trace = () => {
       return x.getImageData(0, 0, w, hh).data;
     };
     const g = layer(0);              // 글자 모양
-    const nd = layer(brush * 1.6);   // 글자 주변(조금 벗어나도 인정)
+    const nd = layer(pen() * 1.6);   // 글자 주변(조금 벗어나도 인정)
     const id = ictx.getImageData(0, 0, w, hh).data;
     let glyph = 0, covered = 0, painted = 0, inside = 0;
     const step = 4 * Math.round(4 * dpr);
@@ -2027,11 +2038,13 @@ screens.trace = () => {
       sfx.correct();
       const ch = sets[set][cur];
       store.addUnique('traced', ch, 1);
-      msg.innerHTML = bilingual('와, 멋지게 썼어요!', 'Wow, well done!');
+      const whole = set === 'name' && cur === sets.name.length - 1;
+      msg.innerHTML = whole ? bilingual('내 이름을 썼어요!', 'You wrote your name!') : bilingual('와, 멋지게 썼어요!', 'Wow, well done!');
       msg.className = 'trace-msg is-show is-good';
-      say([ko('와, 멋지게 썼어요!'), en('Well done!')]);
+      if (whole) { confetti(); sfx.fanfare(); say([ko('내 이름을 썼어요!'), en('You wrote your name!')]); }
+      else say([ko('와, 멋지게 썼어요!'), en('Well done!')]);
       clearTimeout(traceTimer);
-      traceTimer = setTimeout(() => { cur = (cur + 1) % sets[set].length; strip(); drawGuide(); clearInk(); }, 1600);
+      traceTimer = setTimeout(() => { cur = (cur + 1) % sets[set].length; strip(); drawGuide(); clearInk(); }, whole ? 3200 : 1600);
     } else {
       sfx.wrong();
       msg.innerHTML = bilingual('조금만 더 선을 따라가 볼까요?', 'Follow the lines a little more');

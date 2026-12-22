@@ -23,11 +23,14 @@ const HINT = {
   num: '간식을 나눌 때 하나씩 짚으며 같이 세어 보세요.',
   word: '이 낱말이 나오는 그림책을 같이 읽어 보세요.',
 };
+// 아이 이름: 한글·영어 글자만 다섯 자까지. 치는 중인 낱자(ㄱ, ㅏ)는 빼요.
+export const cleanName = (text) => [...String(text || '').normalize('NFC')].filter((c) => /[가-힣A-Za-z]/.test(c)).slice(0, 5).join('');
+
 const share = (n, total) => (total ? n / total : 1);
 
 export const trickyList = (areas) => areas.flatMap((a) => a.tricky.slice(0, 4).map((x) => ({ ...x, area: a.id }))).slice(0, 10);
 
-export function reportHTML(areas, { traced = 0, stars = 0, rest = 0 } = {}) {
+export function reportHTML(areas, { traced = 0, stars = 0, rest = 0, name = '' } = {}) {
   const tricky = trickyList(areas);
   const focus = [...areas].sort((a, b) => share(b.tricky.length, b.total) - share(a.tricky.length, a.total))[0];
   const least = [...areas].sort((a, b) => share(a.known, a.total) - share(b.known, b.total))[0];
@@ -49,7 +52,10 @@ export function reportHTML(areas, { traced = 0, stars = 0, rest = 0 } = {}) {
       <span class="report-bar" role="progressbar" aria-label="${a.ko}" aria-valuemin="0" aria-valuemax="${a.total}" aria-valuenow="${a.known}"><i style="width:${Math.round(share(a.known, a.total) * 100)}%"></i></span>
     </li>`).join('')}</ul>
     ${help}
+    <div class="report-set"><div class="report-rest report-kid"><label for="kid-name">아이 이름</label>
+      <input id="kid-name" data-kid-name value="${cleanName(name)}" maxlength="8" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="예: 하늘" aria-describedby="kid-note">
+      <span id="kid-note" class="report-kid-note">따라 쓰기에 나와요. 이 기기에만 남아요.</span></div>
     <div class="report-rest"><span id="rest-label">쉬는 시간 알림</span>
-      <span class="report-rest-choices" role="group" aria-labelledby="rest-label">${REST_CHOICES.map((m) => `<button type="button" data-rest="${m}" aria-pressed="${m === rest}">${m ? `${m}분` : '끔'}</button>`).join('')}</span></div>
+      <span class="report-rest-choices" role="group" aria-labelledby="rest-label">${REST_CHOICES.map((m) => `<button type="button" data-rest="${m}" aria-pressed="${m === rest}">${m ? `${m}분` : '끔'}</button>`).join('')}</span></div></div>
   </div>`;
 }

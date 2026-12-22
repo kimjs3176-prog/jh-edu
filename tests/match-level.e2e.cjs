@@ -16,7 +16,8 @@ const SHOTS = process.env.SHOTS;
   const inside = (page) => page.evaluate(() => [...document.querySelectorAll('.mcard, .match-status')].every((c) => { const b = c.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; }));
   // 카드 뒷면의 그림을 미리 보고 짝을 맞춰요
   const solve = async (page) => {
-    const pics = await page.$$eval('.mcard .mcard-pic', (p) => p.map((x) => x.textContent.trim() || (x.querySelector('svg')?.getAttribute('aria-label') ?? '') + (x.querySelector('.dino')?.getAttribute('class') ?? '')));
+    // 색만 다른 공룡도 구분하게 그림 전체를 비교해요 (장마다 다른 id만 빼고)
+    const pics = await page.$$eval('.mcard .mcard-pic', (p) => p.map((x) => x.outerHTML.replace(/\b(id|href|xlink:href)="[^"]*"|url\([^)]*\)/g, '')));
     const used = new Set();
     for (let i = 0; i < pics.length; i++) {
       if (used.has(i)) continue;
