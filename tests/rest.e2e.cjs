@@ -1,0 +1,33 @@
+// 쉬는 시간 알림: 부모님이 켜면, 정한 만큼 논 뒤 화면을 옮길 때 나와요
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const BASE = process.env.BASE || 'http://localhost:8123';
+const SHOTS = process.env.SHOTS;
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+  page.on('pageerror', (e) => { throw e; });
+  await page.clock.install({ time: new Date('2026-12-22T10:00:00') });
+  await page.addInitScript(() => { if (!localStorage.getItem('dino-words-v1')) localStorage.setItem('dino-words-v1', JSON.stringify({ stars: 1, sound: false, music: false })); });
+  await page.goto(`${BASE}/`, { timeout: 20000 });
+  await page.click('[data-report]');
+  await page.clock.runFor(500);
+  assert.equal(await page.locator('[data-rest="0"]').getAttribute('aria-pressed'), 'true', '처음에는 꺼져 있어요');
+  await page.click('[data-rest="15"]');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/r1.png` });
+  const clipped = await page.evaluate(() => { const s = document.querySelector('.sheet'); return s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth; });
+  assert.equal(clipped, false);
+  await page.click('.sheet-close'); await page.clock.runFor(500);
+  await page.evaluate(() => { location.hash = '#/numbers/count'; }); await page.clock.runFor(600);
+  const play = async (min) => { for (let i = 0; i < min; i++) { await page.evaluate(() => document.querySelector('.bar-title, .screen').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await page.clock.runFor(60000); } };
+  await play(16);
+  assert.equal(await page.locator('.rest-card').count(), 0, '문제를 푸는 동안에는 기다려요');
+  await page.evaluate(() => { location.hash = '#/abc'; }); await page.clock.runFor(1200);
+  assert.equal(await page.locator('.rest-card').count(), 1);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/r2.png` });
+  await page.click('[data-rested]'); await page.clock.runFor(600);
+  await page.evaluate(() => { location.hash = '#/'; }); await page.clock.runFor(1200);
+  assert.equal(await page.locator('.rest-card').count(), 0, '쉬고 나면 처음부터 다시 세요');
+  console.log('PASS rest reminder');
+  await browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });

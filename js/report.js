@@ -1,5 +1,6 @@
 // 부모님용 '아이의 배움': 놀이에서 남은 기록을 한눈에 보여 줘요. 기록은 이 기기에만 있어요.
 import { boxOf, letterItem } from './learning.js';
+import { REST_CHOICES } from './rest.js';
 
 // 분야마다 맞혀 본 것과 헷갈리는 것을 세요. 상자가 1 이상이면 도움 없이 맞힌 적이 있고, 0이면 최근에 틀렸어요.
 export function summarize({ hangul, abc, numbers, words }) {
@@ -26,7 +27,7 @@ const share = (n, total) => (total ? n / total : 1);
 
 export const trickyList = (areas) => areas.flatMap((a) => a.tricky.slice(0, 4).map((x) => ({ ...x, area: a.id }))).slice(0, 10);
 
-export function reportHTML(areas, { traced = 0, stars = 0 } = {}) {
+export function reportHTML(areas, { traced = 0, stars = 0, rest = 0 } = {}) {
   const tricky = trickyList(areas);
   const focus = [...areas].sort((a, b) => share(b.tricky.length, b.total) - share(a.tricky.length, a.total))[0];
   const least = [...areas].sort((a, b) => share(a.known, a.total) - share(b.known, b.total))[0];
@@ -48,5 +49,7 @@ export function reportHTML(areas, { traced = 0, stars = 0 } = {}) {
       <span class="report-bar" role="progressbar" aria-label="${a.ko}" aria-valuemin="0" aria-valuemax="${a.total}" aria-valuenow="${a.known}"><i style="width:${Math.round(share(a.known, a.total) * 100)}%"></i></span>
     </li>`).join('')}</ul>
     ${help}
+    <div class="report-rest"><span id="rest-label">쉬는 시간 알림</span>
+      <span class="report-rest-choices" role="group" aria-labelledby="rest-label">${REST_CHOICES.map((m) => `<button type="button" data-rest="${m}" aria-pressed="${m === rest}">${m ? `${m}분` : '끔'}</button>`).join('')}</span></div>
   </div>`;
 }

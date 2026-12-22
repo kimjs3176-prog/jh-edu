@@ -15,6 +15,7 @@ import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate, updating } from './update.js';
 import { record, boxOf, pickRound, masteredCount, MASTERED_BOX, letterTrip, knownLetters, letterItem, pickLetter } from './learning.js';
 import { summarize, reportHTML, trickyList } from './report.js';
+import { restClock } from './rest.js';
 import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst, clearNotes, clearSceneFx } from './fun.js';
 import { mountGuidedWriting } from './trace-guide.js';
 import { mountGlobe } from './globe.js';
@@ -668,7 +669,12 @@ screens.home = () => {
     const now = store.get();
     const areas = summarize({ hangul: HANGUL_T(), abc: ABC_T(), numbers: NUMBERS, words: quizPool(isTruck(), OPEN().map((x) => x.id)) });
     const tricky = trickyList(areas);
-    openSheet(reportHTML(areas, { traced: now.traced.length, stars: now.stars }), (sh) => {
+    openSheet(reportHTML(areas, { traced: now.traced.length, stars: now.stars, rest: now.restMin || 0 }), (sh) => {
+      $$('[data-rest]', sh).forEach((b) => (b.onclick = () => {
+        store.set({ restMin: +b.dataset.rest });
+        $$('[data-rest]', sh).forEach((x) => x.setAttribute('aria-pressed', x === b));
+        rest.reset(); sfx.pop();
+      }));
       $$('[data-tricky]', sh).forEach((b) => (b.onclick = () => {
         const x = tricky[+b.dataset.tricky];
         say([x.lang === 'en' ? en(x.say) : ko(x.say)]);
@@ -3317,6 +3323,25 @@ sfx.correct = () => { correctSound(); const c = OPEN(); const d = c[Math.floor(M
 // 빈 곳을 콕 누르면 발자국과 나뭇잎이 톡톡 (놀이 버튼·그림판·스티커 판은 빼고)
 document.addEventListener('pointerdown', (e) => { if (tapFun(e, isTruck() ? 'truck' : 'dino', current)) sfx.pop(); });
 window.addEventListener('hashchange', route);
+
+// 쉬는 시간: 화면을 옮길 때(늦어도 3분 뒤) 잠깐 쉬자고 말해요. 다른 창이 열려 있으면 기다려요.
+const rest = restClock(() => store.get().restMin || 0);
+const restNow = (moving) => {
+  if (openSheets.size || !rest.due(moving)) return;
+  rest.reset();
+  const friend = OPEN()[Math.floor(Math.random() * OPEN().length)];
+  openSheet(`<div class="detail rest-card">
+    <div class="end-art">${art(friend, { label: friend.ko })}</div>
+    <h2>${bilingual('우리 잠깐 쉬어요', "Let's take a little break")}</h2>
+    <ul class="rest-ideas"><li><span aria-hidden="true">🪟</span>${bilingual('창밖 보기', 'Look outside')}</li><li><span aria-hidden="true">💧</span>${bilingual('물 마시기', 'Drink water')}</li><li><span aria-hidden="true">🙆</span>${bilingual('기지개 켜기', 'Stretch')}</li></ul>
+    <button class="btn-pill" data-rested>${bilingual('다 쉬었어요', 'All rested')}</button></div>`, (sh, close) => {
+    say([ko('우리 잠깐 쉬어요. 창밖을 보고, 물도 한 모금 마셔요.'), en("Let's take a little break.")]);
+    $('[data-rested]', sh).onclick = () => { rest.reset(); close(); };
+  });
+};
+document.addEventListener('pointerdown', () => rest.touch(), true);
+setInterval(() => { rest.tick(!document.hidden); restNow(false); }, 15000);
+window.addEventListener('hashchange', () => setTimeout(() => restNow(true), 400));
 // 앱을 다시 열면 지난번 화면에서 이어 해요
 if (!location.hash && resume().route && resume().route !== 'home') history.replaceState(null, '', `#/${resume().route}`);
 // 브라우저가 저장 공간을 비울 때도 기록이 지워지지 않게 요청해요

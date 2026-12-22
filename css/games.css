@@ -119,3 +119,15 @@
   .builder-out { flex-wrap: wrap; gap: 8px; }
   .builder-out .plus { font-size: 28px; }
 }
+
+/* 쉬는 시간 */
+.report-rest { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; width: 100%; padding-top: 14px; border-top: 2px dashed #e5d9cd; font-weight: 800; }
+.report-rest-choices { display: flex; gap: 6px; }
+.report-rest button { min-width: 58px; min-height: 48px; padding: 4px 12px; border-radius: 14px; background: #f1e9df; color: #3a3152; font-size: 17px; font-weight: 800; }
+.report-rest button[aria-pressed="true"] { background: #3a3152; color: #fff; }
+.rest-card h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 3.6vw, 38px); }
+.rest-card h2 .bi-ko { font-weight: 400; }
+.rest-card .end-art :is(.dino, .truck) { width: clamp(150px, 30vmin, 260px); }
+.rest-ideas { list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; }
+.rest-ideas li { display: grid; justify-items: center; gap: 4px; min-width: 104px; padding: 12px 10px; border-radius: 18px; background: #fff3cf; font-size: 17px; }
+.rest-ideas li > span:first-child { font-size: 38px; line-height: 1.2; }
