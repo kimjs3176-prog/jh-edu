@@ -2589,7 +2589,7 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 .trip-route span { display:grid; place-items:center; width:clamp(26px,4.4vmin,44px); aspect-ratio:1; color:#365474; border-radius:50%; font-weight:900; background:#ffffffb5; transition:background-color .3s ease, transform .3s var(--ease-out) }
 .trip-route .here,.trip-route .past { background:#ffdc62; box-shadow:0 0 0 3px white }
 .trip-route .here { transform:scale(1.12) }
-.trip-slot { flex:1; min-height:0; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:clamp(8px,1.6vh,18px); overflow-y:auto }
+.trip-slot { flex:1; min-height:0; width:100%; padding-bottom:8px; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:clamp(8px,1.6vh,18px); overflow-y:auto }
 .trip-slot > .who-body { flex:none; width:100%; gap:clamp(8px,1.6vh,18px) }
 /* 선명한 풍경 위에서도 글이 잘 읽히게: 물음은 말풍선에 담아요 */
 .trip .quiz-q { background:#fffdf4; color:#243f50; border-radius:22px; box-shadow:0 5px #484c6930; padding:8px 22px; max-width:min(94%,900px) }
@@ -2632,11 +2632,21 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 .listen-visual-clue .listen-mode-switch { font-family:var(--font-body); font-size:clamp(15px,2vmin,20px); line-height:1.2 }
 .trip .listen-visual-clue { grid-auto-flow:column; gap:14px; min-height:0 }
 .trip .listen-visual-clue > .letter-ch { display:grid; place-items:center; min-width:1.5em; aspect-ratio:1; padding:0 .2em; border-radius:28%; background:#fffcdf; border:4px solid #f6c16a; box-shadow:0 5px #c07942 }
-/* 낮은 화면에서는 무대가 내용만큼 길어지고, 화면 전체를 밀어 올려 봐요 */
-@media (max-height:540px) {
-  .trip { flex:none; container-type:inline-size; overflow:visible; --w:44px }
-  .trip .valley { border-radius:22px }
-  .trip-slot { flex:none; overflow:visible }
+/* 낮은 화면(가로로 든 휴대폰): 뒤로 가기·놀이 고르기·별을 한 줄에 모으고, 걸음 표시는 무대 왼쪽에 세워요.
+   남은 높이는 모두 문제에 줘요. 그래도 모자라면 app.js의 fitStage가 문제를 조금 줄여 한 화면에 담아요 */
+@media (max-height:540px) and (orientation:landscape) {
+  .screen:has(> .bar + .seg) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr); gap:6px 10px; padding-block:8px }
+  .screen:has(> .bar + .seg) > * { grid-column:1/-1; min-width:0 }
+  .screen > .bar:has(+ .seg) { display:contents }
+  .screen > .bar:has(+ .seg) > :is(.btn-round,.star-count) { grid-row:1; align-self:center; height:48px; min-height:48px }
+  .screen > .bar:has(+ .seg) > .btn-round { grid-column:1; width:48px; min-width:48px }
+  .screen > .bar:has(+ .seg) > .star-count { grid-column:3; font-size:18px; padding-inline:12px }
+  .screen > .bar:has(+ .seg) > .bar-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .screen > .bar + .seg { grid-column:2; grid-row:1; flex-wrap:nowrap; gap:6px; overflow-x:auto; scrollbar-width:none; padding:2px }
+  .screen > .bar + .seg [role=tab] { flex:1 0 auto; min-height:48px; padding:2px 12px }
+  .trip { --w:44px; min-height:220px }
+  .trip-route { position:absolute; left:10px; top:50%; translate:0 -50%; flex-direction:column; z-index:1 }
+  .trip-slot { padding-inline:34px }
 }
 /* 무대 높이에 맞춰 그림 카드 크기를 줄여 한 화면에 담아요 */
 .trip .find-row { width:min(900px,100%,max(280px,calc((100cqh - var(--w) - 185px) * 2.6))) }
@@ -2651,9 +2661,11 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
   .trip-end:not([hidden]) .trip-stars svg:nth-child(5) { animation-delay:420ms }
 }
 @media (max-height:540px) {
-  .trip-slot[hidden] { display:none }
-  .trip-end { position:relative; left:auto; top:auto; translate:none; max-height:none }
-  .trip-hero { width:min(30vh,40%) }
+  /* 도착 축하: 친구는 왼쪽, 말과 버튼은 오른쪽에 두어 버튼이 언제나 보이게 */
+  .trip-end { width:min(90%,620px); max-height:96% }
+  .trip-end:has(> .trip-hero) { grid-template-columns:auto 1fr; column-gap:20px; align-items:center }
+  .trip-end > .trip-hero { grid-row:1/span 3; width:min(46cqh,190px) }
+  .trip-end:has(> .trip-hero) > :not(.trip-hero) { grid-column:2 }
 }
 /* 무대 안의 다시 듣기 버튼은 조금 작게, 그림 카드에 자리를 줘요 */
 .trip .listen { width:clamp(72px,min(15cqh,14vh),120px); box-shadow:0 5px #484c6938, 0 0 0 4px #fff8dc }
@@ -2707,6 +2719,14 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 .trip .english-quiz-clue .dino { width:clamp(80px,18cqh,170px) }
 .trip [data-next-practice] { min-height:44px; padding:4px 18px }
 .trip-slot > * { flex-shrink:0 }
+/* 아주 좁은 휴대폰: 제목이 두 줄로 꺾이지 않게 */
+@media (max-width:359px) { .bar-title .bi-ko { font-size:20px; white-space:nowrap } }
+/* 낮은 화면에서 퀴즈 결과도 두 줄로 나란히 */
+@media (max-height:540px) and (orientation:landscape) {
+  .trip-end .quiz-end { width:100%; grid-template-columns:auto 1fr; column-gap:20px; align-items:center }
+  .trip-end .quiz-end > .end-art { grid-row:1/span 6; width:min(46cqh,170px) }
+  .trip-end .quiz-end > :not(.end-art) { grid-column:2 }
+}
 /* 영어 그림 퀴즈의 무대가 남은 화면을 채우게 (좁은 화면에서 납작해지지 않도록) */
 .english-body:has(> .trip) { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:stretch; overflow:visible }
 
@@ -2812,4 +2832,32 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 @media (orientation: landscape) and (max-height: 650px) {
   .hangul .seg [role=tab], .numbers .seg [role=tab] { min-height: 44px; font-size: 15px; padding-block: 3px; }
   .numbers:has(.band) { gap: 6px; padding-block: 6px; }
+}
+
+/* ---------- 낮은 가로 화면(휴대폰을 눕혔을 때)의 나머지 놀이 ---------- */
+@media (max-height:540px) and (orientation:landscape) {
+  /* 숫자 카드: 다섯 장씩 두 줄. 숫자가 카드 밖으로 나와 다른 버튼을 덮지 않게 */
+  .numbers .number-grid { grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:8px }
+  .numbers .number { min-height:0; padding:6px; gap:2px; overflow:hidden }
+  .numbers .number-n { font-size:clamp(34px,15vh,72px); line-height:1 }
+  .numbers .number-word, .numbers .number-en { font-size:15px }
+  /* 중장비 보기: 고르는 줄은 한 줄로 밀어 보고, 큰 그림에 자리를 줘요 */
+  .trucks .truck-strip { display:flex; flex:none; overflow-x:auto; scrollbar-width:none }
+  .trucks .truck-strip .strip-item { flex:none; width:84px; height:60px }
+  .trucks .truck-card { min-height:0 }
+  .trucks .truck-card .card-info { gap:6px; justify-content:safe center }
+  .trucks .truck-card { padding:10px }
+  .trucks .truck-card .say { min-height:46px; padding-block:4px }
+  .trucks .truck-card .btn-pill { min-height:48px; padding-block:4px }
+  /* 영어 그림 퀴즈: 푸는 동안 단계 고르기는 접고(동화·카드에서 다시 보여요) 퀴즈가 화면을 채워요 */
+  .english:has(.trip) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr); gap:6px 10px; padding-block:8px }
+  .english:has(.trip) > .bar { display:contents }
+  .english:has(.trip) > .bar > :is(.btn-round,.star-count) { grid-row:1; align-self:center; height:48px; min-height:48px }
+  .english:has(.trip) > .bar > .btn-round { grid-column:1; width:48px; min-width:48px }
+  .english:has(.trip) > .bar > .star-count { grid-column:3; font-size:18px; padding-inline:12px }
+  .english:has(.trip) > .bar > .bar-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .english:has(.trip) > .english-levels { display:none }
+  .english:has(.trip) > .english-modes { grid-column:2; grid-row:1; width:100%; margin:0 }
+  .english:has(.trip) > .english-modes button { min-height:48px; padding:2px 10px }
+  .english:has(.trip) > .english-body { grid-column:1/-1; min-height:0; width:100%; padding:0 }
 }

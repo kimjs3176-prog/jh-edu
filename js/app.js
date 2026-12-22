@@ -280,6 +280,15 @@ function openSheet(inner, onOpen) {
 // 고르기 놀이를 하늘 여행처럼: 풍경 무대 위에서 문제를 맞힐 때마다 친구가 한 걸음씩 걸어가고,
 // 정해진 걸음을 다 가면 밤하늘 아래 도착 축하가 나와요. 끝없이 이어지는 문제 대신 짧은 여행 한 번.
 const TRIP_FLAG = `<svg viewBox="0 0 60 80" aria-hidden="true"><path d="M14 6v70" stroke="#7a4b3a" stroke-width="6" stroke-linecap="round"/><path d="M17 8h34l-9 13 9 13H17Z" fill="#ff624d" stroke="#fff8dc" stroke-width="3"/><path d="M27 21l2.6 5.2 5.8.8-4.2 4 1 5.7-5.2-2.7-5.2 2.7 1-5.7-4.2-4 5.8-.8Z" fill="#ffde70" transform="translate(5 -6) scale(.8)"/><ellipse cx="14" cy="76" rx="12" ry="3.5" fill="#467a64" opacity=".3"/></svg>`;
+// 문제가 무대보다 크면 줄여서 답 버튼이 언제나 다 보이게 해요. 글자·버튼이 너무 작아지지 않게 60%까지만.
+function fitStage(box) {
+  box.style.zoom = '';
+  const over = () => box.scrollHeight > box.clientHeight + 1;
+  if (!box.clientHeight || !over()) return;
+  let lo = 0.6, hi = 1;
+  for (let i = 0; i < 6; i++) { const z = (lo + hi) / 2; box.style.zoom = z; if (over()) hi = z; else lo = z; }
+  box.style.zoom = lo;
+}
 function tripStage(body, { len = 5, later = laterTab } = {}) {
   const crew = OPEN();
   const hero = crew[Math.floor(Math.random() * crew.length)];
@@ -291,6 +300,10 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
     <div class="trip-end" hidden></div>
   </div>`;
   const root = $('.trip', body), slot = $('.trip-slot', body), route = $('.trip-route', body), end = $('.trip-end', body), walker = $('.trip-walker', body);
+  const fit = () => fitStage(end.hidden ? slot : end);
+  new ResizeObserver(fit).observe(root);
+  const changes = new MutationObserver(fit);
+  [slot, end].forEach((x) => changes.observe(x, { childList: true, subtree: true, characterData: true }));
   let step = 0;
   const helped = new Set(); // 정답을 함께 본 문제: 별 대신 작은 동그라미로 표시해요
   const paint = () => {
@@ -3041,8 +3054,11 @@ function route() {
   const make = screens[name] || screens.home;
   const menu = MENU.find((m) => m.id === name);
   const label = isTruck() && name === 'grow' ? '건물 짓기' : isTruck() && name === 'trucks' ? '중장비 도감' : menu?.ko;
-  document.title = name === 'flight' ? '하늘 여행 · Sky ride' : name === 'globe' ? '공룡 지구 · Dino Earth' : name === 'english' ? '영어 그림책 · English storybook' : menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
+  document.title = name === 'flight' ? '하늘 여행 · Sky ride' : name === 'globe' ? '공룡 지구 · Dino Earth' : name === 'english' ? '영어 그림책 · English storybook' : name === 'quiz' ? '짧은 모험 · Little adventure' : menu ? `${label} · ${BRAND().ko}` : `${BRAND().ko} · ${BRAND().en}`;
   tabGen++;
+  // 앞 화면의 창과 나레이션은 새 화면을 만들기 전에 정리해요(뒤에 하면 새 놀이의 첫 물음까지 끊겨요)
+  [...openSheets].forEach((c) => c(true));
+  stopAll();
   const next = make();
   if (name !== 'home' && name !== 'flight' && name !== 'globe') next.prepend(ambient(isTruck() ? 'truck' : 'dino'));
   // 놀이 중에 생긴 새 친구 축하는 첫 화면으로 돌아오면 보여 줘요
@@ -3070,7 +3086,9 @@ function route() {
   if (!current) next.classList.add('enter-first');
   root.appendChild(next);
   // 이어 하기: 지난번에 고른 탭으로 열고, 탭을 바꾸면 기억해요
-  if (resume().route !== name) saveResume({ route: name });
+  // 짧은 모험은 처음부터 하는 놀이라 이어 하기에 남기지 않아요(남기면 한글 놀이에서 보던 탭이 바뀌어요)
+  const keep = adventurePhase ? 'home' : name;
+  if (resume().route !== keep) saveResume({ route: keep });
   // 주소로 탭을 바로 열 수도 있어요: #/hangul/quiz, #/hangul/match, #/numbers/band. 옛 #/quiz는 낱말 퀴즈예요.
   const [hashName, hashTab] = location.hash.replace(/^#\/?/, '').split('/');
   const asked = hashName === 'quiz' && name === 'hangul' ? 'quiz' : hashTab;
@@ -3078,14 +3096,16 @@ function route() {
   const tab = adventurePhase ? null : resume().tabs?.[name];
   const tabBtn = tab && next.querySelector(`.seg [data-tab="${tab}"]`);
   if (tabBtn && tabBtn.getAttribute('aria-selected') !== 'true') tabBtn.click();
+  // 낮은 화면에서는 놀이 고르기가 한 줄로 밀려요: 고른 놀이가 줄 안에 보이게
+  const showTab = (t) => { const seg = t?.closest('.seg'); if (seg && seg.scrollWidth > seg.clientWidth) seg.scrollLeft = t.offsetLeft - seg.offsetLeft - (seg.clientWidth - t.offsetWidth) / 2; };
+  showTab(tabBtn);
   next.addEventListener('click', (e) => {
     const t = e.target.closest('.seg [data-tab]');
+    showTab(t);
     if (t) saveResume({ tabs: { ...(resume().tabs || {}), [name]: t.dataset.tab } });
   });
   current = next;
   lastTileRect = null;
-  stopAll(); // 앞 화면의 나레이션(녹음 파일 포함)은 여기서 멈춰요
-  [...openSheets].forEach((c) => c(true));
   $$('.sheet-wrap').forEach((s) => s.remove());
   root.inert = false;
   (next.querySelector('h1, .brand') || next).focus?.({ preventScroll: true });
