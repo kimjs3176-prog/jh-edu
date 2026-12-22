@@ -27,13 +27,13 @@ export function ambient(theme) {
   if (theme === 'truck') {
     const vid = pick(DRIVERS), v = VEHICLES.find((x) => x.id === vid);
     extra = `<div class="amb-flyer amb-birds">${BIRDS}</div>
-      <div class="amb-walker amb-walker--truck">${vehicleSVG(v.id, { ...v, noShadow: true })}</div>
+      <div class="amb-walker amb-walker--truck">${vehicleSVG(v.id, { ...v, noShadow: true, lite: true })}</div>
       <span class="amb-balloon" style="--x:12%">🎈</span><span class="amb-balloon amb-balloon--b" style="--x:84%">🎈</span>`;
   } else {
     const pt = DINOS.find((d) => d.id === 'ptera');
     const wid = pick(WALKERS), w = DINOS.find((d) => d.id === wid);
-    extra = `<div class="amb-flyer">${dinoSVG(pt.type, { ...pt })}</div>
-      <div class="amb-walker">${dinoSVG(w.type, { ...w })}</div>
+    extra = `<div class="amb-flyer">${dinoSVG(pt.type, { ...pt, lite: true })}</div>
+      <div class="amb-walker">${dinoSVG(w.type, { ...w, lite: true })}</div>
       <span class="amb-bfly" style="--x:10%;--y:62%">🦋</span><span class="amb-bfly amb-bfly--b" style="--x:86%;--y:52%">🦋</span>`;
   }
   el.innerHTML = clouds + extra;

@@ -1,0 +1,202 @@
+/* ---------- 더 부드러운 관절 (js/paper.js의 split으로 나눈 마디) ----------
+   꼬리 두 마디 · 목과 머리 · 턱 · 무릎 · 발목 · 날개 끝, 중장비는 유압 실린더 · 적재함 문 · 크레인 팔 · 망치 · 바구니.
+   끝 마디일수록 조금 늦게, 조금 더 크게 따라와요(채찍처럼).
+   마디는 서로 안에 들어 있어서 회전이 더해져요. 그래서 하나하나는 작게 잡아요. */
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art, .buddy-art, .grow-dino, .grow-truck) > svg.dino { overflow: visible; }
+
+/* 가만히 있을 때 */
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art) .pt-tail2 { animation: ptTailTip 2.2s var(--ease-sine) -.05s infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art) .pt-head2 { animation: ptNodTip 2.8s var(--ease-sine) .15s infinite alternate; }
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art) .pt-jaw { animation: ptJaw 8s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art) .pt-la .pt-knee { animation: ptKneeA 8s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art) .pt-lb .pt-knee { animation: ptKneeB 8s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art) .pt-la .pt-ankle { animation: ptAnkleA 8s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art) .pt-lb .pt-ankle { animation: ptAnkleB 8s var(--ease-sine) infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art) .pt-tipf { animation: ptTipF 1.2s var(--ease-sine) .12s infinite; }
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art) .pt-tipb { animation: ptTipB 1.2s var(--ease-sine) .12s infinite; }
+@keyframes ptTailTip { from { transform: rotate(-12deg); } to { transform: rotate(11deg); } }
+@keyframes ptNodTip { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+/* 턱: 거의 다물고 있다가 가끔 "어흥~" */
+@keyframes ptJaw {
+  0%, 30%, 48%, 100% { transform: rotate(-5deg); }
+  35%, 43% { transform: rotate(12deg); }
+  39% { transform: rotate(6deg); }
+}
+@keyframes ptKneeA { 0%, 53%, 61%, 71%, 79%, 100% { transform: none; } 56.5%, 74.5% { transform: rotate(30deg); } }
+@keyframes ptKneeB { 0%, 62%, 70%, 80%, 88%, 100% { transform: none; } 65.5%, 83.5% { transform: rotate(30deg); } }
+@keyframes ptAnkleA { 0%, 53%, 61%, 71%, 79%, 100% { transform: none; } 56.5%, 74.5% { transform: rotate(-26deg); } }
+@keyframes ptAnkleB { 0%, 62%, 70%, 80%, 88%, 100% { transform: none; } 65.5%, 83.5% { transform: rotate(-26deg); } }
+@keyframes ptTipF { 0%, 100% { transform: rotate(13deg); } 35% { transform: rotate(-17deg); } }
+@keyframes ptTipB { 0%, 100% { transform: rotate(-13deg); } 35% { transform: rotate(17deg); } }
+/* 바다 친구: 꼬리와 지느러미를 더 크게, 몸은 물결처럼 */
+:is(.hero-dino, .card-art, .egg-baby, .end-art, .celebrate-art) :is(.dino--mosa, .dino--plesio) .pt-rock { animation: ptSwim 4.4s var(--ease-sine) infinite; }
+@keyframes ptSwim { 0%, 100% { transform: translateY(1.5px) rotate(-2deg); } 50% { transform: translateY(-2.5px) rotate(2deg); } }
+
+/* 걸을 때: 땅을 디딘 다리는 펴고, 앞으로 옮기는 다리는 무릎을 접어요 */
+.hero-dino.is-moving .pt-knee { animation: gaitKnee var(--gait-cycle) var(--ease-sine) infinite; }
+.hero-dino.is-moving .pt-ankle { animation: gaitAnkle var(--gait-cycle) var(--ease-sine) infinite; }
+.hero-dino.is-moving .pt-lb :is(.pt-knee, .pt-ankle) { animation-delay: calc(var(--gait-cycle) * -.5); }
+.hero-dino.is-moving .pt-head { animation: gaitHead var(--gait-cycle) var(--ease-sine) infinite; }
+.hero-dino.is-moving .pt-head2 { animation: gaitHead var(--gait-cycle) var(--ease-sine) calc(var(--gait-cycle) * -.86) infinite; }
+.hero-dino.is-moving .pt-tail2 { animation: gaitTailTip var(--gait-cycle) var(--ease-sine) calc(var(--gait-cycle) * -.95) infinite; }
+.hero-dino.is-moving .pt-jaw { animation: none; transform: rotate(-3deg); }
+.hero-dino.is-moving .pt-tipf { animation: ptTipF calc(var(--gait-cycle) * 1.5) var(--ease-sine) .1s infinite alternate; }
+.hero-dino.is-moving .pt-tipb { animation: ptTipB calc(var(--gait-cycle) * 1.5) var(--ease-sine) .1s infinite alternate; }
+@keyframes gaitKnee { 0%, 40%, 100% { transform: none; } 12% { transform: rotate(5deg); } 52% { transform: rotate(10deg); } 70% { transform: rotate(38deg); } 90% { transform: rotate(4deg); } }
+@keyframes gaitAnkle { 0%, 34%, 100% { transform: none; } 52% { transform: rotate(-10deg); } 70% { transform: rotate(-34deg); } 90% { transform: rotate(-4deg); } }
+@keyframes gaitHead { 0%, 50%, 100% { transform: rotate(1.8deg); } 25%, 75% { transform: rotate(-1.8deg); } }
+@keyframes gaitTailTip { 0%, 100% { transform: rotate(6deg); } 50% { transform: rotate(-6deg); } }
+.hero-dino.is-walk .pt-knee { animation: gaitKnee 540ms var(--ease-sine) 2; }
+.hero-dino.is-walk .pt-ankle { animation: gaitAnkle 540ms var(--ease-sine) 2; }
+.hero-dino.is-walk .pt-lb :is(.pt-knee, .pt-ankle) { animation-delay: -270ms; }
+.amb-walker .pt-knee { animation: gaitKnee 650ms var(--ease-sine) infinite; }
+.amb-walker .pt-ankle { animation: gaitAnkle 650ms var(--ease-sine) infinite; }
+.amb-walker .pt-lb :is(.pt-knee, .pt-ankle) { animation-delay: -325ms; }
+.amb-walker .pt-tail2 { animation: ptTailTip 1.2s var(--ease-sine) .15s infinite alternate; }
+.amb-flyer .pt-tipf { animation: ptTipF .55s var(--ease-sine) .06s infinite; }
+.amb-flyer .pt-tipb { animation: ptTipB .55s var(--ease-sine) .06s infinite; }
+
+/* 폴짝 · 냠냠 · 도리도리: 몸은 조금, 고개는 크게 */
+:is(.hero-dino, .card-art).is-hop .pt-rock { animation: ptCheerBody 520ms var(--ease-out); }
+:is(.hero-dino, .card-art).is-hop .pt-knee { animation: ptTuckKnee 520ms var(--ease-out); }
+:is(.hero-dino, .card-art).is-hop .pt-ankle { animation: ptTuckAnkle 520ms var(--ease-out); }
+:is(.hero-dino, .card-art).is-hop .pt-jaw { animation: ptRoar 520ms var(--ease-out); }
+:is(.hero-dino, .card-art).is-hop :is(.pt-tail2, .pt-tipf, .pt-tipb) { animation-duration: 180ms; }
+@keyframes ptCheerBody { 35% { transform: rotate(-3deg); } 70% { transform: rotate(1deg); } }
+@keyframes ptTuckKnee { 35% { transform: rotate(42deg); } }
+@keyframes ptTuckAnkle { 35% { transform: rotate(-36deg); } }
+@keyframes ptRoar { 0%, 100% { transform: rotate(-3deg); } 30%, 60% { transform: rotate(17deg); } }
+.card-art.is-chomp .pt-rock { animation: ptChompBody 600ms var(--ease-out); }
+.card-art.is-chomp .pt-head2 { animation: ptChomp 600ms var(--ease-out); }
+.card-art.is-chomp .pt-jaw { animation: ptMunch 600ms var(--ease-sine); }
+@keyframes ptChompBody { 20%, 60% { transform: rotate(3deg); } 40% { transform: rotate(-1deg); } }
+@keyframes ptMunch { 0%, 100% { transform: rotate(-3deg); } 12%, 50% { transform: rotate(16deg); } 30%, 68%, 86% { transform: rotate(-7deg); } 77% { transform: rotate(4deg); } }
+.card-art.is-nope .pt-rock { animation: ptNopeBody 500ms var(--ease-in-out); }
+@keyframes ptNopeBody { 25% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+
+/* 반가워요: 몸은 살짝, 고개를 들고 입을 벌리고 꼬리를 살랑살랑 */
+.hero-dino.is-cheer .pt-rock { animation: greetBody 900ms var(--ease-sine); }
+.hero-dino.is-cheer .pt-head2 { animation: greetNod 900ms var(--ease-sine) 60ms; }
+.hero-dino.is-cheer .pt-jaw { animation: ptRoar 900ms var(--ease-sine); }
+.hero-dino.is-cheer .pt-tail { animation: greetWag 900ms var(--ease-sine); }
+.hero-dino.is-cheer .pt-tail2 { animation: greetWagTip 900ms var(--ease-sine) 50ms; }
+.buddy.is-in .pt-rock { animation: greetBody 740ms var(--ease-sine) 270ms; }
+.buddy.is-in .pt-jaw { animation: ptRoar 740ms var(--ease-sine) 270ms; }
+.buddy.is-in .pt-tail { animation: greetWag 740ms var(--ease-sine) 270ms; }
+.buddy.is-in .pt-tail2 { animation: greetWagTip 740ms var(--ease-sine) 310ms; }
+.buddy.is-in .pt-lb .pt-knee { animation: ptTuckKnee 740ms var(--ease-sine) 270ms; }
+@keyframes greetBody { 0%, 100% { transform: none; } 23% { transform: rotate(1.6deg); } 48% { transform: rotate(-1.6deg); } }
+@keyframes greetWag { 0%, 100% { transform: none; } 18%, 54% { transform: rotate(9deg); } 36%, 72% { transform: rotate(-7deg); } }
+@keyframes greetWagTip { 0%, 100% { transform: none; } 18%, 54% { transform: rotate(14deg); } 36%, 72% { transform: rotate(-13deg); } }
+
+/* ---------- 중장비: 팔을 미는 유압 실린더가 함께 움직여요 ---------- */
+.is-work .truck--excavator .vt-rod { animation: rodDig 2.4s var(--ease-sine); }
+@keyframes rodDig { 0%, 12%, 100% { transform: none; } 31%, 43% { transform: rotate(8deg); } 61%, 77% { transform: rotate(-10deg) scale(1.06); } }
+.is-work .truck--dump .vt-rod { animation: rodDump 2.4s var(--ease-sine); }
+@keyframes rodDump { 0%, 16%, 100% { transform: none; } 49%, 70% { transform: rotate(-20deg) scale(1.35); } }
+.is-work .vt-gate { animation: gateOpen 2.4s var(--ease-sine); }
+@keyframes gateOpen { 0%, 30%, 94%, 100% { transform: none; } 49%, 72% { transform: rotate(34deg); } 60% { transform: rotate(26deg); } }
+.is-work .vt-chute { animation: chute 2.4s var(--ease-sine); }
+@keyframes chute { 0%, 12%, 100% { transform: none; } 32%, 66% { transform: rotate(14deg); } 49% { transform: rotate(-7deg); } }
+.is-work .vt-jib { animation: jibTurn 2.4s var(--ease-sine); }
+.is-work .truck--crane .vt-rod { animation: jibRod 2.4s var(--ease-sine); }
+.is-work .truck--crane .vt-hook { animation: jibHook 2.4s var(--ease-sine); }
+@keyframes jibTurn { 0%, 12%, 100% { transform: none; } 33%, 48% { transform: rotate(-6deg); } 71%, 81% { transform: rotate(5deg); } }
+@keyframes jibRod { 0%, 12%, 100% { transform: none; } 33%, 48% { transform: rotate(-6deg); } 71%, 81% { transform: rotate(5deg); } }
+@keyframes jibHook {
+  0%, 12%, 100% { transform: none; } 30% { transform: translateY(6px) rotate(12deg); } 48% { transform: translateY(8px) rotate(4deg); }
+  66% { transform: translateY(-9px) rotate(-10deg); } 81% { transform: translateY(-7px) rotate(-3deg); } 92% { rotate: 1deg; }
+}
+.is-work .truck--bulldozer .vt-rod { animation: rodPush 2.4s var(--ease-sine); }
+@keyframes rodPush { 0%, 16%, 100% { transform: none; } 37%, 67% { transform: rotate(7deg); } }
+.is-work .truck--bulldozer .dino-body { animation: dozerPush 2.4s var(--ease-sine); }
+@keyframes dozerPush { 0%, 28%, 100% { transform: none; } 20% { transform: rotate(.6deg); } 48%, 62% { transform: translateX(8px) rotate(-.6deg); } }
+.is-work :is(.truck--bulldozer, .truck--loader) .vt-wheel { animation: dozerWheel 2.4s var(--ease-sine); }
+@keyframes dozerWheel { 0%, 28%, 100% { transform: none; } 48%, 62% { transform: rotate(50deg); } }
+.is-work .truck--loader .vt-rod { animation: rodLoad 2.4s var(--ease-sine); }
+@keyframes rodLoad { 0%, 15%, 100% { transform: none; } 46%, 68% { transform: rotate(-17deg) scale(1.15); } }
+.is-work .truck--loader .dino-body { animation: dozerPush 2.4s var(--ease-sine); }
+.is-work .vt-mast { animation: mastTilt 2.4s var(--ease-sine); }
+@keyframes mastTilt { 0%, 14%, 100% { transform: none; } 44%, 68% { transform: rotate(-3deg); } 26% { transform: rotate(1.5deg); } }
+.is-work .truck--pump .vt-rod { animation: rodPump 2.4s var(--ease-sine); }
+@keyframes rodPump { 0%, 12%, 100% { transform: none; } 40%, 75% { transform: rotate(-5deg) scale(1.06); } }
+.is-work .truck--grader .vt-rod { animation: rodPush 2.4s var(--ease-sine); }
+.is-work .truck--tow .vt-rod { animation: rodTow 2.4s var(--ease-sine); }
+@keyframes rodTow { 0%, 12%, 100% { transform: none; } 31%, 43% { transform: rotate(5deg); } 61%, 77% { transform: rotate(-6deg); } }
+.is-work .vt-wlift { animation: wheelLift 2.4s var(--ease-sine); }
+@keyframes wheelLift { 0%, 24%, 100% { transform: none; } 55%, 78% { transform: rotate(17deg); } }
+.is-work .truck--ladder .vt-rod { animation: rodLadder 2.4s var(--ease-sine); }
+@keyframes rodLadder { 0%, 14%, 100% { transform: none; } 43%, 75% { transform: rotate(-25deg) scale(1.45); } }
+
+/* 항타기: 망치가 천천히 올라갔다가 쿵! 쿵! 쿵! 말뚝이 조금씩 땅속으로 */
+.is-work .vt-hammer { animation: hammer 2.4s linear; }
+@keyframes hammer {
+  0%, 100% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .3, 1); }
+  17% { transform: translateY(-25px); animation-timing-function: cubic-bezier(.6, 0, 1, .6); }
+  24% { transform: translateY(3px); animation-timing-function: cubic-bezier(.3, 0, .3, 1); }
+  43% { transform: translateY(-25px); animation-timing-function: cubic-bezier(.6, 0, 1, .6); }
+  50% { transform: translateY(6.5px); animation-timing-function: cubic-bezier(.3, 0, .3, 1); }
+  69% { transform: translateY(-25px); animation-timing-function: cubic-bezier(.6, 0, 1, .6); }
+  76%, 84% { transform: translateY(10px); animation-timing-function: ease-in-out; }
+}
+.is-work .vt-pile { animation: pile 2.4s linear; }
+@keyframes pile { 0%, 23.5%, 100% { transform: none; } 25%, 49.5% { transform: scaleY(.945); } 51%, 75.5% { transform: scaleY(.885); } 77%, 86% { transform: scaleY(.82); } }
+.is-work .truck--piledriver .dino-body { animation: pound 2.4s linear; }
+@keyframes pound {
+  0%, 24%, 29%, 50%, 55%, 76%, 82%, 100% { transform: none; }
+  17%, 43%, 69% { transform: rotate(.5deg); }
+  25.5%, 51.5%, 77.5% { transform: translateY(2.4px) rotate(-.5deg); }
+}
+/* 고소작업차: 팔이 두 번 접히며 올라가고, 바구니는 늘 똑바로 */
+.is-work .truck--lift .vt-boom { animation: liftBoom 2.4s var(--ease-sine); }
+.is-work .truck--lift .vt-arm { animation: liftArm 2.4s var(--ease-sine); }
+.is-work .vt-basket { animation: liftBasket 2.4s var(--ease-sine); }
+.is-work .truck--lift .vt-rod { animation: liftRod 2.4s var(--ease-sine); }
+@keyframes liftBoom { 0%, 12%, 100% { transform: none; } 45%, 72% { transform: rotate(10deg); } }
+@keyframes liftArm { 0%, 12%, 100% { transform: none; } 45%, 72% { transform: rotate(18deg); } }
+@keyframes liftBasket { 0%, 12%, 100% { transform: none; } 45%, 72% { transform: rotate(-28deg); } }
+@keyframes liftRod { 0%, 12%, 100% { transform: none; } 45%, 72% { transform: rotate(9deg) scale(1.1); } }
+
+/* 쉬는 동안에도 매달린 것만 바람에 살랑 */
+:is(.hero-dino, .card-art):not(.is-work, .is-moving) :is(.truck--crane, .truck--tow) .vt-hook { animation: hang 3.4s var(--ease-sine) infinite alternate; }
+@keyframes hang { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
+.hero-dino.is-moving .truck--crane .vt-hook, .hero-dino.is-moving .truck--tow .vt-hook { animation: hang .56s var(--ease-sine) infinite alternate; }
+
+/* 배기관 연기와 말뚝 먼지: 일할 때만 (회전축은 그림에 적힌 관절 자리를 그대로 써요) */
+.dino-paper > .vt-puff-hold { filter: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-work .vt-puff-hold { opacity: 1; }
+  .is-work .vt-puff { animation: puff 800ms ease-out 3 both; }
+  .is-work .vt-puff-1 { animation-delay: 260ms; }
+  .is-work .vt-puff-2 { animation-delay: 520ms; }
+  .is-work .vt-dust { animation: dust 2.4s linear both; }
+}
+@keyframes puff { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(-9px, -24px) scale(1.5); } }
+@keyframes dust {
+  0%, 24%, 50%, 76% { opacity: 0; transform: scale(.5, .4); }
+  27%, 53%, 79% { opacity: .95; }
+  42%, 68%, 95%, 100% { opacity: 0; transform: scale(1.7, 1.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dino .pt, .truck .pt, .is-work .truck .dino-body { animation: none !important; }
+}
+
+/* 움직이는 큰 그림 때문에 옆의 멈춘 그림들까지 다시 그리지 않게 따로 떼어 둬요 (느린 태블릿에서 두 배쯤 부드러워요) */
+.book-strip, .home .tiles { will-change: transform; }
+.ambient .dino-paper > * { filter: none; } /* 배경의 작은 친구는 조각 그림자가 안 보일 만큼 작아요 */
+
+/* 도감 그림이 낮은 칸(세로 화면·휴대폰)에서도 발까지 다 보이게 */
+.card-art { grid-template-rows: minmax(0, 1fr); }
+/* 바다 친구는 나무 대신 바닷속에서 헤엄쳐요 */
+.screen.book .card-art:has(> .dino--mosa, > .dino--plesio) {
+  background:
+    radial-gradient(circle at 22% 24%, rgb(255 255 255 / .55) 0 5px, transparent 6px),
+    radial-gradient(circle at 27% 17%, rgb(255 255 255 / .45) 0 3px, transparent 4px),
+    radial-gradient(circle at 80% 20%, rgb(255 255 255 / .5) 0 4px, transparent 5px),
+    radial-gradient(circle at 74% 30%, rgb(255 255 255 / .4) 0 7px, transparent 8px),
+    linear-gradient(104deg, transparent 18%, rgb(255 255 255 / .2) 20% 29%, transparent 31% 46%, rgb(255 255 255 / .15) 48% 54%, transparent 56%),
+    radial-gradient(70% 18% at 24% 101%, #E9D6A6 98%, transparent),
+    radial-gradient(80% 13% at 82% 101%, #DFC88F 98%, transparent),
+    linear-gradient(#C3EBF0, #8CCFE2 55%, #5FAFD0);
+}
+.screen.book .card-art:has(> .dino--mosa, > .dino--plesio) ellipse[cy="144"] { opacity: 0; }

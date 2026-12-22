@@ -20,7 +20,7 @@ const pivot = (svg, cls) => [...svg.matchAll(/<g\b[^>]*class="([^"]+)"[^>]*style
 
 test('모든 공룡 카드는 같은 크기·접근 이름·표정과 종이 조각을 유지한다', async () => {
   const [{ DINOS }, { dinoSVG }] = await project;
-  assert.ok(DINOS.length >= 26);
+  assert.ok(DINOS.length >= 27);
   for (const d of DINOS) {
     const svg = dinoSVG(d.type, { ...d, label: d.ko, noShadow: true });
     stableShell(svg, d.ko);
@@ -35,16 +35,18 @@ test('중장비의 움직이는 축과 겹 인쇄가 각 모델에서 보존된�
   const [{ VEHICLES }, , { vehicleSVG }] = await project;
   const moving = {
     excavator: ['vt-boom', 'vt-arm', 'vt-bucket'],
-    dump: ['vt-bed', 'vt-load', 'vt-eyes'],
+    dump: ['vt-bed', 'vt-load', 'vt-gate', 'vt-eyes'],
     mixer: ['vt-spin', 'vt-stripes'],
-    crane: ['vt-hook', 'vt-payload'],
+    crane: ['vt-jib', 'vt-hook', 'vt-payload'],
     bulldozer: ['vt-blade'],
     loader: ['vt-lift', 'vt-scoop'],
     forklift: ['vt-fork', 'vt-payload'],
     pump: ['vt-boom', 'vt-arm', 'vt-pump'],
     ladder: ['vt-lift', 'vt-ladder'],
+    piledriver: ['vt-hammer', 'vt-pile'],
+    lift: ['vt-boom', 'vt-arm', 'vt-basket'],
   };
-  assert.ok(VEHICLES.length >= 12);
+  assert.ok(VEHICLES.length >= 14);
   for (const v of VEHICLES) {
     const svg = vehicleSVG(v.id, { ...v, label: v.ko });
     stableShell(svg, v.ko);
@@ -94,4 +96,50 @@ test('걷기와 작업 동작이 연결되고 동작 줄이기에서 큰 동작�
   for (const selector of ['.hero-dino.is-moving', '.is-dance', '.vt-eyes', '.vt-pump', '.vt-ladder', '.vt-load']) {
     assert.ok(quiet.includes(selector), `동작 줄이기: ${selector}`);
   }
+});
+
+test('몸은 관절마다 나뉘고, 턱을 움직여도 얼굴은 그대로다', async () => {
+  const [{ DINOS }, { dinoSVG }] = await project;
+  const joints = {
+    theropod: ['pt-tail', 'pt-tail2', 'pt-head', 'pt-jaw', 'pt-knee'], raptor: ['pt-tail2', 'pt-head', 'pt-knee', 'pt-ankle'],
+    pachy: ['pt-tail2', 'pt-head', 'pt-knee'], hadro: ['pt-tail2', 'pt-head', 'pt-knee'],
+    sauropod: ['pt-tail2', 'pt-head', 'pt-head2', 'pt-knee'], ceratops: ['pt-tail2', 'pt-head', 'pt-knee'],
+    stego: ['pt-tail2', 'pt-head', 'pt-knee'], ankylo: ['pt-tail', 'pt-head', 'pt-knee'], mammal: ['pt-tail', 'pt-head', 'pt-knee'],
+    ptero: ['pt-head', 'pt-tipf', 'pt-tipb'], plesio: ['pt-tail2', 'pt-head2', 'pt-fa'], mosa: ['pt-tail2', 'pt-head', 'pt-jaw', 'pt-fa', 'pt-fb'],
+  };
+  for (const d of DINOS) {
+    const svg = dinoSVG(d.type, d), kind = ['raptor', 'galli', 'ovi'].includes(d.variant) ? 'raptor' : d.type;
+    assert.ok(joints[kind], d.type);
+    for (const cls of joints[kind]) assert.ok(pivot(svg, cls), `${d.ko} ${cls}`);
+    // 자른 자리가 틀리면 얼굴 앞쪽이 통째로 턱에 붙어요: 턱 조각은 낮고 작아야 해요
+    if (joints[kind].includes('pt-jaw')) {
+      const { points } = await import('../js/paper.js');
+      const jaw = svg.slice(svg.lastIndexOf('pt-jaw')).match(/ d="([^"]+)"/)[1];
+      const ys = points(jaw).map((p) => p.y);
+      assert.ok(Math.max(...ys) - Math.min(...ys) < 24, `${d.ko} 턱 높이`);
+    }
+  }
+});
+
+test('바퀴와 눈은 그림에 적힌 축으로만 돈다 (fill-box와 섞이면 바퀴가 날아가요)', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  for (const f of ['app.css', 'joints.css']) {
+    const css = fs.readFileSync(path.join(__dirname, '../css', f), 'utf8');
+    for (const line of css.split('\n')) {
+      if (/\.vt-(wheel|spin|eyes|puff|dust)\b/.test(line)) assert.doesNotMatch(line, /fill-box/, line);
+    }
+  }
+});
+
+test('새 관절의 동작 이름은 모두 정의되어 있고, 목록용 가벼운 그림도 무늬를 지킨다', async () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const css = ['app.css', 'joints.css'].map((f) => fs.readFileSync(path.join(__dirname, '../css', f), 'utf8')).join('\n');
+  const joints = fs.readFileSync(path.join(__dirname, '../css/joints.css'), 'utf8');
+  for (const m of joints.matchAll(/animation:\s*([a-zA-Z]+)/g)) {
+    if (m[1] !== 'none') assert.match(css, new RegExp(`@keyframes ${m[1]}\\s*\\{`), m[1]);
+  }
+  assert.match(joints, /prefers-reduced-motion: reduce\)\s*\{\s*\.dino \.pt, \.truck \.pt/);
+  const [{ DINOS }, { dinoSVG }] = await project;
+  const full = dinoSVG(DINOS[0].type, DINOS[0]), lite = dinoSVG(DINOS[0].type, { ...DINOS[0], lite: true });
+  assert.ok(lite.length < full.length * .85 && !lite.includes('<!--') && hasClass(lite, 'pt-jaw'));
 });

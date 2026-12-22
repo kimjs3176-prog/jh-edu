@@ -15,6 +15,7 @@ export const PLACES = [
   { id: 'argentina', ko: '아르헨티나', en: 'Argentina', lat: -43, lon: -68, dinos: ['carno'] },
   { id: 'england', ko: '영국', en: 'England', lat: 51, lon: -1.5, dinos: ['iguano', 'plesio'] },
   { id: 'egypt', ko: '이집트 사막', en: 'Egypt', lat: 28, lon: 29, dinos: ['spino'] },
+  { id: 'new-jersey', ko: '미국 뉴저지 바닷가', en: 'New Jersey coast, USA', lat: 39.5, lon: -74.5, dinos: ['mosa'] },
   { id: 'tanzania', ko: '탄자니아', en: 'Tanzania', lat: -9.7, lon: 39, dinos: ['kentro'] },
 ];
 

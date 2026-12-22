@@ -3,7 +3,7 @@ import { glyph } from './icons.js';
 const snouts = {
   theropod: [171,55,13], raptor:[181,48,10], pachy:[178,59,10], hadro:[188,51,9],
   sauropod:[183,29,7], ceratops:[170,97,10], mammal:[189,85,7],
-  stego:[181,111,7], ankylo:[178,115,7], ptero:[145,73,13], plesio:[188,41,9],
+  stego:[181,111,7], ankylo:[178,115,7], ptero:[145,73,13], plesio:[188,41,9], mosa:[176,88,11],
 };
 const art = {
   leaf:'<path d="M9 32C10 21 21 6 37 6c2 18-7 30-23 30z" fill="#8ac65e" stroke="#436e4b" stroke-width="2.3"/><path d="M8 38 29 16m-9 10 10-3m-12 7-1-9" stroke="#537d49" stroke-width="2" stroke-linecap="round"/>',
@@ -67,6 +67,9 @@ export function setupDinoCare(stage, pet, bi, reduced) {
     anims.push(e.animate(frames,{duration:ms,delay,easing,fill:'both'}));
   };
   const pose = (e,transforms,ms,delay) => run(e,transforms.map(transform=>({transform})),ms,delay);
+  // 관절도 함께: 같은 마디가 종이 층마다 있어서 모두 움직여요
+  const joint = (name,transforms,ms,delay=0) => stage.querySelectorAll('.grow-dino .pt-'+name).forEach(e=>pose(e,transforms,ms,delay));
+  const wag = (ms,delay=0) => { joint('tail',['none','rotate(9deg)','rotate(-7deg)','rotate(9deg)','rotate(-7deg)','none'],ms,delay); joint('tail2',['none','rotate(14deg)','rotate(-13deg)','rotate(14deg)','rotate(-13deg)','none'],ms,delay+50); };
   const fade = (e,ms,delay=0) => run(e,[{opacity:0,scale:'.7'},{opacity:1,scale:'1',offset:.2},{opacity:1,scale:'1',offset:.79},{opacity:0,scale:'.9'}],ms,delay);
   function begin(kind, opts={}) {
     stop();
@@ -118,7 +121,10 @@ export function setupDinoCare(stage, pet, bi, reduced) {
           rig.append(jaw);
           const bite = [0,.33,.63,1].flatMap((o,i)=>i===3?[{opacity:0,transform:'scaleY(.2)',offset:1}]:
             [{opacity:1,transform:`scaleY(${i===0?1.6:1})`,offset:o},{opacity:.25,transform:'scaleY(.27)',offset:o+.18}]);
-          run(jaw,bite,850,660);
+          if (svg.querySelector('.pt-jaw')) { // 진짜 턱이 있는 친구는 턱으로 씹어요
+            joint('jaw',['rotate(-3deg)','rotate(18deg)','rotate(-6deg)','rotate(15deg)','rotate(-6deg)','rotate(12deg)','rotate(-3deg)'],1180,420);
+          } else run(jaw,bite,850,660);
+          wag(1500,900);
           pose(target,['none','translateX(-5px) rotate(-4deg)','translateX(8px) rotate(5deg)','translateX(4px) rotate(0deg)','none'],1040,85);
           pose(svg,['none','scaleY(.94)','scaleY(1.04)','scaleY(.94)','scaleY(1.04)','scaleY(.96)','none'],740,860);
           for(let i=0;i<3;i++) {
@@ -144,6 +150,7 @@ export function setupDinoCare(stage, pet, bi, reduced) {
       const ball=node('ball',x+shift*1.6,foot-3,size*.79);
       run(ball,[{opacity:0,transform:'translateX(38px) rotate(80deg)'},{opacity:1,offset:.16},{transform:`translate(-${shift*1.16}px,0) rotate(-125deg)`,offset:.43},
         {transform:'translate(0,-65px) rotate(110deg)',offset:.67},{opacity:1,offset:.8},{opacity:0,transform:`translate(${shift*1.55}px,8px) rotate(285deg)`}],1640);
+      joint('knee',['none','rotate(18deg)','rotate(40deg)','rotate(12deg)','none'],880,325);wag(1500,300);
       pose(target,['none','rotate(5deg)','translate(12px,-22px) rotate(5deg)','translate(0,5px) scale(1.08,.92)','none'],880,325);
       fade(node('star',x+shift*1.75,foot-45,size*.42),640,1000);
     } else if (kind==='sleep') {
@@ -161,6 +168,7 @@ export function setupDinoCare(stage, pet, bi, reduced) {
       meet=310;done=870;end=1700;
     } else if (kind==='hello') {
       fade(node('heart',x+shift*.7,y-shift*.62,size*.8),1250,90);
+      wag(1300,80);joint('head',['none','rotate(-6deg)','rotate(5deg)','none'],820);
       pose(target,['none','translateY(5px) rotate(5deg)','translateY(-7px) rotate(-3deg)','none'],820);
       meet=310;done=940;end=1830;
     } else {

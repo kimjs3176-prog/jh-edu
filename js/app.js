@@ -459,7 +459,7 @@ screens.home = () => {
           const d = !v && dinoById(m.dino);
           return `<a class="tile tile--${m.area || m.id}" href="#/${m.id}" style="--tone:${m.color}; --i:${i}">
             <span class="tile-text">${bilingual(m.ko, m.en)}</span>
-            ${emblem(m.area || m.id)}<span class="tile-art">${v ? vehicleSVG(v.id, { ...v, par: 'xMidYMax meet' }) : dinoSVG(d.type, { ...d, flip: i % 2 === 1, par: 'xMidYMax meet' })}</span>
+            ${emblem(m.area || m.id)}<span class="tile-art">${v ? vehicleSVG(v.id, { ...v, lite: true, par: 'xMidYMax meet' }) : dinoSVG(d.type, { ...d, lite: true, flip: i % 2 === 1, par: 'xMidYMax meet' })}</span>
           </a>`;
         }).join('')}
       </nav>
@@ -691,7 +691,7 @@ screens.book = () => {
     </div>
     <div class="book-strip" role="tablist">
       ${DINOS.map((d, i) => (i < n
-        ? `<button class="strip-item" role="tab" data-i="${i}" aria-label="${d.ko}">${dinoSVG(d.type, d)}</button>`
+        ? `<button class="strip-item" role="tab" data-i="${i}" aria-label="${d.ko}">${dinoSVG(d.type, { ...d, lite: true })}</button>`
         : `<button class="strip-item is-locked" data-locked aria-label="아직 못 만난 친구 (별을 모으면 만나요)">${dinoSVG(d.type, { ...d, silhouette: true })}<span class="lock-q" aria-hidden="true">?</span></button>`)).join('')}
     </div>
   </section>`);
@@ -2169,7 +2169,7 @@ screens.trucks = () => {
     body.innerHTML = `<div class="trucks-body"><article class="dino-card truck-card"></article></div>
       <nav class="book-strip truck-strip" role="tablist" aria-label="중장비 고르기">
         ${VEHICLES.map((v, i) => (i < n
-          ? `<button class="strip-item" role="tab" data-i="${i}" aria-label="${v.ko}">${vehicleSVG(v.id, { ...v, noShadow: true })}</button>`
+          ? `<button class="strip-item" role="tab" data-i="${i}" aria-label="${v.ko}">${vehicleSVG(v.id, { ...v, noShadow: true, lite: true })}</button>`
           : `<button class="strip-item is-locked" data-locked aria-label="아직 못 만난 친구 (별을 모으면 만나요)">${vehicleSVG(v.id, { ...v, noShadow: true, silhouette: true })}<span class="lock-q" aria-hidden="true">?</span></button>`)).join('')}
       </nav>`;
     const card = $('.truck-card', body);
@@ -2483,7 +2483,7 @@ screens.grow = () => {
     activeWorker = null;
   };
   // 익룡은 '하늘의 왕', 수장룡은 '바다의 왕' (공룡이 아니에요)
-  const notDino = !truck && ['ptero', 'plesio', 'mammal'].includes(pet.type);
+  const notDino = !truck && ['ptero', 'plesio', 'mosa', 'mammal'].includes(pet.type);
   const restingWords = () => inDen ? [ko('아기가 굴에서 쉬고 있어요!'), en('The cub is resting in its den!')] :
     [ko('알이 꿈틀꿈틀!'), en('The egg is wiggling!')];
   const stageLabel = (i) => {

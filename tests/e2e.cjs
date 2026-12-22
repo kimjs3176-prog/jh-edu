@@ -176,8 +176,8 @@ const top = '#app > .screen:last-child';
   await p.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2); await p.mouse.down(); await p.waitForTimeout(1800); await p.mouse.up();
   check('1.5초 꾹 누르면 잠금 풀림', await p.evaluate(() => JSON.parse(localStorage.getItem('dino-words-v1')).locked === false));
 
-  // 공룡 24종
-  check('공룡 26종', await p.evaluate(async () => (await import('./js/data.js')).DINOS.length) === 26);
+  // 친구 27종
+  check('공룡 27종', await p.evaluate(async () => (await import('./js/data.js')).DINOS.length) === 27);
 
   // 숫자 놀이: 10칸 상자
   await p.goto(U + '#/numbers'); await p.waitForTimeout(600);

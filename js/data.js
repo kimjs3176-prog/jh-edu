@@ -236,6 +236,16 @@ export const DINOS = [
     koFact: '공룡이 사라지고 아주 오랜 뒤, 얼음 시대에 살던 검치호랑이예요. 긴 송곳니가 있었어요.',
     enFact: 'A saber-toothed cat from the Ice Age, long after the dinosaurs.',
   },
+  {
+    // 새 친구는 맨 뒤에: 스티커가 이 순서대로 열려서, 이미 모은 스티커가 그대로 남아요
+    id: 'mosa', type: 'mosa', color: '#3F86B8', accent: '#F2A65A',
+    ko: '모사사우루스', en: 'Mosasaurus',
+    diet: 'fish', size: '12m',
+    koSay: '나는 바다의 힘센 사냥꾼이에요!', enSay: 'I am a mighty sea hunter!',
+    more: [{ ko: '꼬리를 휙휙 저어 빠르게 헤엄쳐요!', en: 'I swish my tail and swim fast!' }, { ko: '나는 도마뱀과 친척이에요!', en: 'Lizards are my cousins!' }],
+    koFact: '공룡 시대 바다에 살던 커다란 바다도마뱀이에요. 물고기를 먹고, 물갈퀴와 긴 꼬리로 헤엄쳤어요.',
+    enFact: 'A giant sea lizard from the time of dinosaurs. It ate fish and swam with flippers and a long tail.',
+  },
 ];
 
 // 공룡 소개 대사: 첫 대사(koSay/enSay) + 더 많은 대사(more)
@@ -280,6 +290,12 @@ export const VEHICLES = [
   { id: 'ladder', ko: '사다리차', en: 'Ladder truck', color: '#E9A0B5', accent: '#F7D27A',
     job: '긴 사다리를 높이 올려 짐을 날라요.', enJob: 'It raises its long ladder to carry things up.', ask: '사다리를 높이 올리는 친구는 누구?', enAsk: 'Who raises a long ladder?',
     more: [{ ko: '이사하는 날 높은 층에 짐을 올려 줘요.', en: 'It lifts boxes up when people move house.' }, { ko: '사다리 끝에 바구니가 있어요.', en: 'There is a basket at the top.' }] },
+  { id: 'piledriver', ko: '항타기', en: 'Pile driver', color: '#E8925A', accent: '#7C8DA6',
+    job: '커다란 망치로 기둥을 땅에 쿵쿵 박아요.', enJob: 'It pounds big posts into the ground.', ask: '기둥을 땅에 쿵쿵 박는 친구는 누구?', enAsk: 'Who pounds posts into the ground?',
+    more: [{ ko: '무거운 망치가 올라갔다가 쿵 내려와요.', en: 'Its heavy hammer goes up, then boom!' }, { ko: '튼튼한 기둥이 있어야 높은 건물을 지어요.', en: 'Strong posts hold up tall buildings.' }] },
+  { id: 'lift', ko: '고소작업차', en: 'Bucket truck', color: '#5B93D6', accent: '#F4C24F',
+    job: '사람을 바구니에 태워 높은 곳으로 올려 줘요.', enJob: 'It lifts a worker up high in a bucket.', ask: '사람을 바구니에 태워 올리는 친구는 누구?', enAsk: 'Who lifts a worker in a bucket?',
+    more: [{ ko: '높은 곳의 전등을 갈아 끼울 때 도와줘요.', en: 'It helps change lights up high.' }, { ko: '팔을 쭉 펴도 바구니는 똑바로 있어요.', en: 'Its arm moves, but the bucket stays level.' }] },
 ];
 
 // 먹이 주기 놀이의 먹이
