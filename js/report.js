@@ -10,7 +10,7 @@ export function summarize({ hangul, abc, numbers, words }) {
     tricky: list.filter((x) => boxOf(x.item) === 0),
   });
   return [
-    area('han', '한글 자음', '#/hangul/find', hangul.map((x) => ({ item: letterItem('han', x.ch), label: x.ch, say: x.name, lang: 'ko' }))),
+    area('han', '한글 글자', '#/hangul/find', hangul.map((x) => ({ item: letterItem('han', x.ch), label: x.ch, say: x.name, lang: 'ko' }))),
     area('abc', '알파벳', '#/abc/find', abc.map((x) => ({ item: letterItem('abc', x.ch), label: x.ch, say: x.ch, lang: 'en' }))),
     area('num', '수 세기', '#/numbers/count', numbers.map((x) => ({ item: letterItem('num', x.n), label: `${x.n}`, say: x.native, lang: 'ko' }))),
     area('word', '낱말', '#/hangul/quiz', words.map((w) => ({ item: w, label: w.ko, say: w.ko, lang: 'ko' }))),

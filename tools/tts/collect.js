@@ -64,7 +64,7 @@ export async function collect() {
   cargo.forEach((c) => { ko(c.ko); en(c.en); });
   ['하나', '둘', '셋', '넷', '다섯'].forEach(ko);
   // 한글 듣고 찾기: 틀린 글자를 골랐을 때 그 글자 이름을 알려 주는 말
-  HANGUL.forEach((x) => ko(`이건 ${ieyo(x.name)}.`));
+  [...HANGUL, ...VOWELS].forEach((x) => ko(`이건 ${ieyo(x.name)}.`));
   // 공룡 지구: 장소 이름과 도착했을 때 하는 말
   PLACES.forEach((p) => { ko(p.ko); en(p.en); });
   Object.values(LINES).forEach((l) => { ko(l.ko); en(l.en); });

@@ -62,6 +62,23 @@ const SHOTS = process.env.SHOTS;
       assert.equal(keys.length, 1); assert.match(keys[0], /^abc:[A-Z]$/);
       console.log('PASS letters are remembered'); await page.close();
     })(),
+    // 자음 다섯 개를 알면 모음도 나오고, 모음 문제의 보기는 모두 모음이에요
+    (async () => {
+      const box = (n) => ({ box: n, due: Date.now() + 9e8, seen: 1 });
+      const mastery = Object.fromEntries([...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'].map((c) => [`han:${c}`, box(4)]).concat([['han:ㅏ', { box: 0, due: 0, seen: 1 }]]));
+      const page = await open('hangul/find', { sound: true, mastery });
+      await page.waitForSelector('.abc-opt');
+      let vowels = 0;
+      for (let i = 0; i < 12; i++) {
+        const opts = await page.locator('.abc-opt .letter-ch').allTextContents();
+        const kinds = opts.map((o) => 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'.includes(o));
+        assert.ok(kinds.every((k) => k === kinds[0]), opts.join());
+        vowels += kinds[0];
+        await page.click('[data-tab=cards]'); await page.click('[data-tab=find]'); await page.waitForSelector('.abc-opt');
+      }
+      assert.ok(vowels > 0, '모음이 나와요');
+      console.log('PASS vowels join later'); await page.close();
+    })(),
   ]);
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

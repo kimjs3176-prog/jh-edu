@@ -667,7 +667,7 @@ screens.home = () => {
   $('[data-report]', el).onclick = () => {
     sfx.pop();
     const now = store.get();
-    const areas = summarize({ hangul: HANGUL_T(), abc: ABC_T(), numbers: NUMBERS, words: quizPool(isTruck(), OPEN().map((x) => x.id)) });
+    const areas = summarize({ hangul: [...HANGUL_T(), ...VOWELS], abc: ABC_T(), numbers: NUMBERS, words: quizPool(isTruck(), OPEN().map((x) => x.id)) });
     const tricky = trickyList(areas);
     openSheet(reportHTML(areas, { traced: now.traced.length, stars: now.stars, rest: now.restMin || 0 }), (sh) => {
       $$('[data-rest]', sh).forEach((b) => (b.onclick = () => {
@@ -873,17 +873,21 @@ screens.hangul = () => {
   };
 
   const VOWELS_T = () => VOWELS;
-  // 듣고 찾기: 글자 이름과 낱말을 듣고 자음 글자를 골라요 (소리를 끄면 같은 글자 찾기). 다섯 문제 여행.
+  // 듣고 찾기: 글자 이름과 낱말을 듣고 글자를 골라요 (소리를 끄면 같은 글자 찾기). 다섯 문제 여행.
+  // 자음 다섯 개를 알거나 한 번 여행을 마치면 모음도 나와요.
   const find = () => {
     let solved = 0;
-    const trip = letterTrip('han', HANGUL_T);
+    const letters = () => (solved >= 5 || knownLetters('han', HANGUL_T()) >= 5 ? [...HANGUL_T(), ...VOWELS] : HANGUL_T());
+    const trip = letterTrip('han', letters);
     const stage = tripStage(body);
     const round = (again) => {
-      const pool = HANGUL_T();
       const x = again || trip.next();
+      // 모음은 모음끼리, 자음은 자음끼리. ㅏ와 ㅑ처럼 줄 하나만 다른 모음은 나란히 내지 않아요.
+      const twin = { ㅏ: 'ㅑ', ㅑ: 'ㅏ', ㅓ: 'ㅕ', ㅕ: 'ㅓ', ㅗ: 'ㅛ', ㅛ: 'ㅗ', ㅜ: 'ㅠ', ㅠ: 'ㅜ' }[x.ch];
+      const pool = VOWELS.includes(x) ? VOWELS.filter((o) => o.ch !== twin) : HANGUL_T();
       let missed = false;
       const visual = !store.get().sound;
-      const n = solved >= 5 || (solved && knownLetters('han', pool) >= 8) ? 3 : 2;
+      const n = solved >= 5 || (solved && knownLetters('han', letters()) >= 8) ? 3 : 2;
       const opts = shuffle([x, ...shuffle(pool.filter((o) => o !== x)).slice(0, n - 1)]);
       stage.slot.innerHTML = `
         <div class="who-body">
