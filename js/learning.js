@@ -68,3 +68,45 @@ export function pickRound(pool, size) {
   }
   return mixed;
 }
+
+// 글자 놀이(한글 자음 'han', 알파벳 'abc')도 낱말처럼 기억해요. 낱말 퀴즈의 기록과 섞이지 않게 앞에 이름표를 붙여요.
+export const letterItem = (kind, ch) => ({ en: `${kind}:${ch}` });
+export const knownLetters = (kind, pool) => pool.filter((x) => boxOf(letterItem(kind, x.ch)) >= 1).length;
+
+// 다음 글자 고르기: 헷갈렸던 글자가 가장 자주, 그다음 새 글자와 복습할 때가 된 글자, 잘 아는 글자는 가끔.
+// skip에 든 글자(이번 여행에서 이미 나온 글자)는 다시 묻지 않아요.
+export function pickLetter(kind, pool, skip = [], random = Math.random) {
+  const m = mastery(), now = Date.now();
+  let list = pool.filter((x) => !skip.includes(x.ch));
+  if (!list.length) list = pool;
+  const weight = (x) => {
+    const r = m[letterItem(kind, x.ch).en];
+    if (!r) return 3;
+    return r.box === 0 ? 8 : r.due <= now ? 3 : 1;
+  };
+  let roll = random() * list.reduce((n, x) => n + weight(x), 0);
+  return list.find((x) => (roll -= weight(x)) < 0) || list[list.length - 1];
+}
+
+// 한 번의 글자 여행: 물어본 글자는 되풀이하지 않고, 틀린 글자는 두 문제 뒤에 한 번 더 만나요.
+export function letterTrip(kind, getPool, len = 5) {
+  let asked = [], again = [], turn = 0;
+  return {
+    next() {
+      const pool = getPool();
+      if (turn && turn % len === 0) { asked = asked.slice(-1); again = []; }
+      turn++;
+      const back = again.find((r) => r.at <= turn && pool.some((x) => x.ch === r.ch));
+      let x = back && pool.find((o) => o.ch === back.ch);
+      if (back) again = again.filter((r) => r !== back);
+      x ||= pickLetter(kind, pool, asked);
+      asked.push(x.ch);
+      return x;
+    },
+    // 처음에 바로 맞히면 상자가 올라가고, 틀리면 곧 다시 나와요
+    answer(x, missed) {
+      record(letterItem(kind, x.ch), missed ? 'wrong' : 'right');
+      if (missed) again.push({ ch: x.ch, at: turn + 2 });
+    },
+  };
+}

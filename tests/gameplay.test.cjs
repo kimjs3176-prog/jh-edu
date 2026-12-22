@@ -158,6 +158,7 @@ function harness(state = {}, fraction = 0, { truck = false, reduced = false } = 
     openCount: () => dinos.length,
     ABC_T: () => [{ ch: 'A', word: 'Apple', ko: '사과', pic: '🍎' }, { ch: 'B', word: 'Bus', ko: '버스', pic: '🚌' }],
     quizPool: () => words, pickRound: (pool, n) => pool.slice(0, n), masteredCount: () => 0, MASTERED_BOX: 3,
+    letterTrip: (kind, pool) => ({ next: () => pool()[0], answer() {} }), knownLetters: () => 0,
     boxOf: (word) => data.mastery?.[word.en]?.box ?? -1,
     record: (word, outcome) => { learned.push([word.en, outcome]); return 0; },
     flushCelebration: fn, confetti: fn, hatchBurst: fn,

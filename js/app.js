@@ -13,7 +13,7 @@ import { say, ko, en, sfx, music, stopAll } from './audio.js';
 import { glyph, eggArt, nestBack, nestFront } from './icons.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate, updating } from './update.js';
-import { record, boxOf, pickRound, masteredCount, MASTERED_BOX } from './learning.js';
+import { record, boxOf, pickRound, masteredCount, MASTERED_BOX, letterTrip, knownLetters } from './learning.js';
 import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst, clearNotes, clearSceneFx } from './fun.js';
 import { mountGuidedWriting } from './trace-guide.js';
 import { mountGlobe } from './globe.js';
@@ -854,15 +854,15 @@ screens.hangul = () => {
   const VOWELS_T = () => VOWELS;
   // 듣고 찾기: 글자 이름과 낱말을 듣고 자음 글자를 골라요 (소리를 끄면 같은 글자 찾기). 다섯 문제 여행.
   const find = () => {
-    let solved = 0, last = null;
+    let solved = 0;
+    const trip = letterTrip('han', HANGUL_T);
     const stage = tripStage(body);
     const round = (again) => {
       const pool = HANGUL_T();
-      let x = again;
-      if (!x) { do { x = pool[Math.floor(Math.random() * pool.length)]; } while (x === last); }
-      last = x;
+      const x = again || trip.next();
+      let missed = false;
       const visual = !store.get().sound;
-      const n = solved >= 5 ? 3 : 2;
+      const n = solved >= 5 || (solved && knownLetters('han', pool) >= 8) ? 3 : 2;
       const opts = shuffle([x, ...shuffle(pool.filter((o) => o !== x)).slice(0, n - 1)]);
       stage.slot.innerHTML = `
         <div class="who-body">
@@ -882,6 +882,7 @@ screens.hangul = () => {
         const o = opts[+b.dataset.i];
         if (o === x) {
           locked = true; solved++;
+          if (!visual) trip.answer(x, missed); // 눈으로 짝만 맞춘 문제는 기록하지 않아요
           const enable = $('[data-enable-sound]', body);
           if (enable) enable.disabled = true;
           b.classList.add('is-right'); sfx.correct(); store.addStars(1);
@@ -889,6 +890,7 @@ screens.hangul = () => {
           say([ko(x.name), ko(x.word), en(x.en)]);
           stage.win(round, 2800);
         } else {
+          missed = true;
           b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
           $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}<span class="bi"><span class="bi-ko" lang="ko">${x.word}</span></span>`;
           if (!visual) say([ko(`이건 ${ieyo(o.name)}.`), ko('다시 들어 봐요.'), ko(x.name)]);
@@ -979,14 +981,14 @@ screens.abc = () => {
   // 듣고 찾기: 알파벳 이름을 듣고 큰 글자 카드(처음엔 2장, 5개 맞히면 3장) 중에서 골라요.
   // 틀리면 그 글자 이름을 알려 주고, 정답 낱말 그림을 단서로 보여 줘요.
   const find = () => {
-    let solved = 0, last = null;
+    let solved = 0;
+    const trip = letterTrip('abc', ABC_T);
     const stage = tripStage(body);
     const round = (again) => {
-      let x = again;
-      if (!x) { do { x = ABC_T()[Math.floor(Math.random() * ABC_T().length)]; } while (x === last); }
-      last = x;
+      const x = again || trip.next();
+      let missed = false;
       const visual = !store.get().sound;
-      const n = solved >= 5 ? 3 : 2;
+      const n = solved >= 5 || (solved && knownLetters('abc', ABC_T()) >= 8) ? 3 : 2;
       const opts = shuffle([x, ...shuffle(ABC_T().filter((o) => o !== x)).slice(0, n - 1)]);
       stage.slot.innerHTML = `
         <div class="who-body">
@@ -1006,6 +1008,7 @@ screens.abc = () => {
         const o = opts[+b.dataset.i];
         if (o === x) {
           locked = true; solved++;
+          if (!visual) trip.answer(x, missed); // 눈으로 짝만 맞춘 문제는 기록하지 않아요
           const enable = $('[data-enable-sound]', body);
           if (enable) enable.disabled = true;
           b.classList.add('is-right'); sfx.correct(); store.addStars(1);
@@ -1013,6 +1016,7 @@ screens.abc = () => {
           say([en(`${x.ch}! ${x.word}`), ko(x.ko)]);
           stage.win(round, 2600);
         } else {
+          missed = true;
           b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
           $('.abc-hint', body).innerHTML = `${pic(x.pic, 'hint-pic')}<span class="bi"><span class="bi-en" lang="en">${x.word}</span></span>`;
           if (!visual) say([ko(`이건 ${o.ch}${'LMNR'.includes(o.ch) ? '이에요' : '예요'}.`), ko('다시 들어 봐요.'), en(x.ch)]);
@@ -1267,6 +1271,41 @@ const miniDinos = (num, id) => {
   return Array.from({ length: num }, (_, i) =>
     `<button class="count-dino" data-k="${i}" style="--i:${i}" aria-label="${i + 1}">${mascotSVG(d, { flip: !isTruck() && i % 2 === 1, noShadow: true })}</button>`).join('');
 };
+// 같이 세기: 친구를 하나씩 짚으며 번호를 붙여요. 다시 부르거나 stop()하면 바로 멈춰요.
+const counter = () => {
+  let turn = 0;
+  const badge = (c, n) => {
+    c.classList.add('is-counted');
+    c.insertAdjacentHTML('beforeend', `<span class="count-badge" aria-hidden="true">${n}</span>`);
+  };
+  const clear = (list) => list.forEach((c) => { c.classList.remove('is-counted'); $('.count-badge', c)?.remove(); });
+  return {
+    stop() { turn++; },
+    // 아이가 직접 짚은 순서대로 세어요. 다 센 뒤 또 짚으면 처음부터 다시 세어요.
+    tap(c, list) {
+      turn++;
+      const done = (x) => x.classList.contains('is-counted');
+      if (list.every(done)) clear(list);
+      if (done(c)) return;
+      const n = list.filter(done).length + 1;
+      badge(c, n); say([ko(NUMBERS[n - 1].native)]);
+    },
+    // groups: 따로 셀 무리들. voice가 없으면 톡 소리로 빠르게 세어요
+    run(groups, { wait, gap = 850, voice = true }) {
+      const my = ++turn;
+      const steps = groups.flatMap((g) => g.map((c, i) => [c, i + 1]));
+      const step = (i) => {
+        if (my !== turn || !steps[i]?.[0].isConnected) return;
+        if (!i) groups.forEach(clear);
+        const [c, n] = steps[i];
+        badge(c, n);
+        if (voice) say([ko(NUMBERS[n - 1].native)]); else sfx.pop();
+        setTimeout(() => step(i + 1), gap);
+      };
+      setTimeout(() => step(0), wait);
+    },
+  };
+};
 screens.numbers = () => {
   const el = h(`<section class="screen numbers">
     ${header('숫자 놀이', 'Numbers', '#2FA36B')}
@@ -1318,7 +1357,7 @@ screens.numbers = () => {
   // 어느 쪽이 많아요?: 두 둥지의 공룡 수를 비교해요. 처음엔 차이가 크게(3 이상), 익숙해지면 작게(1~2).
   const more = () => {
     let solved = 0, lastPair = '';
-    const stage = tripStage(body);
+    const stage = tripStage(body), along = counter();
     const round = () => {
       let gap, small, big, guard = 0;
       do {
@@ -1343,7 +1382,7 @@ screens.numbers = () => {
         const sd = sides[+b.dataset.i];
         const bn = NUMBERS[big - 1], sn = NUMBERS[small - 1];
         if (sd.n === big) {
-          locked = true; solved++;
+          locked = true; solved++; along.stop();
           b.classList.add('is-right'); el.querySelector('.more-row').classList.add('is-shown');
           sfx.correct(); store.addStars(1);
           say([ko(`${bn.native} ${UNIT()}가 ${sn.native} ${UNIT()}보다 많아요!`), en(`${bn.en} is more than ${sn.en}!`)]);
@@ -1354,6 +1393,7 @@ screens.numbers = () => {
           // 틀리면 양쪽 숫자를 보여 줘서 견주어 볼 수 있게 도와요
           el.querySelector('.more-row').classList.add('is-shown');
           say([ko('하나씩 세어 볼까요?'), en("Let's count!")]);
+          along.run($$('.more-dinos', body).map((g) => $$('.count-dino', g)), { wait: 700, gap: 280, voice: false });
         }
       }));
     };
@@ -1362,7 +1402,7 @@ screens.numbers = () => {
 
   const count = () => {
     let solved = 0, lastX = null;
-    const stage = tripStage(body);
+    const stage = tripStage(body), along = counter();
     const round = () => {
       let x;
       do { x = NUMBERS[Math.floor(Math.random() * (solved < 3 ? 5 : NUMBERS.length))]; } while (x === lastX);
@@ -1377,12 +1417,12 @@ screens.numbers = () => {
         <div class="options">${opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="opt-num">${o.n}</span><span class="opt-word opt-word--ko" lang="ko">${o.native}</span></button>`).join('')}</div>`;
       say([ko(`몇 ${UNIT()}예요?`), en('How many?')]);
       let locked = false;
-      $$('.count-field .count-dino', body).forEach((c) => (c.onclick = () => { sfx.pop(); c.classList.remove('is-hop'); void c.offsetWidth; c.classList.add('is-hop'); }));
+      $$('.count-field .count-dino', body).forEach((c) => (c.onclick = () => { sfx.pop(); c.classList.remove('is-hop'); void c.offsetWidth; c.classList.add('is-hop'); if (!locked) along.tap(c, $$('.count-field .count-dino', body)); }));
       $$('.opt', body).forEach((b) => (b.onclick = () => {
         if (locked) return;
         const o = opts[+b.dataset.i];
         if (o === x) {
-          locked = true; solved++;
+          locked = true; solved++; along.stop();
           b.classList.add('is-right');
           b.insertAdjacentHTML('beforeend', `<span class="opt-mark">${ICON.check}</span>`);
           sfx.correct(); store.addStars(1);
@@ -1391,6 +1431,7 @@ screens.numbers = () => {
         } else {
           b.classList.add('is-wrong'); b.disabled = true; sfx.wrong();
           say([ko('다시 세어 볼까요?'), en('Count again!')]);
+          along.run([$$('.count-field .count-dino', body)], { wait: 2600 });
         }
       }));
     };
@@ -1404,7 +1445,7 @@ screens.numbers = () => {
     const minis = (n, d, gone = 0) => Array.from({ length: n }, (_, i) =>
       `<span class="count-dino${i >= n - gone ? ' is-gone' : ''}" style="--i:${i}">${mascotSVG(d, { noShadow: true })}</span>`).join('');
     let lastAns = null;
-    const stage = tripStage(body);
+    const stage = tripStage(body), along = counter();
     const round = () => {
       const max = solved >= 6 ? 10 : 5;
       const sub = solved >= 3 && Math.random() < 0.5;
@@ -1440,7 +1481,7 @@ screens.numbers = () => {
         if (locked) return;
         const o = opts[+btn.dataset.i];
         if (o.n === ans) {
-          locked = true; solved++;
+          locked = true; solved++; along.stop();
           btn.classList.add('is-right');
           btn.insertAdjacentHTML('beforeend', `<span class="opt-mark">${ICON.check}</span>`);
           $('.math-ans', body).textContent = ans;
@@ -1452,6 +1493,7 @@ screens.numbers = () => {
         } else {
           btn.classList.add('is-wrong'); btn.disabled = true; sfx.wrong();
           say([ko('하나씩 세어 볼까요?'), en("Let's count together!")]);
+          along.run([$$('.math-eq .count-dino:not(.is-gone)', body)], { wait: 2600 });
         }
       }));
     };
