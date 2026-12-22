@@ -13,7 +13,7 @@ import { say, ko, en, sfx, music, stopAll } from './audio.js';
 import { glyph, eggArt, nestBack, nestFront } from './icons.js';
 import { store, STARS_PER_STICKER } from './store.js';
 import { initAutoUpdate, updating } from './update.js';
-import { record, boxOf, pickRound, masteredCount, MASTERED_BOX, letterTrip, knownLetters, letterItem, pickLetter } from './learning.js';
+import { record, boxOf, pickRound, masteredCount, MASTERED_BOX, letterTrip, knownLetters, letterItem, pickLetter, skill } from './learning.js';
 import { summarize, reportHTML, trickyList } from './report.js';
 import { restClock } from './rest.js';
 import { ambient, tapFun, confetti, notes, buddyCheer, hatchBurst, clearNotes, clearSceneFx } from './fun.js';
@@ -1427,11 +1427,13 @@ screens.numbers = () => {
   // 어느 쪽이 많아요?: 두 둥지의 공룡 수를 비교해요. 처음엔 차이가 크게(3 이상), 익숙해지면 작게(1~2).
   const more = () => {
     let solved = 0, lastPair = '';
+    const step = skill('more', 1);
     const stage = tripStage(body), along = counter();
     const round = () => {
       let gap, small, big, guard = 0;
       do {
-        gap = solved >= 4 ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 2);
+        // 첫 문제는 늘 쉽게, 그다음부터는 지난번 단계에서 이어 가요
+        gap = solved >= 4 || (solved && step.level()) ? 1 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 2);
         small = 1 + Math.floor(Math.random() * (8 - gap));
         big = small + gap;
       } while (`${small}-${big}` === lastPair && ++guard < 8);
@@ -1446,18 +1448,19 @@ screens.numbers = () => {
             <span class="more-n" aria-hidden="true">${sd.n}</span></button>`).join('')}</div>
         </div>`;
       say([ko('어느 쪽이 더 많아요?'), en('Which has more?')]);
-      let locked = false;
+      let locked = false, missed = false;
       $$('.more-side', body).forEach((b) => (b.onclick = () => {
         if (locked) return;
         const sd = sides[+b.dataset.i];
         const bn = NUMBERS[big - 1], sn = NUMBERS[small - 1];
         if (sd.n === big) {
-          locked = true; solved++; along.stop();
+          locked = true; solved++; along.stop(); step.done(missed);
           b.classList.add('is-right'); el.querySelector('.more-row').classList.add('is-shown');
           sfx.correct(); store.addStars(1);
           say([ko(`${bn.native} ${UNIT()}가 ${sn.native} ${UNIT()}보다 많아요!`), en(`${bn.en} is more than ${sn.en}!`)]);
           stage.win(round, 3200);
         } else {
+          missed = true;
           b.classList.add('is-wrong'); sfx.wrong();
           setTimeout(() => b.classList.remove('is-wrong'), 600);
           // 틀리면 양쪽 숫자를 보여 줘서 견주어 볼 수 있게 도와요
@@ -1520,10 +1523,12 @@ screens.numbers = () => {
     const minis = (n, d, gone = 0) => Array.from({ length: n }, (_, i) =>
       `<span class="count-dino${i >= n - gone ? ' is-gone' : ''}" style="--i:${i}">${mascotSVG(d, { noShadow: true })}</span>`).join('');
     let lastAns = null;
+    const step = skill('math', 2); // 0: 다섯까지 더하기, 1: 빼기도, 2: 열까지
     const stage = tripStage(body), along = counter();
     const round = () => {
-      const max = solved >= 6 ? 10 : 5;
-      const sub = solved >= 3 && Math.random() < 0.5;
+      const at = solved ? step.level() : 0; // 첫 문제는 늘 쉽게
+      const max = solved >= 6 || at >= 2 ? 10 : 5;
+      const sub = (solved >= 3 || at >= 1) && Math.random() < 0.5;
       let a, b, ans, guard = 0;
       do {
         if (sub) { a = 2 + Math.floor(Math.random() * (max - 1)); b = 1 + Math.floor(Math.random() * (a - 1)); ans = a - b; }
@@ -1551,12 +1556,12 @@ screens.numbers = () => {
           <div class="options">${opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="opt-num">${o.n}</span><span class="opt-word opt-word--ko" lang="ko">${o.native}</span></button>`).join('')}</div>
         </div>`;
       say([ko(q.ko), en(q.en)]);
-      let locked = false;
+      let locked = false, missed = false;
       $$('.opt', body).forEach((btn) => (btn.onclick = () => {
         if (locked) return;
         const o = opts[+btn.dataset.i];
         if (o.n === ans) {
-          locked = true; solved++; along.stop();
+          locked = true; solved++; along.stop(); step.done(missed);
           btn.classList.add('is-right');
           btn.insertAdjacentHTML('beforeend', `<span class="opt-mark">${ICON.check}</span>`);
           $('.math-ans', body).textContent = ans;
@@ -1566,6 +1571,7 @@ screens.numbers = () => {
             : [ko(`${N(a).native} 더하기 ${eun(N(b).native)} ${N(ans).native}!`), en(`${N(a).en} plus ${N(b).en} is ${N(ans).en}!`)]);
           stage.win(round, 3400);
         } else {
+          missed = true;
           btn.classList.add('is-wrong'); btn.disabled = true; sfx.wrong();
           say([ko('하나씩 세어 볼까요?'), en("Let's count together!")]);
           along.run([$$('.math-eq .count-dino:not(.is-gone)', body)], { wait: 2600 });

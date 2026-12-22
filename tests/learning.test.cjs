@@ -8,7 +8,7 @@ const source = readFileSync(path.join(__dirname, '../js/learning.js'), 'utf8').r
 const load = () => {
   let state = {};
   const store = { get: () => state, update: (fn) => { state = { ...state, ...fn(state) }; } };
-  return { ...vm.runInNewContext(`${source}\n({ letterTrip, pickLetter, knownLetters, letterItem, boxOf, record })`, { store, Date, Math }), get: () => state };
+  return { ...vm.runInNewContext(`${source}\n({ letterTrip, pickLetter, knownLetters, letterItem, boxOf, record, skill })`, { store, Date, Math }), get: () => state };
 };
 const POOL = [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊ'].map((ch) => ({ ch }));
 
@@ -37,4 +37,11 @@ test('letters are kept apart from quiz words and from the other alphabet', () =>
   m.record({ en: 'A' }, 'right'); m.record(m.letterItem('abc', 'B'), 'right');
   assert.equal(m.knownLetters('abc', [{ ch: 'A' }, { ch: 'B' }]), 1);
   assert.equal(m.knownLetters('han', [{ ch: 'B' }]), 0);
+});
+
+test('a game level rises after a good round, falls after a hard one and is kept', () => {
+  const m = load(), go = (misses) => { const s = m.skill('math', 2); for (let i = 0; i < 5; i++) s.done(i < misses); return s.level(); };
+  assert.equal(go(1), 1); assert.equal(go(2), 1); assert.equal(go(0), 2); assert.equal(go(0), 2);
+  assert.equal(go(4), 1); assert.equal(go(5), 0); assert.equal(go(5), 0);
+  assert.equal(m.skill('more', 1).level(), 0);
 });

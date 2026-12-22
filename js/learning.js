@@ -110,3 +110,20 @@ export function letterTrip(kind, getPool, len = 5) {
     },
   };
 }
+
+// 놀이 단계: 다섯 문제마다 돌아봐요. 거의 다 한 번에 맞히면 한 단계 위로, 네 번 넘게 틀리면 한 단계 아래로.
+// 다음에 다시 들어와도 그 단계에서 이어 가요.
+export function skill(id, top) {
+  let n = 0, missed = 0;
+  const level = () => Math.max(0, Math.min(top, store.get().levels?.[id] || 0));
+  return {
+    level,
+    done(miss) {
+      n++; if (miss) missed++;
+      if (n % 5) return;
+      const next = missed <= 1 ? level() + 1 : missed >= 4 ? level() - 1 : level();
+      missed = 0;
+      store.update((s) => ({ levels: { ...s.levels, [id]: Math.max(0, Math.min(top, next)) } }));
+    },
+  };
+}
