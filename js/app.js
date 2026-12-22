@@ -916,7 +916,14 @@ screens.hangul = () => {
   };
   const build = () => {
     let c = 0, j = 0;
+    // 그림 문제: 그림 낱말의 첫 글자를 만들어요. 처음 세 문제는 자음을 골라 두고, 네 번 헷갈리면 맞는 글자가 반짝여요.
+    let goal = null, made = 0, misses = 0, waiting = false;
+    let queue = [];
     body.innerHTML = `<div class="builder">
+      <div class="syl-goal" aria-live="polite">
+        <button class="syl-goal-word" data-goal></button>
+        <button class="btn-round syl-goal-next" data-goal-next aria-label="다른 그림 (Another picture)">${ICON.next}</button>
+      </div>
       <div class="builder-row" aria-label="자음">${CHO.map(([ch], i) => `<button class="chip chip--c" data-c="${i}" lang="ko">${ch}</button>`).join('')}</div>
       <div class="builder-out">
         <span class="part part--c" lang="ko"></span><span class="plus" aria-hidden="true">+</span>
@@ -940,12 +947,50 @@ screens.hangul = () => {
       sw.hidden = !w;
       if (w) sw.innerHTML = `${pic(w[2], 'syl-pic')}<span>${bilingual(w[0], w[1])}</span>`;
       if (speak) say(w ? [ko(s), ko(`${s}, ${w[0]}!`), en(w[1])] : [ko(s)]);
+      if (speak && goal && !waiting) {
+        if (s === goal) reach();
+        else if (++misses >= 4) hint();
+      }
     };
+    const hint = () => {
+      const t = goal.charCodeAt(0) - 0xac00, cho = Math.floor(t / 588), jung = Math.floor((t % 588) / 28);
+      $$('.chip--c', body).forEach((b, i) => b.classList.toggle('is-hint', CHO[i][1] === cho && i !== c));
+      $$('.chip--j', body).forEach((b, i) => b.classList.toggle('is-hint', JUNG[i][1] === jung && i !== j));
+    };
+    const showGoal = (done) => {
+      const [word, eng, emoji] = SYLLABLE_WORDS[goal], card = $('[data-goal]', body);
+      card.classList.toggle('is-right', !!done);
+      card.setAttribute('aria-label', `${word} 듣기`);
+      card.innerHTML = `${pic(emoji, 'syl-goal-pic')}<span class="syl-goal-text"><span class="syl-goal-ko" lang="ko">${done ? `<b>${goal}</b>` : '<i></i>'}${word.slice(1)}</span>
+        ${done ? `<span class="bi-en" lang="en">${eng}</span>` : bilingual('첫 글자를 만들어요', 'Make the first letter')}</span>${ICON.speaker}`;
+    };
+    const nextGoal = (speak) => {
+      waiting = false; misses = 0;
+      $$('.is-hint', body).forEach((b) => b.classList.remove('is-hint'));
+      if (!queue.length) queue = shuffle(Object.keys(SYLLABLE_WORDS).filter((s) => s !== goal && SYLLABLE_WORDS[s][0].length > 1));
+      goal = queue.pop();
+      const t = goal.charCodeAt(0) - 0xac00;
+      const at = CHO.findIndex((x) => x[1] === Math.floor(t / 588)), vowel = JUNG.findIndex((x) => x[1] === Math.floor((t % 588) / 28));
+      // 쉬운 문제는 자음이 맞춰져 있고, 그다음은 둘 다 골라요. 처음부터 답이 되어 있지는 않게 해요.
+      c = made < 3 ? at : (at + 5) % CHO.length;
+      j = vowel === 0 ? 4 : 0;
+      update(false); showGoal();
+      if (speak) say([ko(SYLLABLE_WORDS[goal][0])]);
+    };
+    const reach = () => {
+      waiting = true; made++;
+      sfx.correct(); store.addStars(1); showGoal(true);
+      $$('.is-hint', body).forEach((b) => b.classList.remove('is-hint'));
+      const mine = goal;
+      laterTab(() => waiting && goal === mine && nextGoal(true), 4200);
+    };
+    $('[data-goal]', body).onclick = () => { sfx.pop(); say([ko(SYLLABLE_WORDS[goal][0])]); };
+    $('[data-goal-next]', body).onclick = () => { sfx.pop(); nextGoal(true); };
     $('.syl-word', body).onclick = () => { const w = SYLLABLE_WORDS[syl.textContent]; if (w) { sfx.pop(); say([ko(w[0]), en(w[1])]); } };
     $$('.chip--c', body).forEach((b) => (b.onclick = () => { c = +b.dataset.c; update(true); }));
     $$('.chip--j', body).forEach((b) => (b.onclick = () => { j = +b.dataset.j; update(true); }));
     syl.onclick = () => say([ko(syl.textContent)]);
-    update(false);
+    nextGoal(true);
   };
 
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
