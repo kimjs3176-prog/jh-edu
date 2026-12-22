@@ -1237,7 +1237,7 @@ screens.english = () => {
         if (enable) enable.onclick = () => { store.set({ sound: true }); enable.remove(); say([en(target.en), ko(target.ko)]); };
         button.classList.remove('is-wrong'); button.classList.add('is-right');
         sfx.correct(); store.addStars(1);
-        feedback.innerHTML = bilingual(`정답은 ${target.ko}!`, `That is ${target.en}!`);
+        feedback.innerHTML = bilingual(`정답은 ${target.ko}!`, `The answer is “${target.en}”!`);
         $$('.english-option-word', body).forEach((label) => { label.hidden = false; });
         say([en(target.en), ko(target.ko)]);
         next.hidden = false;
