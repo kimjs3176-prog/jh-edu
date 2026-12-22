@@ -326,7 +326,7 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
   const hopWalker = () => { walker.classList.remove('is-step'); void walker.offsetWidth; walker.classList.add('is-step'); };
   const arrive = (next) => {
     if (!root.isConnected) return; // 이미 다른 화면으로 떠났으면 축하하지 않아요
-    finish(`<div class="trip-hero">${art(hero)}</div>
+    finish(`<div class="trip-hero end-art${isTruck() ? ' is-work' : ''}">${art(hero)}</div>
       <h2>${bilingual('도착했어요!', 'You made it!')}</h2>
       <p class="trip-stars" aria-label="별 ${len}개">${ICON.star.repeat(len)}</p>
       <div class="air-actions"><button class="btn-pill" data-again>${bilingual('또 떠나요', 'Go again')}</button>
