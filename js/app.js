@@ -1709,7 +1709,10 @@ function quizGames(body, guided = false) {
   // 짝 맞추기: 그림+한국어 카드와 영어 카드를 뒤집어 짝을 찾아요 (기억력 + 두 언어 연결)
   const match = () => {
     const my = ++alive;
-    const PAIRS = 3; // 만 4세: 카드 6장
+    // 만 4세: 카드 6장에서 시작해요. 6번 안에 다 찾으면 다음부터 8장, 8장이 어려우면(12번 넘게) 다시 6장.
+    // 카드가 작아지는 휴대폰에서는 늘 6장이에요.
+    const roomy = Math.min(innerWidth, innerHeight) >= 600;
+    const PAIRS = roomy && store.get().matchPairs === 4 ? 4 : 3;
     // 같은 그림이 두 짝에 나오지 않게 그림마다 하나만 골라요
     const seen = new Set();
     const words = shuffle(pool.filter((w) => w.pic.startsWith('dino:') || w.pic.startsWith('truck:') || HANGUL_T().some((x) => x.word === w.ko)))
@@ -1718,7 +1721,7 @@ function quizGames(body, guided = false) {
     let open = [], found = 0, tries = 0, busy = false, misses = 0;
     body.innerHTML = `
       <p class="quiz-q">${bilingual('같은 그림 두 장을 찾아요', 'Find the same pictures')}</p>
-      <div class="match-grid">${cards.map((c, i) => `
+      <div class="match-grid match-grid--${PAIRS}">${cards.map((c, i) => `
         <button class="mcard" data-i="${i}" aria-label="${i + 1}번 카드">
           <span class="mcard-in">
             <span class="mcard-back" aria-hidden="true">${ICON.star}</span>
@@ -1754,6 +1757,9 @@ function quizGames(body, guided = false) {
         status.innerHTML = bilingual(`찾은 짝 ${found} / ${PAIRS}`, `${found} of ${PAIRS} pairs`);
         if (found === PAIRS) {
           store.addStars(2);
+          const up = roomy && PAIRS === 3 && tries <= 6;
+          if (up) store.set({ matchPairs: 4 });
+          else if (PAIRS === 4 && tries > 12) store.set({ matchPairs: 3 });
           setTimeout(() => {
             if (my !== alive) return;
             sfx.fanfare();
@@ -1761,7 +1767,9 @@ function quizGames(body, guided = false) {
             setTimeout(() => my === alive && confetti(), 250); body.innerHTML = `<div class="quiz-end">
               <div class="end-art">${mascotSVG(d)}</div>
               <p class="end-title">${bilingual(`${tries}번 만에 짝을 다 찾았어요!`, `All pairs in ${tries} tries!`)}</p>
-              <p class="end-progress-text">${bilingual('끝까지 기억해 냈어요. 별 2개!', 'You kept trying. 2 stars!')}</p>
+              <p class="end-progress-text">${up
+                ? bilingual('기억력이 쑥쑥! 다음에는 네 짝을 찾아봐요', 'Next time, find 4 pairs!')
+                : bilingual('끝까지 기억해 냈어요. 별 2개!', 'You kept trying. 2 stars!')}</p>
               <div class="end-actions">
                 <button class="btn-pill" data-again>${ICON.again}${bilingual('다시 하기', 'Play again')}</button>
                 <a class="btn-pill btn-pill--ghost" href="#/">${ICON.back}${bilingual('처음으로', 'Home')}</a>

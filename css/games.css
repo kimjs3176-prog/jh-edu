@@ -82,3 +82,18 @@
 .report-tricky { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .report-chip { min-width: 60px; min-height: 56px; padding: 6px 16px; border-radius: 16px; font-size: 24px; font-weight: 800; color: #2b2140; }
 @media (max-width: 699px) { .home .home-status .btn-report { display: none; } }
+
+/* 글자 대비: 빨간 단추 위 흰 글자, 고른 모음, 넘기기 안내 */
+.trip-go .bi-ko { color: #fff; }
+.chip--j { color: #2f7a3e; }
+.chip--j[aria-pressed="true"] { color: #235c2f; }
+.english-tap-hint .bi-en { color: #4a35a8; }
+
+/* 색 이름: 노란 글자는 안 읽혀요. 글자는 진하게, 색은 앞의 동그라미로 */
+.color-show .baby-name { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; padding: 6px 24px 8px 14px; border-radius: 999px; background: #fffaf0; box-shadow: var(--shadow); }
+.color-show .baby-name::before { content: ''; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 3px rgb(43 33 64 / .16); }
+.color-show .baby-name :is(.bi-ko, .bi) { color: #3a3152; }
+
+/* 짝 맞추기 8장 */
+.match-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: min(980px, max(560px, 128vh)); width: 100%; }
+@media (orientation: portrait) { .match-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: min(620px, calc((100dvh - 400px) * .64)); } }
