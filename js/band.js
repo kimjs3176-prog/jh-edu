@@ -1,6 +1,6 @@
 import { sfx, stopAll } from './audio.js';
 import { store } from './store.js';
-import { confetti } from './fun.js';
+import { confetti, notes } from './fun.js';
 
 // 한 음씩 길어지는 세 마디. 같은 건반이 연달아 나오지 않도록 해요.
 export function melody(random = Math.random, length = 4) {
@@ -39,7 +39,9 @@ export function mountBand(body, friends, bi) {
   function sound(i) {
     clearTimeout(flash);
     keys.forEach(key => key.classList.remove('ring'));
+    void keys[i].offsetWidth;
     keys[i].classList.add('ring');
+    notes(keys[i]);
     sfx.band(i);
     flash = setTimeout(() => keys[i].classList.remove('ring'), 480);
   }

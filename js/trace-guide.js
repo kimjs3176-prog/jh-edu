@@ -135,7 +135,7 @@ export function mountGuidedWriting(root, { bi, cardFor, pronounce, store, sfx, r
     ctx.stroke(); ctx.setLineDash([]);
   };
   const circleAt = (point, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(...point, r, 0, Math.PI * 2); ctx.fill(); };
-  const draw = (demoDot = null, showEnd = false) => {
+  const draw = (demoDot = null, showEnd = false, nudge = false) => {
     if (!frame) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
     for (const pts of path()) pen(pts.map(frame.toBoard), '#dec19a', Math.max(12, frame.size * .073));
@@ -153,6 +153,7 @@ export function mountGuidedWriting(root, { bi, cardFor, pronounce, store, sfx, r
       // The first segment may be short (a circle). Show the tangent after the start marker.
       const [x, y] = [start[0] + Math.cos(angle) * 22, start[1] + Math.sin(angle) * 22];
       pen([[x - 8 * Math.cos(angle - .62), y - 8 * Math.sin(angle - .62)], [x, y], [x - 8 * Math.cos(angle + .62), y - 8 * Math.sin(angle + .62)]], '#874424', 2.5);
+      if (nudge) circleAt(start, 20, 'rgba(255, 209, 63, 0.55)');
       circleAt(start, 12, '#874424');
       ctx.fillStyle = '#fffdf6'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(String(accepted.length + 1), ...start);
@@ -212,7 +213,8 @@ export function mountGuidedWriting(root, { bi, cardFor, pronounce, store, sfx, r
     halt();
     const start = point(e);
     if (!closeToStart(start, active())) {
-      alert('먼저 숫자가 있는 점을 짚어 봐요.', 'Start on the numbered dot.'); draw(); return;
+      sfx.pop();
+      alert('먼저 숫자가 있는 점을 짚어 봐요.', 'Start on the numbered dot.'); draw(null, false, true); return;
     }
     canvas.setPointerCapture(e.pointerId);
     input = { id: e.pointerId, points: [start] }; draw();
@@ -227,18 +229,19 @@ export function mountGuidedWriting(root, { bi, cardFor, pronounce, store, sfx, r
     const pts = input.points.concat([point(e)]); input = null;
     const outcome = assessStroke(active(), pts);
     if (outcome !== 'ok') {
+      sfx.wrong?.();
       if (outcome === 'end') alert('획의 끝까지 천천히 이어 봐요.', 'Keep going to the end of the stroke.');
       else alert('화살표를 보고 같은 방향으로 이어 봐요.', 'Follow the arrow in the same direction.');
-      draw(); return;
+      draw(null, outcome === 'end', false); return;
     }
     accepted.push(pts);
     if (!active()) {
       store.addUnique('traced', ch, 1);
       alert('또박또박 잘 썼어요!', 'You wrote it carefully!', true);
-      sfx.correct(); menu();
+      sfx.correct(); pronounce(group, ch); menu();
     } else {
       alert('좋아요! 다음 숫자 점부터 써 봐요.', 'Good! Start at the next numbered dot.', true);
-      sfx.pop();
+      (sfx.tap ? sfx.tap(accepted.length - 1) : sfx.pop());
     }
     label(); draw();
   });

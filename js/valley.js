@@ -178,8 +178,10 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
     album.hidden = false;
     find('[data-fly]').onclick = () => { begin(); guide.focus(); };
     find('[data-fly]').focus({preventScroll:true});
-    album.querySelectorAll('[data-stamp]').forEach(btn=>btn.onclick=()=>{
+    album.querySelectorAll('[data-stamp]').forEach((btn, i) => btn.onclick = () => {
       const word = cargo.find(o=>o.id===btn.dataset.stamp);
+      btn.classList.remove('is-hop'); void btn.offsetWidth; btn.classList.add('is-hop');
+      (sfx.tap ? sfx.tap(i) : sfx.pop());
       speak([word.ko,word.en]);
     });
     find('.air-info').innerHTML = bi('도장을 눌러 이름을 들어요','Tap a stamp to listen');
@@ -190,9 +192,10 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
     const answer = plan.stops[index].answer;
     if (dock.dataset.value !== answer) {
       position();
+      dock.classList.remove('is-nope'); void dock.offsetWidth; dock.classList.add('is-nope');
       find(`[data-value="${answer}"]`).classList.add('beacon');
       find('.air-info').innerHTML = bi(answer+' 섬을 찾아요','Try island '+answer);
-      sfx.pop();
+      (sfx.wrong ? sfx.wrong() : sfx.pop());
       return;
     }
     locked = true;
@@ -250,6 +253,7 @@ export function startFlight(el, { store, shuffle, bi, pilot, speak, sfx, celebra
     dragging = {id:e.pointerId,x:e.clientX,y:e.clientY};
     ship.setPointerCapture(e.pointerId);
     ship.classList.add('in-hand');
+    sfx.pop();
   };
   ship.onpointermove = e => {
     if (dragging?.id !== e.pointerId) return;

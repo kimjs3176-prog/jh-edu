@@ -144,6 +144,12 @@ export function paintValue(state, pageId, partId) {
   return findColor(value) ? value : null;
 }
 
+export function paintProgress(state, page) {
+  const total = page?.parts?.length || 0;
+  const done = total ? page.parts.filter((p) => paintValue(state, page.id, p.id)).length : 0;
+  return { done, total };
+}
+
 // Merge only the affected region (not a stale copy of the whole album).
 export function paintPatch(state, pageId, partId, next, expected) {
   if (!Object.values(PAINT_PAGES).flat().some((p) => p.id === pageId && p.parts.some((x) => x.id === partId))) return null;
@@ -169,7 +175,7 @@ function picture(page) {
   </svg>`;
 }
 
-export function mountColoring(container, { truck = false, announce = () => {}, tick = () => {} } = {}) {
+export function mountColoring(container, { truck = false, announce = () => {}, tick = () => {}, celebrate = () => {} } = {}) {
   const theme = truck ? 'truck' : 'dino';
   const pages = PAINT_PAGES[theme];
   let current = pages.find((p) => p.id === record(record(store.get().coloring).active)[theme]) || pages[0];
@@ -180,7 +186,8 @@ export function mountColoring(container, { truck = false, announce = () => {}, t
   root.innerHTML = `
     <header class="paint-header"><div><p class="paint-eyebrow">🎨 ${bi('이야기 그림책', 'Storybook studio')}</p>
     <h2 class="paint-title" tabindex="-1"></h2></div>
-    <button type="button" class="paint-hint-btn"><span aria-hidden="true">💡</span>${bi('색칠 힌트', 'Color idea')}</button></header>
+    <div class="paint-header-actions"><span class="paint-progress" aria-live="polite"></span>
+    <button type="button" class="paint-hint-btn"><span aria-hidden="true">💡</span>${bi('색칠 힌트', 'Color idea')}</button></div></header>
     <p class="paint-instructions">${bi('색을 고르고 그림을 톡 눌러요.', 'Pick a color, then tap the picture.')}</p>
     <div class="paint-book" aria-label="그림 고르기 / Choose a picture">${pages.map((p) => `<button type="button" data-paint-page="${p.id}" aria-pressed="false"><span aria-hidden="true">${glyph(p.icon)}</span>${bi(p.ko, p.en)}</button>`).join('')}</div>
     <div class="paint-work"><div class="paint-page"></div>
@@ -207,6 +214,13 @@ export function mountColoring(container, { truck = false, announce = () => {}, t
       const button = q(`[data-paint-area="${id}"]`);
       button.querySelector('i').style.setProperty('--swatch', color?.[3] || UNPAINTED);
     });
+    const { done, total } = paintProgress(state, current);
+    const prog = q('.paint-progress');
+    if (prog) {
+      prog.classList.toggle('is-complete', done === total && total > 0);
+      prog.textContent = `${done === total && total > 0 ? '★ ' : ''}${done} / ${total}`;
+      prog.setAttribute('aria-label', `${total}곳 가운데 ${done}곳 칠했어요`);
+    }
     q('[data-paint-undo]').disabled = !undos.length;
   }
   function pageView() {
@@ -223,6 +237,7 @@ export function mountColoring(container, { truck = false, announce = () => {}, t
     const p = current.parts.find((x) => x.id === id);
     if (!p) return;
     const next = tool === 'erase' ? null : tool;
+    const before = paintProgress(store.get(), current);
     let previous;
     let changed = false;
     store.update((state) => {
@@ -235,7 +250,19 @@ export function mountColoring(container, { truck = false, announce = () => {}, t
     undos.push({ id, previous, next });
     if (undos.length > 24) undos.shift();
     refresh();
-    tick();
+    const shape = q(`[data-paint-shape="${id}"]`);
+    if (shape && next) {
+      shape.classList.remove('is-painted');
+      void shape.getBoundingClientRect();
+      shape.classList.add('is-painted');
+    }
+    const after = paintProgress(store.get(), current);
+    if (next && before.done < before.total && after.done === after.total) {
+      celebrate();
+      say('다 칠했어요! 멋진 그림이에요!', 'All colored! What a lovely picture!');
+      return;
+    }
+    tick(after.done - 1);
     const color = findColor(next);
     if (color) say(`${p.ko} · ${color[1]}`, `${p.en} · ${color[2]}`);
     else say(`${p.ko}의 색을 지웠어요.`, `Color removed: ${p.en}.`);

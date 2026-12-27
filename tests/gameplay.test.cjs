@@ -161,7 +161,7 @@ function harness(state = {}, fraction = 0, { truck = false, reduced = false } = 
     letterTrip: (kind, pool) => ({ next: () => pool()[0], answer() {} }), knownLetters: () => 0, letterItem: (kind, ch) => ({ en: `${kind}:${ch}` }), pickLetter: (kind, pool) => pool[0],
     boxOf: (word) => data.mastery?.[word.en]?.box ?? -1,
     record: (word, outcome) => { learned.push([word.en, outcome]); return 0; },
-    flushCelebration: fn, confetti: fn, hatchBurst: fn,
+    flushCelebration: fn, confetti: fn, hatchBurst: fn, stopAll: fn, tabGen: 0,
     current: null, laterTab: (run, ms) => timers.push({ run, ms }), route: fn,
     art: (d) => `<svg data-kind="${d.id}"></svg>`,
     dinoSVG: (_type, opts) => `<svg data-kind="${opts?.id || ''}"></svg>`,

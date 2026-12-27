@@ -304,8 +304,12 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
     <div class="trip-end" hidden></div>
   </div>`;
   const root = $('.trip', body), slot = $('.trip-slot', body), route = $('.trip-route', body), end = $('.trip-end', body), walker = $('.trip-walker', body);
-  const fit = () => fitStage(end.hidden ? slot : end);
-  new ResizeObserver(fit).observe(root);
+  const fit = () => {
+    if (!root.isConnected) { ro.disconnect(); changes.disconnect(); return; }
+    fitStage(end.hidden ? slot : end);
+  };
+  const ro = new ResizeObserver(fit);
+  ro.observe(root);
   const changes = new MutationObserver(fit);
   [slot, end].forEach((x) => changes.observe(x, { childList: true, subtree: true, characterData: true }));
   let step = 0;
@@ -355,7 +359,10 @@ function tripStage(body, { len = 5, later = laterTab } = {}) {
     // 정답: 한 걸음 걷고, 다 왔으면 도착 축하, 아니면 다음 문제
     win(next, ms) {
       step++; paint(); hopWalker();
-      later(step < len ? next : () => arrive(next), ms);
+      later(() => {
+        if (!root.isConnected) return;
+        if (step < len) next(); else arrive(next);
+      }, ms);
     },
   };
 }
@@ -772,7 +779,7 @@ screens.book = () => {
       art.classList.remove('is-chomp', 'is-nope'); void art.offsetWidth;
       if (b.dataset.food === d.diet) {
         art.classList.add('is-chomp');
-        b.classList.add('is-right');
+        b.classList.remove('is-right'); void b.offsetWidth; b.classList.add('is-right');
         sfx.correct();
         store.addUnique('fed', d.id, 1);
         say([ko(`냠냠! ${f.ko} 맛있어요!`), en(`Yum! I love ${f.en}!`)]);
@@ -824,6 +831,7 @@ screens.book = () => {
   };
   card.addEventListener('pointerup', release);
   card.addEventListener('pointercancel', release);
+  card.addEventListener('lostpointercapture', release);
   // 키보드 ← → 로 넘기기
   const onArrow = (e) => {
     if (document.querySelector('.sheet-wrap')) return;
@@ -993,7 +1001,7 @@ screens.hangul = () => {
       sfx.correct(); store.addStars(1); showGoal(true);
       $$('.is-hint', body).forEach((b) => b.classList.remove('is-hint'));
       const mine = goal;
-      laterTab(() => waiting && goal === mine && nextGoal(true), 4200);
+      laterTab(() => waiting && goal === mine && syl.isConnected && nextGoal(true), 4200);
     };
     $('[data-goal]', body).onclick = () => { sfx.pop(); say([ko(SYLLABLE_WORDS[goal][0])]); };
     $('[data-goal-next]', body).onclick = () => { sfx.pop(); nextGoal(true); };
@@ -1012,7 +1020,7 @@ screens.hangul = () => {
   // 낱말 퀴즈와 짝 맞추기는 예전 퀴즈 화면에서 옮겨 왔어요
   const games = quizGames(body);
   const tabs = { cards, vowels: () => cards(VOWELS_T), build, find, quiz: games.word, match: games.match };
-  const openTab = (name) => { games.leave(); body.classList.toggle('quiz-body', name === 'quiz' || name === 'match'); tabs[name](); };
+  const openTab = (name) => { tabGen++; stopAll(); games.leave(); body.classList.toggle('quiz-body', name === 'quiz' || name === 'match'); tabs[name](); };
   openTab('cards');
   el._cleanup = games.leave;
   return el;
@@ -1099,6 +1107,7 @@ screens.abc = () => {
 
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
+    tabGen++; stopAll();
     sfx.pop();
     t.dataset.tab === 'cards' ? cards() : find();
   }));
@@ -1370,7 +1379,7 @@ const counter = () => {
         if (!i) groups.forEach(clear);
         const [c, n] = steps[i];
         badge(c, n);
-        if (voice) say([ko(NUMBERS[n - 1].native)]); else sfx.pop();
+        if (voice) say([ko(NUMBERS[n - 1].native)]); else sfx.tap(n - 1);
         setTimeout(() => step(i + 1), gap);
       };
       setTimeout(() => step(0), wait);
@@ -1418,7 +1427,7 @@ screens.numbers = () => {
           if (c.classList.contains('is-counted')) return;
           c.classList.add('is-counted');
           c.insertAdjacentHTML('beforeend', `<span class="count-badge">${++counted}</span>`);
-          sfx.pop();
+          sfx.tap(counted - 1);
           say([ko(NUMBERS[counted - 1].native)]);
           if (counted === x.n) setTimeout(() => { if (!sh.isConnected || !sh.classList.contains('is-open')) return; sfx.correct(); say([ko(`${x.native}! 모두 ${x.n}${UNIT()}!`), en(x.en)]); }, 700);
         }));
@@ -1495,7 +1504,7 @@ screens.numbers = () => {
         <div class="options">${opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="opt-num">${o.n}</span><span class="opt-word opt-word--ko" lang="ko">${o.native}</span></button>`).join('')}</div>`;
       say([ko(`몇 ${UNIT()}예요?`), en('How many?')]);
       let locked = false;
-      $$('.count-field .count-dino', body).forEach((c) => (c.onclick = () => { sfx.pop(); c.classList.remove('is-hop'); void c.offsetWidth; c.classList.add('is-hop'); if (!locked) along.tap(c, $$('.count-field .count-dino', body)); }));
+      $$('.count-field .count-dino', body).forEach((c) => (c.onclick = () => { const n = $$('.count-field .count-dino.is-counted', body).length; sfx.tap(n); c.classList.remove('is-hop'); void c.offsetWidth; c.classList.add('is-hop'); if (!locked) along.tap(c, $$('.count-field .count-dino', body)); }));
       $$('.opt', body).forEach((b) => (b.onclick = () => {
         if (locked) return;
         const o = opts[+b.dataset.i];
@@ -1661,7 +1670,7 @@ screens.numbers = () => {
   };
 
   const tabs = { cards, count, more, order, math, band: games.band };
-  const openTab = (name) => { games.leave(); body.classList.toggle('quiz-body', name === 'band'); tabs[name](); };
+  const openTab = (name) => { tabGen++; stopAll(); games.leave(); body.classList.toggle('quiz-body', name === 'band'); tabs[name](); };
   openTab('cards');
   el._cleanup = games.leave;
   return el;
@@ -1876,7 +1885,7 @@ function quizGames(body, guided = false) {
       }
       b.classList.add('is-open');
       b.setAttribute('aria-label', c.side === 'ko' ? c.w.ko : c.w.en);
-      sfx.pop();
+      sfx.flip();
       say([c.side === 'ko' ? ko(c.w.ko) : en(c.w.en)]);
       open.push(b);
       if (open.length < 2) return;
@@ -1982,7 +1991,7 @@ screens.trace = () => {
     $$('[data-write-mode]', el).forEach(x => { x.setAttribute('aria-pressed', x === b); x.classList.toggle('is-on', x === b); });
     clearTimeout(traceTimer);
     lesson.hidden = !guided; free.hidden = guided;
-    if (guided) drawing = false;
+    if (guided) drawing = null;
     else {
       coach.hide();
       const mine = b.dataset.writeMode === 'name';
@@ -2027,6 +2036,7 @@ screens.trace = () => {
   };
   // 이름 전체를 쓸 때는 글자가 작아지니 붓도 가늘게
   const pen = () => { const n = sets[set][cur].length; return n > 1 && set === 'name' ? Math.max(12, Math.min(brush, (W * 0.08) / n)) : brush; };
+  const inkColor = () => (set === 'en' ? '#7C5CFF' : set === 'num' ? '#2FA36B' : '#FF6B35');
   const clearInk = () => { ictx.setTransform(dpr, 0, 0, dpr, 0, 0); ictx.clearRect(0, 0, W, H); msg.textContent = ''; msg.className = 'trace-msg'; };
   const resize = () => {
     const r = pad.getBoundingClientRect();
@@ -2057,14 +2067,14 @@ screens.trace = () => {
     drawing = e.pointerId; ink.setPointerCapture(e.pointerId);
     const r = ink.getBoundingClientRect();
     last = [e.clientX - r.left, e.clientY - r.top];
-    ictx.fillStyle = '#FF6B35';
+    ictx.fillStyle = inkColor();
     ictx.beginPath(); ictx.arc(last[0], last[1], pen() / 2, 0, Math.PI * 2); ictx.fill();
   });
   ink.addEventListener('pointermove', (e) => {
     if (e.pointerId !== drawing) return;
     const r = ink.getBoundingClientRect();
     const p = [e.clientX - r.left, e.clientY - r.top];
-    ictx.strokeStyle = set === 'en' ? '#7C5CFF' : set === 'num' ? '#2FA36B' : '#FF6B35';
+    ictx.strokeStyle = inkColor();
     ictx.lineWidth = pen(); ictx.lineCap = 'round'; ictx.lineJoin = 'round';
     ictx.beginPath(); ictx.moveTo(...last); ictx.lineTo(...p); ictx.stroke();
     last = p;
@@ -2188,7 +2198,7 @@ screens.baby = () => {
       $$('.baby-dots i', body)[taps - 1].classList.add('on');
       btn.classList.remove('is-wobble'); void btn.offsetWidth; btn.classList.add('is-wobble');
       btn.dataset.stage = taps;
-      if (taps < 3) { sfx.pop(); say([ko(taps === 1 ? '콕!' : '콕콕!')]); return; }
+      if (taps < 3) { sfx.tap(taps * 2); say([ko(taps === 1 ? '콕!' : '콕콕!')]); return; }
       sfx.fanfare();
       btn.classList.add('is-hatched');
       hatchBurst($('.egg-stage', body), isTruck() ? 'truck' : 'dino');
@@ -2278,7 +2288,7 @@ screens.baby = () => {
         show.innerHTML = `${artOf(c)}<p class="baby-name" style="--c:${c.hex}">${bilingual(`맞아요! ${c.ko}`, `Yes! ${c.en}`)}</p>`;
         hop($('.color-dino', show));
         say([ko(`맞아요! ${c.ko}!`), en(c.en)]);
-        laterTab(question, 2400);
+        later(question, 2400);
         return;
       }
       tried.add(c);
@@ -2290,7 +2300,7 @@ screens.baby = () => {
       if (tried.size >= 2) {
         phase = 'feedback';
         buttons.forEach((x) => { x.disabled = true; });
-        laterTab(question, 1700);
+        later(question, 1700);
       }
     }));
   };
@@ -2336,7 +2346,12 @@ screens.baby = () => {
 
   const paint = () => {
     alive++;
-    mountColoring(body, { truck: isTruck(), announce: (k, e) => say([ko(k), en(e)]), tick: () => sfx.pop() });
+    mountColoring(body, {
+      truck: isTruck(),
+      announce: (k, e) => say([ko(k), en(e)]),
+      tick: (n = 0) => sfx.tap(n),
+      celebrate: () => { store.addStars(1); sfx.fanfare(); confetti(50); },
+    });
   };
   // 다음은 누구?: 되풀이되는 줄을 보고 다음 친구를 골라요. 친구마다 다른 음이 나서 귀로도 규칙을 느껴요.
   // 0단계: 가나가나 / 1단계: 가나나, 가가나 / 2단계: 가나다
@@ -2406,6 +2421,7 @@ screens.baby = () => {
   const tabs = { egg, color, paint, find, next };
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
+    stopAll();
     sfx.pop();
     tabs[t.dataset.tab]();
   }));
@@ -2531,6 +2547,7 @@ screens.trucks = () => {
 
   $$('.seg [role=tab]', el).forEach((t) => (t.onclick = () => {
     $$('.seg [role=tab]', el).forEach((x) => x.setAttribute('aria-selected', x === t));
+    tabGen++; stopAll();
     sfx.pop();
     t.dataset.tab === 'look' ? look() : who();
   }));
@@ -2659,10 +2676,11 @@ screens.grow = () => {
     setHTML(nightSwitch, stageEl.classList.contains('town-night') ? bilingual('아침 보기','Daytime') : bilingual('불 켜기','Lights on'));
   };
   nightSwitch.onclick = () => {
-    stageEl.classList.toggle('town-night');
-    sfx.pop();
+    const lit = stageEl.classList.toggle('town-night');
+    if (lit) sfx.sparkle(); else sfx.pop();
     updateQuest();
   };
+  dialog.addEventListener('cancel', () => stopAll());
   quest.onclick = () => {
     const start = chapter();
     const colors = [
@@ -2681,14 +2699,16 @@ screens.grow = () => {
         <div class="quest-picks">${options.map((o,i) => `
           <button data-pick="${i}">${truck ? art(o) : butterfly(o.color)}${bilingual(o.ko, o.en)}</button>`).join('')}</div>
         <div class="quest-reply" role="status"></div>`;
-      $('[data-close]', dialog).onclick = () => dialog.close();
+      $('[data-close]', dialog).onclick = () => { stopAll(); dialog.close(); };
       say([ko(target.ask), en(target.enAsk)]);
       const picks = $$('[data-pick]', dialog);
       const reply = $('.quest-reply', dialog);
       picks.forEach((button, i) => button.onclick = () => {
         if (button.disabled) return;
         if (options[i] !== target) {
-          sfx.pop();
+          button.disabled = true;
+          button.classList.add('is-wrong');
+          sfx.wrong();
           picks[options.indexOf(target)].classList.add('quest-clue');
           reply.innerHTML = bilingual('테두리가 있는 그림을 찾아요', 'Try the outlined picture');
           return;
@@ -3268,7 +3288,7 @@ screens.stickers = () => {
         if (!p.inside) return;
         if (board.items.length >= BOARD_MAX) { sfx.wrong(); say([ko('판이 꽉 찼어요! 하나를 떼어 볼까요?'), en('The page is full!')]); return; }
         board.items.push({ id: d.id, x: +p.x.toFixed(1), y: +p.y.toFixed(1), s: 1, f: false });
-        saveBoard(); sfx.pop(); say([ko(d.ko), en(d.en)]); draw(); select(board.items.length - 1);
+        saveBoard(); sfx.sparkle(); say([ko(d.ko), en(d.en)]); draw(); select(board.items.length - 1);
         $(`.sb-stuck[data-k="${board.items.length - 1}"]`, boardEl)?.classList.add('is-new');
         return;
       }

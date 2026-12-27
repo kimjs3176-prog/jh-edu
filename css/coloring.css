@@ -44,6 +44,25 @@
   background: #f4e8fa;
 }
 .paint-studio button:disabled { opacity: .53; cursor: default; }
+.paint-header-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.paint-progress {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fffaf3;
+  border: 2px solid #efdfd5;
+  color: #5b4a63;
+  font-weight: 800;
+  font-size: clamp(12px, 1.5vw, 15px);
+  white-space: nowrap;
+}
+.paint-progress.is-complete {
+  background: #fff2b2;
+  border-color: #eab308;
+  color: #6b4700;
+}
 .paint-hint-btn { flex: none; }
 .paint-work { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .paint-page {
@@ -54,8 +73,12 @@
   overflow: hidden;
 }
 .paint-picture { display: block; width: 100%; height: auto; }
-.paint-picture [data-paint-shape] { cursor: pointer; }
+.paint-picture [data-paint-shape] { cursor: pointer; transition: fill 180ms ease; }
 .paint-picture [data-paint-shape]:hover { stroke: #684174; stroke-width: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .paint-picture [data-paint-shape].is-painted { animation: paint-pop 280ms ease-out; }
+  @keyframes paint-pop { 0% { opacity: .65; stroke-width: 5.5px; } 100% { opacity: 1; stroke-width: 3px; } }
+}
 .paint-front { pointer-events: none; }
 .paint-tools { min-width: 0; display: grid; gap: 7px; }
 .paint-tools h3, .paint-parts-title { margin: 0; font-size: 1em; }

@@ -165,7 +165,11 @@ export const en = (text) => ({ text, lang: 'en' });
 export const spokenKo = (t) => tidyKo(String(t));
 
 let ctx;
-const audioCtx = () => (ctx = ctx || new (window.AudioContext || window.webkitAudioContext)());
+const audioCtx = () => {
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
+};
 function tone(freq, start, dur, type = 'sine', gain = 0.18) {
   audioCtx();
   const t = ctx.currentTime + start;
@@ -191,6 +195,24 @@ export const sfx = {
     music.duck(950);
   },
   pop() { if (store.get().sound) tone(660, 0, 0.12, 'triangle', 0.12); },
+  // 차례대로 높아지는 톡톡 소리(수 세기·알 톡톡처럼 단계가 올라갈 때)
+  tap(step = 0) {
+    if (!store.get().sound) return;
+    const hz = 523.25 * 2 ** (Math.min(12, Math.max(0, step)) / 12);
+    tone(hz, 0, 0.14, 'triangle', 0.13);
+    tone(hz * 2, 0, 0.07, 'sine', 0.035);
+  },
+  // 카드 뒤집기: 종이 카드가 가볍게 뒤집히는 톡-촥 소리
+  flip() {
+    if (!store.get().sound) return;
+    tone(420, 0, 0.07, 'triangle', 0.1);
+    tone(740, 0.045, 0.09, 'sine', 0.09);
+  },
+  // 반짝임: 색칠 완성·스티커 붙이기 같은 기분 좋은 순간
+  sparkle() {
+    if (!store.get().sound) return;
+    [784, 987.77, 1174.66, 1567.98].forEach((f, i) => tone(f, i * 0.055, 0.22, 'sine', 0.09));
+  },
   // 부릉부릉: 낮은 엔진 소리 두 번(톱니파를 부드럽게 걸러서)
   engine() {
     if (!store.get().sound) return;
@@ -204,7 +226,13 @@ export const sfx = {
       o.connect(f).connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.5);
     });
   },
-  correct() { if (store.get().sound) { tone(523, 0, 0.16); tone(659, 0.1, 0.16); tone(784, 0.2, 0.3); } },
+  correct() {
+    if (!store.get().sound) return;
+    tone(523.25, 0, 0.16);
+    tone(659.25, 0.09, 0.16);
+    tone(783.99, 0.18, 0.3);
+    tone(1046.5, 0.2, 0.26, 'sine', 0.06);
+  },
   wrong() { if (store.get().sound) { tone(300, 0, 0.18, 'triangle', 0.12); tone(240, 0.14, 0.26, 'triangle', 0.12); } },
   stomp() { if (store.get().sound) { tone(90, 0, 0.25, 'sine', 0.3); tone(70, 0.08, 0.3, 'sine', 0.25); } },
   fanfare() { if (store.get().sound) [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.35, 'triangle', 0.14)); },

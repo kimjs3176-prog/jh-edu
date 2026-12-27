@@ -46,3 +46,18 @@ test('모르는 값과 오래된 되돌리기, 동일한 색 반복은 저장하
   assert.equal(paintPatch(state,'dino-night','unknown','yellow'),null);
   assert.equal(paintPatch(state,'unknown','star','yellow'),null);
 });
+
+test('색칠 진행도는 유효한 색으로 칠한 부분만 세어 완성을 판별한다', async () => {
+  const { PAINT_PAGES, paintProgress, paintPatch } = await src;
+  const page = PAINT_PAGES.dino[0];
+  assert.deepEqual(paintProgress({}, page), { done: 0, total: page.parts.length });
+  let state = { coloring: { pages: { [page.id]: { [page.parts[0].id]: 'red', [page.parts[1].id]: 'not-a-color' } } } };
+  assert.deepEqual(paintProgress(state, page), { done: 1, total: page.parts.length });
+  for (const part of page.parts) {
+    const patch = paintPatch(state, page.id, part.id, 'yellow');
+    if (patch) state = { ...state, ...patch };
+  }
+  assert.deepEqual(paintProgress(state, page), { done: page.parts.length, total: page.parts.length });
+  const erased = { ...state, ...paintPatch(state, page.id, page.parts[0].id, null) };
+  assert.deepEqual(paintProgress(erased, page), { done: page.parts.length - 1, total: page.parts.length });
+});
