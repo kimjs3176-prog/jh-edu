@@ -2864,20 +2864,3 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
   .english:has(.trip) > .english-modes button { min-height:48px; padding:2px 10px }
   .english:has(.trip) > .english-body { grid-column:1/-1; min-height:0; width:100%; padding:0 }
 }
-
-/* 공룡 도감의 입체 공룡 (js/dino3d.js) */
-.dino-card > .card-art, .dino-card > .dino3d-stage, .dino-card > .dino3d-toggle { grid-area: 1 / 1; }
-.dino3d-stage { position: relative; align-self: stretch; min-width: 0; min-height: 0; border-radius: var(--r-md); overflow: hidden; pointer-events: none; }
-.dino3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-.dino3d-canvas:active { cursor: grabbing; }
-.dino-card.is-3d .dino3d-stage { pointer-events: auto; background: radial-gradient(ellipse 75% 34% at 50% 66%, color-mix(in srgb, var(--tone) 30%, white), color-mix(in srgb, var(--tone) 16%, white)); }
-.dino-card.is-3d .card-art .dino { visibility: hidden; }
-.dino3d-toggle { z-index: 2; align-self: start; justify-self: end; margin: 8px; min-width: 60px; min-height: 48px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px;
-  border: 0; border-radius: 99px; background: #fffdf8; color: #3d4a7a; font: inherit; font-weight: 800; font-size: 17px; box-shadow: var(--shadow); cursor: pointer; }
-.dino3d-toggle svg { width: 22px; height: 22px; }
-.dino3d-toggle[aria-pressed=true] { background: #3d4a7a; color: #fff; }
-@media (prefers-reduced-motion: no-preference) {
-  .card-art.is-chomp ~ .dino3d-stage { animation: chomp 600ms var(--ease-out); transform-origin: 70% 90%; }
-  .card-art.is-nope ~ .dino3d-stage { animation: nope 500ms var(--ease-in-out); }
-  .card-art.is-hop ~ .dino3d-stage { animation: hop 520ms var(--ease-out); }
-}
