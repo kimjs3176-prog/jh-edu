@@ -1,51 +1,9 @@
 import { glyph } from './icons.js';
-// Layered scenery shared by the playroom and flight. No external image requests.
-const repeat = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('');
-const cloud = '<path fill="#fffef3" d="M0 0Q-5-15 12-15C8-40 49-47 54-20Q80-27 82-10Q101-12 101 0Z"/>';
-const tree = (x,y,s) => `<g transform="translate(${x} ${y}) scale(${s})">
-  <ellipse rx="22" ry="4" fill="#467a64" opacity=".22"/>
-  <path d="M-4 0L-2-45H3L5 0Z" fill="#845640"/>
-  <path d="M0-18C-44-17-19-81 0-85C20-82 44-16 0-18" fill="#217761"/>
-  <path d="M-9-23C-35-30-12-80 0-85C18-70 14-27-9-23" fill="#53ae73"/>
-  <path d="M-9-61l5-8m-10 20 4-6" stroke="#aed976" stroke-width="4" stroke-linecap="round"/></g>`;
-const house = (x,y,c) => `<g transform="translate(${x} ${y})">
-  <rect x="-22" y="-36" width="46" height="36" rx="3" fill="#ffefbb"/>
-  <path d="M-29-34L0-56 30-34Z" fill="${c}"/>
-  <path d="M-6 0v-15a6 6 0 0112 0V0" fill="#784e46"/>
-  <path d="M-16-24v8m32-8v8" stroke="#5096aa" stroke-width="7"/></g>`;
-const mill = `<g transform="translate(460 260)">
-  <path d="M-23 0L-12-84H12L23 0" fill="#fff6ce"/>
-  <path d="M-19-79L0-104 19-79Z" fill="#e56345"/>
-  <path d="M-6 0v-16a6 6 0 0112 0V0" fill="#886042"/>
-  <g transform="translate(0 -75)"><g class="wind-vanes">${repeat(4,i=>`<path transform="rotate(${90*i})" d="M-2 0V-66H14L9-21H2V0" fill="#fff9db" stroke="#a26d49" stroke-width="2"/>`)}</g>
-  <circle r="7" fill="#bf5e37"/></g></g>`;
-
+// 배경은 블렌더로 만든 찰흙 마을이에요(tools/blender/valley.py). 구름·먼 산·앞 언덕이 따로 움직여요.
+const layer = (cls, name) => `<img class="${cls}" src="./css/scenes/valley/${name}.webp" alt="" draggable="false" decoding="async">`;
 export const landscape = truck => `<div class="valley" aria-hidden="true">
   <div class="sun-disc"></div>
-  <svg class="sky-clouds" viewBox="0 0 600 400" preserveAspectRatio="none">
-    ${repeat(6,i=>`<g transform="translate(${i*122-55} ${[120,66,164,112,62,138][i]}) scale(${i%2?.86:1.2})" opacity=".88">${cloud}</g>`)}
-  </svg>
-  <svg class="far-hills" viewBox="0 0 600 400" preserveAspectRatio="none">
-    <path d="M0 246Q90 99 186 218L293 104Q310 84 328 110L454 236Q551 114 600 156V400H0Z" fill="#77b6b0"/>
-    <path d="M252 148L294 103Q310 85 328 110L369 151 330 139 315 154 291 135Z" fill="#fcf5db"/>
-    <path d="M0 200Q95 161 200 228T420 221T600 206V400H0Z" fill="#589e7c"/>
-    <path d="M0 214Q175 195 304 258T600 210V400H0Z" fill="#97ca73"/>
-    ${truck ? house(95,237,'#db6863')+house(152,246,'#527aa3')+mill : tree(87,240,1.2)+tree(134,244,.77)+tree(455,250,1.2)+tree(498,239,.7)}
-    <path d="M0 251Q169 234 268 268T600 239V400H0Z" fill="#c1dd72"/>
-    <path d="M325 252Q206 269 328 285T223 322L422 315Q477 292 355 279T340 251Z" fill="${truck?'#ffe5ae':'#79ced5'}"/>
-    <path d="M0 300Q140 265 305 308T600 266V400H0Z" fill="#84c56a"/>
-  </svg>
-  <svg class="near-hills" viewBox="0 0 600 400" preserveAspectRatio="none">
-    ${tree(20,307,1.74)+tree(68,309,.94)+tree(564,301,1.42)+tree(603,310,2)}
-    <path d="M0 291Q230 327 600 300V400H0Z" fill="#b7d965"/>
-    <path d="M0 328Q143 303 330 329T600 320V400H0Z" fill="${truck?'#eeb871':'#f0d28a'}"/>
-    <path d="M0 345Q150 319 300 343T600 336V400H0Z" fill="#ffe5a6"/>
-    ${repeat(30,i=>`<ellipse cx="${(i*113)%600}" cy="${348+i*7%44}" rx="${3+i%6}" ry="2" fill="#dca463" opacity=".52"/>`)}
-    <path d="M0 342Q90 358 147 400H0ZM600 332Q514 352 469 400H600Z" fill="#5ba858"/>
-    ${repeat(16,i=>`<g transform="translate(${i<8?i*14:600-(i-8)*14} ${353+i%8*5+(i%2)*10})">
-      <path d="M0 9q-13-8-9-17Q0-4 0 9Q3-8 10-9Q11 3 0 9" fill="#277f5a"/>
-      <circle cy="-7" r="5" fill="${i%3?'#fffbe2':'#ff8668'}"/><circle cy="-7" r="2" fill="#ffb831"/></g>`)}
-  </svg></div>`;
+  ${layer('sky-clouds', 'clouds')}${layer('far-hills', `far-${truck ? 'truck' : 'dino'}`)}${layer('near-hills', `near-${truck ? 'truck' : 'dino'}`)}</div>`;
 
 export const balloon = `<svg viewBox="0 0 140 170" aria-hidden="true" class="air-balloon">
   <path d="M43 100l10 49m44-49-10 49" stroke="#72473f" stroke-width="4"/>

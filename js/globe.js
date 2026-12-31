@@ -104,6 +104,26 @@ function paintClouds(canvas) {
   return canvas;
 }
 
+// 미리 구워 둔 그림(tools/earth, C++)과 장소 모형(tools/blender/landmarks.py). 못 읽으면 null이고, 색칠한 지구와 핀으로 대신해요.
+const ART = new URL('../css/globe/', import.meta.url).href;
+const loadImage = async (name) => { const i = new Image(); i.src = ART + name; await i.decode(); return i; };
+const loadEarth = () => Promise.all(['earth', 'earth-normal', 'earth-shine', 'earth-height', 'clouds'].map((n) => loadImage(n + '.webp'))).catch(() => null);
+const loadModels = () => fetch(ART + 'landmarks.glb').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && readGlb(b)).catch(() => null);
+// 모형 파일(GLB)에서 꼭짓점·방향·색·차례만 꺼내요 → { korea: { position, normal, color, index }, … }
+export function readGlb(buf) {
+  const v = new DataView(buf), len = v.getUint32(12, true), base = 20 + len + 8;
+  const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
+  const TYPE = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, SIZE = { SCALAR: 1, VEC3: 3, VEC4: 4 };
+  const get = (i) => {
+    const a = j.accessors[i], w = j.bufferViews[a.bufferView], at = base + (w.byteOffset || 0) + (a.byteOffset || 0), A = TYPE[a.componentType], size = SIZE[a.type];
+    return { array: new A(buf.slice(at, at + a.count * size * A.BYTES_PER_ELEMENT)), size, normalized: !!a.normalized };
+  };
+  return Object.fromEntries(j.nodes.filter((n) => n.mesh != null).map((n) => {
+    const { attributes: t, indices } = j.meshes[n.mesh].primitives[0];
+    return [n.name, { position: get(t.POSITION), normal: get(t.NORMAL), color: get(t.COLOR_0), index: get(indices) }];
+  }));
+}
+
 const PIN = { todo: 0xff6b4a, done: 0xffc83d };
 
 export function mountGlobe(root, { store, bi, speak, sfx, reduced, art, dino, guide, celebrate }) {
@@ -172,42 +192,80 @@ export function mountGlobe(root, { store, bi, speak, sfx, reduced, art, dino, gu
     canvas.hidden = true; flat.hidden = false;
     const map = document.createElement('canvas'); map.width = 1024; map.height = 512; map.setAttribute('aria-hidden', 'true');
     flat.append(paintEarth(map));
+    loadImage('earth.webp').then((i) => map.getContext('2d').drawImage(i, 0, 0, map.width, map.height), () => {});
     flat.insertAdjacentHTML('beforeend', PLACES.map((p) => `<button type="button" class="globe-pin" data-place="${p.id}" aria-pressed="${p.id === current?.id}"
       aria-label="${p.ko} (${p.en})" style="left:${(p.lon + 180) / 3.6}%;top:${(90 - p.lat) / 1.8}%"></button>`).join(''));
   };
 
-  const start3d = (T) => {
+  const start3d = (T, maps, models) => {
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.outputColorSpace = T.SRGBColorSpace;
     const scene = new T.Scene(), camera = new T.PerspectiveCamera(35, 1, 0.1, 50);
     const tilt = new T.Group(), spin = new T.Group();
     scene.add(tilt); tilt.add(spin);
-    scene.add(new T.HemisphereLight(0xffffff, 0x4a6fa8, 1.5));
-    const sun = new T.DirectionalLight(0xfff3d6, 1.7); sun.position.set(-2.5, 2, 3); scene.add(sun);
+    scene.add(new T.HemisphereLight(0xf2f8ff, 0x6f8fd0, maps ? 1.6 : 1.5));
+    const sun = new T.DirectionalLight(0xfff0cf, maps ? 2.3 : 1.7); sun.position.set(-2.5, 2, 3); scene.add(sun);
     const trash = [];
     const keep = (x) => { trash.push(x); return x; };
     const tex = (cv) => { const t = keep(new T.CanvasTexture(cv)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
     const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
-    const big = renderer.capabilities.maxTextureSize >= 2048;
-    const earth = new T.Mesh(keep(new T.SphereGeometry(1, 64, 48)), keep(new T.MeshLambertMaterial({ map: tex(paintEarth(big ? mk(2048, 1024) : mk(1024, 512))) })));
-    spin.add(earth);
-    const clouds = new T.Mesh(keep(new T.SphereGeometry(1.025, 48, 32)), keep(new T.MeshLambertMaterial({ map: tex(paintClouds(mk(1024, 512))), transparent: true, depthWrite: false })));
-    spin.add(clouds);
-    scene.add(new T.Mesh(keep(new T.SphereGeometry(1.09, 48, 32)), keep(new T.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0.16, side: T.BackSide }))));
-    // 가 볼 곳마다 핀: 막대 + 동그란 머리 + 손가락으로 누르기 쉬운 투명한 큰 공
+    const add = (parent, geo, mat) => { const m = new T.Mesh(geo, mat); parent.add(m); return m; };
+    let earth, clouds, shadow = null;
+    if (maps) {
+      const [color, normal, shine, height, cloud] = maps;
+      const data = (img) => { const t = tex(img); t.colorSpace = ''; t.wrapS = T.RepeatWrapping; return t; };
+      const skin = tex(color); skin.wrapS = T.RepeatWrapping; skin.anisotropy = 8;
+      earth = add(spin, keep(new T.SphereGeometry(1, 192, 120)), keep(new T.MeshPhongMaterial({
+        map: skin, normalMap: data(normal), normalScale: new T.Vector2(1.1, 1.1), specularMap: data(shine), specular: 0x9fc4e6, shininess: 26,
+        displacementMap: data(height), displacementScale: 0.05,
+      })));
+      // 구름과 땅에 비친 구름 그림자
+      const puff = tex(cloud); puff.wrapS = T.RepeatWrapping;
+      shadow = add(spin, keep(new T.SphereGeometry(1.028, 64, 40)), keep(new T.MeshBasicMaterial({ map: puff, color: 0x0b2350, transparent: true, opacity: 0.2, depthWrite: false })));
+      clouds = add(spin, keep(new T.SphereGeometry(1.06, 64, 40)), keep(new T.MeshLambertMaterial({ map: puff, transparent: true, opacity: 0.92, depthWrite: false })));
+      shadow.renderOrder = 1; clouds.renderOrder = 2;
+      // 공기층: 가장자리로 갈수록 빛나고, 해가 비추는 쪽이 더 밝아요
+      const air = (side, body) => keep(new T.ShaderMaterial({
+        side, transparent: true, depthWrite: false, uniforms: { sun: { value: sun.position.clone().normalize() } },
+        vertexShader: 'varying vec3 n; varying vec3 e; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); e = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+        fragmentShader: `uniform vec3 sun; varying vec3 n; varying vec3 e; void main() { float d = dot(normalize(n), normalize(e)); float lit = .45 + .55 * smoothstep(-.5, .8, dot(normalize(n), sun)); ${body} }`,
+      }));
+      add(scene, keep(new T.SphereGeometry(1.115, 64, 40)), air(T.BackSide, 'float g = pow(clamp(-d / .45, 0., 1.), 2.6); gl_FragColor = vec4(.45, .78, 1., g * lit * .85);'));
+      add(scene, keep(new T.SphereGeometry(1.062, 64, 40)), air(0, 'float g = pow(1. - clamp(d, 0., 1.), 3.2); gl_FragColor = vec4(.62, .87, 1., g * lit * .8);')).renderOrder = 3;
+    } else {
+      const big = renderer.capabilities.maxTextureSize >= 2048;
+      earth = add(spin, keep(new T.SphereGeometry(1, 64, 48)), keep(new T.MeshLambertMaterial({ map: tex(paintEarth(big ? mk(2048, 1024) : mk(1024, 512))) })));
+      clouds = add(spin, keep(new T.SphereGeometry(1.025, 48, 32)), keep(new T.MeshLambertMaterial({ map: tex(paintClouds(mk(1024, 512))), transparent: true, depthWrite: false })));
+      add(scene, keep(new T.SphereGeometry(1.09, 48, 32)), keep(new T.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0.16, side: T.BackSide })));
+    }
+    // 가 볼 곳마다: 색 받침 + 장소 모형(모형이 없으면 막대 핀) + 손가락으로 누르기 쉬운 투명한 큰 공
     const stemG = keep(new T.CylinderGeometry(0.008, 0.008, 0.09, 8)), headG = keep(new T.SphereGeometry(0.034, 20, 14)), hitG = keep(new T.SphereGeometry(0.085, 10, 8));
-    const stemM = keep(new T.MeshLambertMaterial({ color: 0xffffff })), hitM = keep(new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    const discG = keep(new T.CylinderGeometry(0.052, 0.06, 0.02, 32)), rimG = keep(new T.CylinderGeometry(0.066, 0.07, 0.014, 32));
+    // 구름이 모형을 가리지 않게 구름 다음에 그려요(transparent + renderOrder)
+    const stemM = keep(new T.MeshLambertMaterial({ color: 0xffffff, transparent: true })), hitM = keep(new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    const clay = keep(new T.MeshLambertMaterial({ vertexColors: true, transparent: true, color: new T.Color(1.55, 1.55, 1.55) }));
+    const LEAN = 0.72; // 가운데에 왔을 때 지붕만 보이지 않게, 모형을 북쪽으로 살짝 눕혀요
     const pins = PLACES.map((p) => {
-      const g = new T.Group(), mat = keep(new T.MeshLambertMaterial({ color: PIN.todo }));
-      const stem = new T.Mesh(stemG, stemM); stem.position.y = 0.045;
-      const head = new T.Mesh(headG, mat); head.position.y = 0.105;
-      const hit = new T.Mesh(hitG, hitM); hit.position.y = 0.08; hit.userData.place = p;
-      g.add(stem, head, hit);
-      g.position.set(...toVec(p.lat, p.lon, 1));
-      g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(...toVec(p.lat, p.lon, 1)));
+      const g = new T.Group(), mat = keep(new T.MeshLambertMaterial({ color: PIN.todo, transparent: true })), part = models?.[p.id];
+      if (part) {
+        const geo = keep(new T.BufferGeometry());
+        for (const k of ['position', 'normal', 'color']) geo.setAttribute(k, new T.BufferAttribute(part[k].array, part[k].size, part[k].normalized));
+        geo.setIndex(new T.BufferAttribute(part.index.array, 1));
+        const model = new T.Mesh(geo, clay); model.scale.setScalar(0.082); model.position.y = 0.034; model.rotation.x = -LEAN;
+        const rim = new T.Mesh(rimG, stemM), disc = new T.Mesh(discG, mat); rim.position.y = 0.012; disc.position.y = 0.018;
+        g.add(rim, disc, model);
+      } else {
+        const stem = new T.Mesh(stemG, stemM), head = new T.Mesh(headG, mat); stem.position.y = 0.045; head.position.y = 0.105;
+        g.add(stem, head);
+      }
+      const hit = new T.Mesh(hitG, hitM); hit.position.y = 0.08; hit.userData.place = p; g.add(hit);
+      const up = new T.Vector3(...toVec(p.lat, p.lon, 1)), east = new T.Vector3(0, 1, 0).cross(up).normalize();
+      g.position.copy(up);
+      g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(east, up, east.clone().cross(up)));
+      g.traverse((o) => { o.renderOrder = 4; });
       spin.add(g);
-      return { p, g, mat, hit };
+      return { p, g, mat, hit, up, size: 1 };
     });
     const paintPins = () => pins.forEach((x) => x.mat.color.setHex(visited().includes(x.p.id) ? PIN.done : PIN.todo));
 
@@ -232,7 +290,14 @@ export function mountGlobe(root, { store, bi, speak, sfx, reduced, art, dino, gu
       } else if (idle) yaw += dt * 0.12;
       zoom = reduced() ? want : zoom + (want - zoom) * Math.min(1, dt * 5);
       if (!reduced()) clouds.rotation.y += dt * 0.012;
-      pins.forEach((x) => x.g.scale.setScalar(x.p === current ? (reduced() ? 1.6 : 1.6 + Math.sin(now / 260) * 0.14) : 1));
+      if (shadow) shadow.rotation.y = clouds.rotation.y + 0.02;
+      // 고른 곳은 커지고, 바로 옆 모형은 비켜 주듯 작아져요
+      const here = pins.find((x) => x.p === current);
+      pins.forEach((x) => {
+        const to = x === here ? (models ? 2.1 : 1.6) : models && here && x.up.dot(here.up) > 0.94 ? 0.62 : 1;
+        x.size = reduced() ? to : x.size + (to - x.size) * Math.min(1, dt * 6);
+        x.g.scale.setScalar(x === here && !reduced() ? x.size * (1 + Math.sin(now / 420) * 0.035) : x.size);
+      });
       tilt.rotation.x = pitch; spin.rotation.y = yaw;
       camera.position.z = zoom * fit;
       renderer.render(scene, camera);
@@ -283,9 +348,9 @@ export function mountGlobe(root, { store, bi, speak, sfx, reduced, art, dino, gu
 
   welcome(); chips();
   speak([[LINES.intro.ko, LINES.intro.en]]);
-  import('./vendor/three.globe.min.js').then((T) => {
+  Promise.all([import('./vendor/three.globe.min.js'), loadEarth(), loadModels()]).then(([T, maps, models]) => {
     if (!alive) return;
-    try { stop3d = start3d(T); } catch { stop3d(); showFlat(); }
+    try { stop3d = start3d(T, maps, models); } catch { stop3d(); showFlat(); }
   }, showFlat);
 
   return () => { alive = false; stop3d(); };

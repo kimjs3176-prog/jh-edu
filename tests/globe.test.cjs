@@ -39,3 +39,20 @@ test('공룡 지구: 땅 모양 자료와 들려줄 말', async () => {
   assert.equal(lineFor(PLACES.find((p) => p.id === 'egypt')), LINES.one);
   assert.equal(lineFor(PLACES.find((p) => p.id === 'mongolia')), LINES.found);
 });
+
+test('공룡 지구: 모든 장소에 입체 모형이 있고, 구운 그림이 오프라인 목록에 있어요', async () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const [{ PLACES, readGlb }] = await load();
+  const file = fs.readFileSync(path.join(__dirname, '../css/globe/landmarks.glb'));
+  const models = readGlb(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+  assert.deepEqual(Object.keys(models).sort(), PLACES.map((p) => p.id).sort());
+  for (const [id, m] of Object.entries(models)) {
+    const count = m.position.array.length / 3;
+    assert.ok(count > 50 && m.normal.array.length === count * 3 && m.color.array.length === count * m.color.size, id);
+    assert.ok(m.index.array.length % 3 === 0 && m.index.array.every((i) => i < count), id);
+    assert.ok(m.position.array.every((v) => Math.abs(v) < 2), id);
+  }
+  const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
+  const listed = (dir) => fs.readdirSync(path.join(__dirname, '..', dir)).every((n) => sw.includes(n.replace(/\.webp$/, '')));
+  assert.ok(listed('css/globe') && listed('css/scenes/valley'));
+});
