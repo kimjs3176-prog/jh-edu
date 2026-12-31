@@ -54,5 +54,23 @@ test('공룡 지구: 모든 장소에 입체 모형이 있고, 구운 그림이 
   }
   const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
   const listed = (dir) => fs.readdirSync(path.join(__dirname, '..', dir)).every((n) => sw.includes(n.replace(/\.webp$/, '')));
-  assert.ok(listed('css/globe') && listed('css/scenes/valley'));
+  assert.ok(listed('css/globe') && listed('css/scenes/valley') && listed('css/dino3d') && sw.includes('./js/dino3d.js'));
+});
+
+test('입체 공룡: 대표 친구마다 모형이 있어요', async () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const [{ readGlb }, { DINOS }] = await load();
+  const { DINO3D } = await import('../js/dino3d.js');
+  const file = fs.readFileSync(path.join(__dirname, '../css/dino3d/dinos.glb'));
+  const models = readGlb(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+  assert.deepEqual(Object.keys(models).sort(), [...DINO3D].sort());
+  for (const id of DINO3D) {
+    assert.ok(DINOS.some((d) => d.id === id), id);
+    const m = models[id], count = m.position.array.length / 3;
+    assert.ok(count > 1000 && count < 65536 && m.index.array.every((i) => i < count), id);
+    // 머리가 +x, 발바닥이 바닥(y=0), 가장 긴 쪽이 2
+    let lo = [9, 9, 9], hi = [-9, -9, -9];
+    for (let i = 0; i < m.position.array.length; i++) { lo[i % 3] = Math.min(lo[i % 3], m.position.array[i]); hi[i % 3] = Math.max(hi[i % 3], m.position.array[i]); }
+    assert.ok(Math.abs(lo[1]) < 0.02 && Math.abs(Math.max(hi[0] - lo[0], hi[1]) - 2) < 0.05, id);
+  }
 });

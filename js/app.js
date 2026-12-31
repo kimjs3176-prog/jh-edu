@@ -1,5 +1,6 @@
 import { setupDinoCare } from './dino-care-motion.js';
 import { landscape, balloon, emblem, startFlight } from './valley.js';
+import { DINO3D, mountDino3d } from './dino3d.js';
 import { mountBand } from './band.js';
 import { mountColoring } from './coloring.js';
 import { DINOS, VEHICLES, jobLines, linesOf, DIET, FOOD, hangulFor, abcFor, CHO, JUNG, compose, NUMBERS, quizPool, MENU, VOWELS, SYLLABLE_WORDS } from './data.js';
@@ -708,6 +709,7 @@ const lockedNudge = (b) => {
 };
 
 // 2) 공룡 도감
+let book3d = true; // 입체로 보기를 켜 둔 상태(앱을 켜 둔 동안 기억)
 screens.book = () => {
   const n = openCount();
   let idx = Math.min(resume().idx?.book ?? 0, n - 1);
@@ -727,7 +729,21 @@ screens.book = () => {
   const card = $('.dino-card', el);
   const strip = $('.book-strip', el);
 
-  let lineIdx = 0;
+  let lineIdx = 0, stop3d = null, turn = 0;
+  // 입체 공룡(대표 친구 네 마리): 단추로 그림과 바꿔 봐요. 못 불러오면 그림 그대로예요.
+  const show3d = (d) => {
+    stop3d?.(); stop3d = null;
+    const my = ++turn, stage = $('.dino3d-stage', card), btn = $('.dino3d-toggle', card);
+    if (!stage) return;
+    const on = book3d;
+    card.classList.toggle('is-3d', false);
+    btn.setAttribute('aria-pressed', on);
+    if (!on) return;
+    mountDino3d(stage, d.id, { reduced, onTap: () => $('.card-art', card).click() }).then((stop) => {
+      if (my !== turn || !stage.isConnected) { stop(); return; }
+      stop3d = stop; card.classList.add('is-3d');
+    }, () => { if (my === turn) { book3d = false; btn.remove(); stage.remove(); } });
+  };
   const render = (dir = 0) => {
     const d = DINOS[idx];
     saveIdx('book', idx);
@@ -737,6 +753,8 @@ screens.book = () => {
     card.style.setProperty('--tone', d.color);
     card.innerHTML = `
       <button class="card-art" aria-label="${d.ko} 소리 듣기">${dinoSVG(d.type, { ...d, label: d.ko })}</button>
+      ${DINO3D.includes(d.id) ? `<div class="dino3d-stage"></div>
+      <button class="dino3d-toggle" aria-pressed="false" aria-label="입체로 보기 (3D view)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 4.5v10l-8 4.5-8-4.5V7z M4 7l8 4.5L20 7 M12 11.5V21.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>3D</button>` : ''}
       <div class="card-info">
         <h2 class="name">
           <button class="say say--ko" data-say="ko"><span lang="ko">${d.ko}</span>${ICON.speaker}</button>
@@ -765,6 +783,9 @@ screens.book = () => {
       else if (item.right > bounds.right) strip.scrollLeft += item.right - bounds.right;
     });
     if (dir && el.scrollTop > 0) el.scrollTop = 0;
+    show3d(d);
+    const toggle = $('.dino3d-toggle', card);
+    if (toggle) toggle.onclick = () => { book3d = !book3d; sfx.pop(); show3d(d); };
     $('.card-art', card).onclick = () => {
       sfx.stomp();
       const art = $('.card-art', card); art.classList.remove('is-hop'); void art.offsetWidth; art.classList.add('is-hop');
@@ -839,7 +860,7 @@ screens.book = () => {
     if (e.key === 'ArrowLeft') go(idx - 1);
   };
   document.addEventListener('keydown', onArrow);
-  el._cleanup = () => document.removeEventListener('keydown', onArrow);
+  el._cleanup = () => { document.removeEventListener('keydown', onArrow); turn++; stop3d?.(); stop3d = null; };
   render();
   return el;
 };
