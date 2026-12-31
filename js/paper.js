@@ -201,10 +201,26 @@ function band(p, dx, dy, max, share, bias = .12) {
   return out;
 }
 
+// 윤기: 빛을 가장 잘 받는 도톰한 자리에 길쭉한 반짝임 하나
+const gloss = (p) => {
+  let best = null, score = 0;
+  p.forEach((a, i) => {
+    if (a.cap || a.w < 11) return;
+    const v = (a.nx * -.45 + a.ny * -.89 - .6) * Math.min(a.w, 34);
+    if (v > score) { score = v; best = i; }
+  });
+  if (best == null) return '';
+  const a = p[best], deep = Math.min(a.w * .3, 8), x = a.x - a.nx * deep, y = a.y - a.ny * deep;
+  const rx = Math.min(a.w * .42, 10), ry = Math.max(1.5, rx * .34), turn = Math.atan2(a.nx, -a.ny) * 180 / Math.PI;
+  return `<ellipse cx="${num(x)}" cy="${num(y)}" rx="${num(rx)}" ry="${num(ry)}" transform="rotate(${num(turn)} ${num(x)} ${num(y)})" fill="#fff" opacity=".42" stroke="none"/>`
+    + `<circle cx="${num(x + rx * 1.5 * -a.ny)}" cy="${num(y + rx * 1.5 * a.nx)}" r="${num(ry * .55)}" fill="#fff" opacity=".4" stroke="none"/>`;
+};
+// 찰흙 인형 같은 덩어리감: 아래쪽은 세 겹 그늘, 바닥에서 올라오는 따뜻한 빛, 위쪽은 두 겹 빛과 윤기
 const shadeOf = (p) => {
   const lay = (d, fill, o) => d ? `<path d="${d}" fill="${fill}" opacity="${o}" stroke="none"/>` : '';
-  return lay(band(p, .28, .96, 13, .5), '#4A1F4A', .08) + lay(band(p, .28, .96, 6.5, .3), '#4A1F4A', .12)
-    + lay(band(p, -.45, -.89, 4.4, .22), '#FFFBE6', .4);
+  return lay(band(p, .28, .96, 19, .62), '#3A1F5A', .07) + lay(band(p, .28, .96, 12, .46), '#3A1F5A', .1) + lay(band(p, .28, .96, 6, .28), '#3A1F5A', .13)
+    + lay(band(p, .1, .99, 2.1, .1, .55), '#FFE2A8', .5)
+    + lay(band(p, -.45, -.89, 7, .3), '#FFFBE6', .12) + lay(band(p, -.45, -.89, 4.2, .2), '#FFFBE6', .38) + gloss(p);
 };
 
 // 선(x, y를 지나고 angle 쪽을 보는)으로 윤곽을 둘로 나눠요

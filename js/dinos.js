@@ -391,8 +391,8 @@ const pastel = (hex, t) => {
 let paintedSprites = 0;
 
 export function dinoSVG(type, opts = {}) {
-  const color = opts.silhouette ? '#3C4A57' : pastel(opts.color || '#7BC67E', 0.2);
-  const accent = opts.silhouette ? '#4E5D6B' : pastel(opts.accent || '#FFD23F', 0.14);
+  const color = opts.silhouette ? '#3C4A57' : pastel(opts.color || '#7BC67E', 0.08);
+  const accent = opts.silhouette ? '#4E5D6B' : pastel(opts.accent || '#FFD23F', 0.06);
   let inner = body(type === 'theropod' && ['raptor', 'galli', 'ovi'].includes(opts.variant) ? 'raptor' : type, color, accent, opts);
   const ink = flat(inner);
   if (opts.silhouette) {
@@ -415,7 +415,7 @@ export function dinoSVG(type, opts = {}) {
   // 맨 아래 흰 테두리(dino-cutout)는 가위로 오려 낸 종이 인형의 여백이에요.
   return `<svg class="dino dino--${type}${opts.silhouette ? ' dino--locked' : ''}" viewBox="-4 0 206 150"${opts.par ? ` preserveAspectRatio="${opts.par}"` : ''} role="img"${label}>
     ${wash ? `<defs><linearGradient id="${wash}" gradientUnits="userSpaceOnUse" x1="78" y1="14" x2="112" y2="142">
-      <stop offset="0" stop-color="${shade(color, 26)}"/><stop offset=".57" stop-color="${color}"/><stop offset="1" stop-color="${shade(color, -18)}"/>
+      <stop offset="0" stop-color="${shade(color, 30)}"/><stop offset=".5" stop-color="${color}"/><stop offset="1" stop-color="${shade(color, -30)}"/>
     </linearGradient></defs>` : ''}
     <g${flip}>${opts.noShadow ? '' : ground}
     <g class="dino-body">
