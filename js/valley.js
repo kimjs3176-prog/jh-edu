@@ -2,7 +2,7 @@ import { glyph } from './icons.js';
 // 배경은 블렌더로 만든 찰흙 마을이에요(tools/blender/valley.py). 구름·먼 산·앞 언덕이 따로 움직여요.
 const layer = (cls, name) => `<img class="${cls}" src="./css/scenes/valley/${name}.webp" alt="" draggable="false" decoding="async">`;
 export const landscape = truck => `<div class="valley" aria-hidden="true">
-  <div class="sun-disc"></div>
+  <i class="sky-dusk"></i><i class="sky-night"></i><div class="sun-disc"></div>
   ${layer('sky-clouds', 'clouds')}${layer('far-hills', `far-${truck ? 'truck' : 'dino'}`)}${layer('near-hills', `near-${truck ? 'truck' : 'dino'}`)}</div>`;
 
 export const balloon = `<svg viewBox="0 0 140 170" aria-hidden="true" class="air-balloon">

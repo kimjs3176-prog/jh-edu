@@ -2360,6 +2360,26 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 .valley { overflow:hidden; background:linear-gradient(#63c5f3,#bcf0fb 44%,#fff1b8 71%) }
 .valley .sun-disc { position:absolute; top:19%; right:24%; width:14%; aspect-ratio:1; border-radius:50%; background:#ffdf70; box-shadow:0 0 0 10px #fff5ba50,0 0 0 24px #fff5ba33 }
 .valley .sky-clouds { width:114%; left:-7% }
+/* 여행이 나아가면 하늘이 바뀌어요: 낮 → 노을(1·2) → 별밤(3). 하늘은 산 뒤에서 물들고, 땅과 구름은 빛깔만 바뀌어요 */
+.valley > i { position:absolute; inset:0; opacity:0; transition:opacity 1.2s ease-in-out }
+.valley .sky-dusk { background:linear-gradient(#7d6fd0,#f08fa0 38%,#ffc98a 62%,#ffe2a8 80%) }
+.valley .sky-night { background:linear-gradient(#101a4a,#2a2a72 50%,#5a4a92 78%) }
+.valley .sky-night::before { content:""; position:absolute; inset:0; -webkit-mask-image:linear-gradient(#000 35%,transparent 72%); mask-image:linear-gradient(#000 35%,transparent 72%);
+  background:radial-gradient(circle at 20% 30%,#fff 0 1.3px,transparent 2px) 0 0/97px 83px,radial-gradient(circle at 70% 60%,#fff 0 1px,transparent 1.6px) 0 0/61px 71px,
+    radial-gradient(circle at 40% 80%,#ffe9a8 0 1.8px,transparent 2.6px) 0 0/151px 131px,radial-gradient(circle at 85% 15%,#cfe0ff 0 1.5px,transparent 2.2px) 0 0/113px 167px }
+.valley .sky-night::after { content:""; position:absolute; top:9%; left:13%; width:max(44px,8%); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 38% 36%,#fffdf0,#ffeeb0 70%); box-shadow:0 0 0 8px #fff3c024,0 0 0 20px #fff3c014,0 0 40px 10px #ffefb050 }
+.valley > img, .valley .sun-disc { transition:filter 1.2s ease-in-out, translate 1.3s ease-in-out, opacity 1.2s }
+:is(.trip,.flight-field)[data-sky="1"] .sky-dusk { opacity:.5 }
+:is(.trip,.flight-field)[data-sky="2"] .sky-dusk { opacity:1 }
+:is(.trip,.flight-field)[data-sky="3"] .sky-night { opacity:1 }
+:is(.trip,.flight-field)[data-sky="1"] .valley > img { filter:sepia(.18) saturate(1.2) hue-rotate(-8deg) }
+:is(.trip,.flight-field)[data-sky="2"] .valley > img { filter:sepia(.34) saturate(1.45) hue-rotate(-16deg) brightness(.94) }
+:is(.trip,.flight-field)[data-sky="3"] .valley > img { filter:brightness(.56) saturate(.72) hue-rotate(8deg) contrast(1.06) }
+:is(.trip,.flight-field)[data-sky="1"] .sun-disc { translate:0 60%; filter:saturate(1.2) hue-rotate(-8deg) }
+:is(.trip,.flight-field)[data-sky="2"] .sun-disc { translate:0 150%; filter:saturate(1.5) hue-rotate(-22deg) }
+:is(.trip,.flight-field)[data-sky="3"] .sun-disc { translate:0 260%; opacity:0 }
+@media (prefers-reduced-motion:no-preference) { :is(.trip,.flight-field)[data-sky="3"] .sky-night::before { animation:star-twinkle 2.6s ease-in-out infinite alternate } }
+@keyframes star-twinkle { from { opacity:.55 } to { opacity:1 } }
 .screen.home { --gap:clamp(10px,1.65vmin,20px); gap:var(--gap); background:radial-gradient(ellipse at top left,#fff4d5,transparent 64%),#f9f7ee; color:#223c45 }
 .home .home-top,.home .home-status { gap:var(--gap); flex-wrap:nowrap }
 .home .brand { display:grid; gap:3px; flex:none }
@@ -2443,11 +2463,7 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 .flight-field { position:relative; flex:1; min-height:240px; border-radius:clamp(20px,4vw,45px); overflow:hidden; isolation:isolate; container-type:size }
 .flight-field [hidden] { display:none }
 .flight-field .valley { z-index:-1 }
-.flight-field .valley::after { content:""; position:absolute; inset:0; transition:opacity 1s; background:linear-gradient(#b14a9b,#ffc17a 58%,#fa8171); opacity:0 }
-.flight-field[data-sky="1"] .valley::after { opacity:.28 }
-.flight-field[data-sky="2"] .valley::after { opacity:.53 }
-.flight-field[data-sky="3"] .valley::after { background:radial-gradient(circle at 18% 26%,white 0 1px,transparent 2px) 0 0/77px 63px,linear-gradient(#192c58,#483867 60%,#342a52); opacity:.86 }
-.flight-field .near-hills,.flight-field .far-hills { width:120%; transition:translate 1.3s ease-in-out }
+.flight-field .near-hills,.flight-field .far-hills { width:120% }
 .flight-field[data-sky="1"] .near-hills { translate:-8% }
 .flight-field[data-sky="2"] .near-hills { translate:-16% }
 .flight-field[data-sky="1"] .far-hills { translate:-4% }
@@ -2507,7 +2523,7 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
   .new-stamp { animation:bloom-in .65s ease-out }
 }
 @media (prefers-reduced-motion:reduce) {
-  .flight-field *,.flight-field .valley::after { transition:none!important; animation:none!important }
+  .flight-field *,.flight-field .valley > i { transition:none!important; animation:none!important }
 }
 @container (aspect-ratio < 1) {
   .flight-field .valley>img { height:65%; top:auto; bottom:0 }
@@ -2579,11 +2595,7 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 .trip { position:relative; flex:1; min-height:0; align-self:stretch; display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.2vh,12px); padding:clamp(8px,1.6vmin,18px); border-radius:clamp(20px,4vw,45px); overflow:hidden; isolation:isolate; container-type:size; --w:clamp(48px,11cqh,92px) }
 .trip [hidden] { display:none }
 .trip .valley { z-index:-1 }
-.trip .valley::after { content:""; position:absolute; inset:0; transition:opacity 1s; background:linear-gradient(#b14a9b,#ffc17a 58%,#fa8171); opacity:0 }
-.trip[data-sky="1"] .valley::after { opacity:.2 }
-.trip[data-sky="2"] .valley::after { opacity:.42 }
-.trip[data-sky="3"] .valley::after { background:radial-gradient(circle at 18% 26%,white 0 1px,transparent 2px) 0 0/77px 63px,linear-gradient(#192c58,#483867 60%,#342a52); opacity:.86 }
-.trip .near-hills,.trip .far-hills { width:120%; transition:translate 1.3s ease-in-out }
+.trip .near-hills,.trip .far-hills { width:120% }
 .trip[data-sky="1"] .near-hills { translate:-8% }
 .trip[data-sky="2"] .near-hills { translate:-16% }
 .trip[data-sky="1"] .far-hills { translate:-4% }
@@ -2623,7 +2635,7 @@ html[data-theme="truck"] { --story-stage: url("scenes/story-town.webp"); --story
 @keyframes trip-step { 0%,100% { transform:translateY(0) } 25%,65% { transform:translateY(-16%) } 45%,85% { transform:translateY(0) } }
 @keyframes trip-end-in { from { opacity:0; transform:scale(.95) } }
 @media (prefers-reduced-motion:reduce) {
-  .trip *,.trip .valley::after { transition:none!important; animation:none!important }
+  .trip *,.trip .valley > i { transition:none!important; animation:none!important }
 }
 /* 낮은 화면(가로로 든 휴대폰): 길은 접고 문제에 자리를 줘요 */
 @media (max-height:540px) {
